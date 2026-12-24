@@ -10,6 +10,7 @@ from mathutils import Vector, Matrix
 
 SLOTS = ['wall', 'trim', 'roof', 'stone', 'shutter', 'pane', 'dark', 'wood', 'cloth', 'china', 'metal', 'glow',
          'leaf', 'leaf2', 'core', 'bark', 'flowerA', 'flowerB', 'flowerC', 'accent', 'accent2', 'water', 'white', 'fur', 'black', 'glass', 'grass', 'sand', 'path']
+FAR = 1  # 12 when building the version of a tree that stands on the horizon
 R = random.Random(7)
 N = np.random.default_rng(7)
 
@@ -63,6 +64,7 @@ class Solid:
         return self
 
     def rod(self, a, b, r, r2=None, seg=8):
+        seg = seg if FAR == 1 else 3
         a, b = Vector(a), Vector(b)
         d = b - a
         c = bmesh.ops.create_cone(self.bm, cap_ends=True, segments=seg, radius1=r, radius2=r if r2 is None else r2, depth=d.length)
@@ -70,6 +72,7 @@ class Solid:
         return self
 
     def ball(self, x, y, z, r, sx=1, sy=1, sz=1, seg=14, rot=None):
+        seg = seg if FAR == 1 else 6
         c = bmesh.ops.create_uvsphere(self.bm, u_segments=seg, v_segments=max(6, seg * 2 // 3), radius=r)
         m = Matrix.Translation((x, y, z))
         if rot:
@@ -219,6 +222,10 @@ def roof(x0, x1, y0, y1, z, h, over=.14, hip=True, loc=(0, 0, 0), rot=0, slot='r
 
 def leaves(pts, nrm, size, slot='leaf', loc=(0, 0, 0), shade=None, soft=None):
     """Small folded leaves. `soft` is the direction light should treat them as facing."""
+    if FAR > 1:
+        pts, nrm, size = pts[::FAR], nrm[::FAR], size * FAR ** .5 * .8
+        shade = shade[::FAR] if shade is not None else None
+        soft = soft[::FAR] if soft is not None else None
     n = len(pts)
     a = nrm + N.normal(0, .5, (n, 3))
     a /= np.linalg.norm(a, axis=1, keepdims=True)
@@ -260,6 +267,8 @@ def lathe(prof, slot, seg=48, loc=(0, 0, 0)):
 
 
 def tube(pts, r, slot, seg=8, closed=False, loc=(0, 0, 0)):
+    if FAR > 1:
+        pts, seg = [pts[0], pts[len(pts) // 2], pts[-1]], 4
     pts = [Vector(p) for p in pts]
     V, F, n = [], [], len(pts)
     for i, p in enumerate(pts):

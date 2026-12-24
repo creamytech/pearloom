@@ -4,10 +4,12 @@
 <script>
   import { compose, moment } from '../../scene/compose';
   import { Stage } from '../../scene/gl';
+  import { shot, between, type Shot } from '../../scene/shots';
   import { cleanScene, SCENE } from '../../lib/scene';
-  (window as any).shoot = async (o: any, w: number, h: number, n = 16, view: any = {}, m = '') => {
-    const st = ((window as any).st ??= new Stage(document.querySelector('canvas')!)), s = cleanScene({ ...SCENE, ...o })!;
-    await st.show(m ? moment(m as 'cafe', s) : compose(s), s); Object.assign(st.view, { yaw: 0, pitch: 26, zoom: 1 }, view);
-    const b: Blob = await st.still(w, h, n, 'image/png'); return await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+  (window as any).shoot = async (j: any) => {
+    const st = ((window as any).st ??= new Stage(document.querySelector('canvas')!)), s = cleanScene({ ...SCENE, ...j.scene })!, set = j.moment ? moment(j.moment, s) : compose(s);
+    let look: Shot = shot(set, j.shot ?? (j.moment ? 'close' : 'arrive'), s.seed, j.w > j.h); if (j.to) look = between(look, shot(set, j.to, s.seed), j.t ?? .5);
+    const t0 = performance.now(); await st.show(set, s, { ...look, ...j.look }); Object.assign(st.view, { yaw: 0, pitch: 0, zoom: 1 }, j.view); console.log(j.name, 'parts', set.items.length, Math.round(performance.now() - t0), 'ms to load');
+    const b: Blob = await st.still(j.w, j.h, j.n, 'image/png'); return await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
   };
 </script>

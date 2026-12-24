@@ -3,6 +3,8 @@
     python build.py            all of them
     python build.py villa oak  just these
 
+Trees also get a `.far` version with a twelfth of the leaves, for the horizon.
+
 File: gzip of [uint32 header length][JSON header][uint16 x,y,z,shade per vertex][int8 normal xyz0][index]
 """
 import gzip, json, struct, sys, os, zlib
@@ -12,10 +14,12 @@ import kit, parts
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../public/kit')
 os.makedirs(OUT, exist_ok=True)
-for name in sys.argv[1:] or parts.PARTS:
+FAR = ['cypress', 'olive', 'oak', 'pine', 'birch', 'blossom', 'bush', 'vines']
+for name in sys.argv[1:] or [*parts.PARTS, *(f'{n}.far' for n in FAR)]:
+    kit.FAR = 12 if name.endswith('.far') else 1
     kit.reset(zlib.crc32(name.encode()) % 9999)
     parts.R, parts.N = kit.R, kit.N
-    parts.PARTS[name]()
+    parts.PARTS[name.split('.')[0]]()
     P, G, S, T = kit.gather()
     lo, hi = P.min(0), P.max(0)
     span = np.maximum(hi - lo, 1e-6)

@@ -1,0 +1,75 @@
+/**
+ * Where the camera stands. A shot is worked out from what is in the scene, so
+ * "from the end of the aisle" is right for every place, and the seed moves it a
+ * little so no two sites are framed quite the same.
+ */
+import { dice, type Mark, type Set3 } from './compose';
+
+type V3 = [number, number, number];
+export interface Shot {
+  eye: V3; at: V3;
+  /** Vertical angle of view, degrees. */
+  fov: number;
+  /** How wide the lens is open: 0 is sharp everywhere. */
+  lens: number;
+  /** Distances from the camera: gone, there, there, gone. This is how a scene melts into the page. */
+  fade: [number, number, number, number];
+  /** Or a pool of ground: center, solid to, gone by. */
+  pool: [x: number, y: number, r0: number, r1: number];
+  /** Slides the picture without turning the camera, in halves of the frame. */
+  shift: [x: number, y: number];
+  /** How much of each side dissolves: left, top, right, bottom, as parts of the frame. */
+  edge: [number, number, number, number];
+}
+export const SHOTS = ['arrive', 'valley', 'above', 'aisle', 'vow', 'feast', 'door', 'lights', 'own', 'shore', 'ridge', 'behind', 'close'] as const;
+export type ShotName = (typeof SHOTS)[number];
+export const SHOT_NAME: Record<ShotName, string> = { arrive: 'Walking up', valley: 'Across the valley', above: 'From above', aisle: 'End of the aisle', vow: 'The ceremony', feast: 'At the table', door: 'The front door', lights: 'Under the lights', own: 'Your things', shore: 'By the water', ridge: 'From far away', behind: 'From behind', close: 'Close up' };
+
+const NONE: Shot['pool'] = [0, 0, 900, 999], RAD = Math.PI / 180;
+export const orbit = (at: V3, az: number, el: number, d: number): V3 => [at[0] + Math.sin(az * RAD) * Math.cos(el * RAD) * d, at[1] - Math.cos(az * RAD) * Math.cos(el * RAD) * d, at[2] + Math.sin(el * RAD) * d];
+
+/** Which of the named shots this scene can hold. */
+export function shotsFor(set: Set3): ShotName[] {
+  if (set.small) return ['close'];
+  const m = set.marks, room = !m.home && !m.shore && set.shade[2] < 10;
+  return SHOTS.filter((n) => (n === 'close' ? false : n === 'aisle' || n === 'vow' ? m.vow : n === 'feast' || n === 'lights' ? m.feast : n === 'door' ? m.home : n === 'own' ? m.own : n === 'shore' ? m.shore : n === 'above' ? true : !room));
+}
+
+export function shot(set: Set3, name: ShotName, seed = 1, wide = true): Shot {
+  const rnd = dice(seed * 31 + SHOTS.indexOf(name) * 7), j = (k: number) => (rnd() - .5) * 2 * k, side = rnd() > .5 ? 1 : -1, m = set.marks, deg = (k: Mark) => k.r / RAD, home = m.home ?? m.mid;
+  const make = (at: V3, az: number, el: number, d: number, fov: number, o: Partial<Shot> = {}): Shot => {
+    // Of a few places to stand, take the one with the clearest view.
+    let best = az, least = Infinity;
+    for (const turn of [0, 7, -7, 14, -14, 22, -22, 32, -32, 44, -44]) {
+      const e = orbit(at, az + turn, el, d); let hit = Math.abs(turn) * .02;
+      for (const i of set.items) if (/^(cypress|olive|oak|pine|birch|blossom|palm|cactus)/.test(i.part)) { const dx = at[0] - e[0], dy = at[1] - e[1], L = Math.hypot(dx, dy), t = ((i.x - e[0]) * dx + (i.y - e[1]) * dy) / (L * L), off = Math.abs((i.x - e[0]) * dy - (i.y - e[1]) * dx) / L; if (t > -.02 && t < .93 && off < i.s * .95 + .25) hit += 2 - t; }
+      if (hit < least) { least = hit; best = az + turn; }
+    }
+    const eye = orbit(at, best, el, d); eye[2] = Math.max(eye[2], set.hill(eye[0], eye[1]) + .5);
+    return { eye, at, fov, lens: 0, fade: [0, .01, 900, 999], pool: NONE, shift: [0, 0], edge: [0, 0, 0, 0], ...o };
+  };
+  switch (name) {
+    case 'arrive': return make([home.x, home.y - 1.2, home.h * .36], side * 9 + j(5), 6 + j(1.5), wide ? 20 : 23, 31, { fade: [8, 14.5, 27, 58], lens: .05 });
+    case 'valley': return make([home.x * .6, home.y - .8, 1.4], side * 24 + j(9), 17 + j(3), 33, 25, { fade: [20, 28, 40, 72], lens: .1 });
+    case 'above': return make([0, -.6, 0], side * 28 + j(16), 64 + j(6), 38, 27, { pool: [0, -.4, 6.2, 11.8] });
+    case 'aisle': { const v = m.vow!; return make([v.x, v.y, v.z + 1.05], deg(v) + side * 3, 7, 7.6, 34, { fade: [2.6, 4.4, 14, 44], lens: .07 }); }
+    case 'vow': { const v = m.vow!; return make([v.x, v.y - .3, v.z + .95], deg(v) + side * 38 + j(6), 9 + j(3), 8.6, 29, { fade: [3.6, 6, 13, 40], lens: .09 }); }
+    case 'feast': { const t = m.feast!; return make([t.x, t.y, t.z + .72], deg(t) + side * 62 + j(6), 13 + j(3), 6.4, 32, { fade: [2.2, 3.8, 12, 40], lens: .08 }); }
+    case 'door': return make([home.x + side * .3, home.y - 1.4, home.h * .4], side * 27 + j(6), 5, home.h * 1.9 + 1, 37, { fade: [3.4, 6, 17, 44], lens: .05 });
+    case 'lights': { const t = m.feast!; return make([t.x * .75, t.y + .5, t.z + 1], Math.sign(t.x || 1) * 16 + j(7), 5, 7.4, 38, { fade: [2.4, 4.2, 16, 46], lens: .06 }); }
+    case 'own': { const o = m.own!; return make([o.x, o.y, o.z + o.h * .55], side * 24 + j(12), 11, 3 + o.h * 3.6, 27, { fade: [1.4, 2.4, 9, 30], lens: .06 }); }
+    case 'shore': { const s = m.shore!; return make([s.x, s.y + .8, .6], side * 30 + j(8), 10, 12, 32, { fade: [4.5, 8, 18, 56], lens: .06 }); }
+    case 'ridge': return make([home.x, home.y + 2, 3], side * 14 + j(8), 5.5, 52, 13, { fade: [36, 46, 56, 86], lens: .12 });
+    case 'behind': return make([home.x * .4, -.6, 1], 180 + side * 34 + j(10), 27, 24, 30, { fade: [9, 15, 30, 46], lens: .05 });
+    case 'close': return make([m.mid.x, m.mid.y, m.mid.z], side * 16 + j(10), 15 + j(4), 7.6, 23, { pool: [0, 0, set.shade[2] * .74, set.shade[2] * 1.42], lens: .04 });
+  }
+}
+
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const list = <T extends number[]>(a: T, b: T, t: number) => a.map((x, i) => mix(x, b[i], t)) as T;
+/** Partway from one shot to the next, walking round rather than through the house. */
+export function between(a: Shot, b: Shot, t: number): Shot {
+  const at = list(a.at, b.at, t), polar = (s: Shot) => { const d = [s.eye[0] - s.at[0], s.eye[1] - s.at[1], s.eye[2] - s.at[2]], D = Math.hypot(d[0], d[1], d[2]); return [Math.atan2(d[0], -d[1]) / RAD, Math.asin(d[2] / D) / RAD, D]; };
+  const p = polar(a), q = polar(b); let turn = q[0] - p[0]; turn -= Math.round(turn / 360) * 360;
+  return { at, eye: orbit(at, p[0] + turn * t, mix(p[1], q[1], t) + Math.sin(t * Math.PI) * Math.min(9, Math.abs(turn) * .08), Math.exp(mix(Math.log(p[2]), Math.log(q[2]), t))), fov: mix(a.fov, b.fov, t), lens: mix(a.lens, b.lens, t), fade: list(a.fade, b.fade, t), pool: list(a.pool, b.pool, t), shift: list(a.shift, b.shift, t), edge: list(a.edge, b.edge, t) };
+}

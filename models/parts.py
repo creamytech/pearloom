@@ -206,7 +206,6 @@ def manor():
     Solid('trim', bevel=.012).box(-1.75, 1.75, -2.28, -1.2, 2.38, 2.62).box(-1.84, 1.84, -2.36, -1.2, 2.62, 2.7).done()
     Solid('trim').prism([(-1.84, 2.7), (1.84, 2.7), (0, 3.42)], -2.34, -1.1).done()
     Solid('wall').prism([(-1.5, 2.76), (1.5, 2.76), (0, 3.3)], -2.36, -2.3).done()
-    roof(-1.1, 2.3 - 3.4 + 2.2, 0, 0.001, 0, 0) if False else None
     roof(-2.7, 2.7, -.75, 1.1, 2.98, .75, over=.05, kind='shingle', step=.16)
     c = Solid('wall')
     for x in (-2.35, 2.35):
@@ -650,6 +649,72 @@ def lavender():
     p = np.stack([N.uniform(-.52, .52, n), N.normal(0, .06, n), N.uniform(.04, .13, n)], 1)
     leaves(p, np.tile([0, 0, 1.], (n, 1)), .05)
     blooms(np.stack([N.uniform(-.52, .52, 120), N.normal(0, .07, 120), N.uniform(.12, .24, 120)], 1), .035, ('accent2',), petals=4)
+
+
+def blades(n, r, h, slot='grass', w=.012, lean=.35):
+    """Grass: thin bent blades, each two quads, rooted in a disc."""
+    V, F, S = [], [], []
+    for _ in range(n):
+        a, q, t = R.uniform(0, 6.283), r * math.sqrt(R.random()), R.uniform(0, 6.283)
+        x, y, L = q * math.cos(a), q * math.sin(a), h * R.uniform(.55, 1.2)
+        dx, dy, k, b = math.cos(t), math.sin(t), L * lean * R.uniform(.3, 1.3), len(V)
+        for u, o, g in ((0, 0, 1), (.55, .3, .8), (1, 1, .12)):
+            V += [(x + dx * k * o - dy * w * g, y + dy * k * o + dx * w * g, L * u), (x + dx * k * o + dy * w * g, y + dy * k * o - dx * w * g, L * u)]
+        F += [(b, b + 1, b + 3, b + 2), (b + 2, b + 3, b + 5, b + 4)]
+        c = R.uniform(.3, .62)
+        S += [c - .12, c + .1]
+    mesh(V, F, slot, shade=S, normals=[(0, -.15, 1)] * len(V))
+
+
+@part
+def tuft():
+    blades(40, .3, .1, w=.009, lean=.7)
+
+
+@part
+def meadow():
+    """Long grass with their flowers growing in it."""
+    blades(40, .42, .17, w=.009, lean=.6)
+    n = 11
+    p = np.stack([N.uniform(-.38, .38, n), N.uniform(-.38, .38, n), N.uniform(.13, .27, n)], 1)
+    s = Solid('leaf2')
+    for x, y, z in p:
+        s.rod((x, y, 0), (x + .01, y, z), .005, seg=3)
+    s.done()
+    blooms(p, .036, petals=7)
+
+
+@part
+def reeds():
+    blades(46, .4, .62, w=.012, lean=.22)
+    s = Solid('bark', smooth=True)
+    for i in range(6):
+        x, y, z = R.uniform(-.3, .3), R.uniform(-.25, .25), R.uniform(.5, .68)
+        s.rod((x, y, 0), (x, y, z), .005, seg=4)
+        s.rod((x, y, z - .02), (x, y, z + .1), .017, seg=6)
+    s.done()
+
+
+@part
+def bough():
+    """A branch that reaches in from the edge of a picture, two units long, toward +X."""
+    def pt(t):
+        return np.array([2.1 * t, .12 * math.sin(t * 5), .22 * math.sin(t * 2.6) - .5 * t * t])
+    tube([pt(t) for t in np.linspace(0, 1, 10)], lambda t: .035 * (1.1 - .9 * t), 'bark', seg=6)
+    P, Q = [], []
+    s = Solid('bark')
+    for i in range(16):
+        t = .12 + i * .056
+        a, side = pt(t), -1 if i % 2 else 1
+        e = a + [R.uniform(.12, .3), side * R.uniform(.12, .4) * (1.2 - t), R.uniform(-.34, .06)]
+        s.rod(tuple(a), tuple(e), .008, .003, seg=4)
+        k = N.random((58, 1))
+        P.append(a + (e - a) * k + N.normal(0, .05, (58, 3)))
+        Q.append(e)
+    s.done()
+    P = np.concatenate(P)
+    leaves(P, N.normal(0, 1, P.shape) + [0, 0, .8], .062, 'leaf')
+    blooms(np.array(Q), .05, petals=8)
 
 
 # ---------- the day ----------
