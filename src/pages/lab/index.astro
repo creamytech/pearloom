@@ -1,0 +1,13 @@
+---
+---
+<canvas id="c"></canvas>
+<script>
+  import { compose, moment } from '../../scene/compose';
+  import { Stage } from '../../scene/gl';
+  import { cleanScene, SCENE } from '../../lib/scene';
+  (window as any).shoot = async (o: any, w: number, h: number, n = 16, view: any = {}, m = '') => {
+    const st = ((window as any).st ??= new Stage(document.querySelector('canvas')!)), s = cleanScene({ ...SCENE, ...o })!;
+    await st.show(m ? moment(m as 'cafe', s) : compose(s), s); Object.assign(st.view, { yaw: 0, pitch: 26, zoom: 1 }, view);
+    const b: Blob = await st.still(w, h, n, 'image/png'); return await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+  };
+</script>
