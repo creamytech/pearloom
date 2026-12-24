@@ -94,7 +94,7 @@ void main(){
   bool leafy=s==S_LEAF||s==S_LEAF2||(s>=S_FA&&s<=S_FC), ground=s==S_GROUND, water=ground&&vC.a<.5;
   if(!leafy&&dot(n,v)<0.) n=-n;
   if(ground) alb=pow(vC.rgb,vec3(2.2));
-  if(uStyle==1&&ground) alb=mix(vec3(.86,.85,.83),alb,.2);
+  if(uStyle==1&&ground) alb=mix(vec3(.95,.945,.935),alb,.1);
   if(uStyle==7&&ground) alb=mix(uPal[S_WALL].rgb,alb,water?.12:.05);
   float flatten=uStyle==4?.35:1.; if(!ground) alb*=1.+(vH-.5)*.95*flatten;
   if(ground&&!water&&uStyle!=4){ float g=fbm(vP.xy*9.)-.5; alb*=1.+g*.16; n=normalize(n+vec3(vn(vP.xy*34.)-.5,vn(vP.xy*34.+9.)-.5,0.)*(uStyle==6?.12:.3)); }

@@ -73,6 +73,8 @@ const lit = mode === 'live' ? coming.length : 34, seed = seedOf(name) % 9973;
 // How much room the names need, on one line and on their own lines.
 const longest = (x: string) => Math.max(0, ...x.split(/\s+/).map((w) => [...w].length)), a = s.a || o.label, one = [...a].length + (s.b ? [...s.b].length + 3 : 0), many = Math.max(3, s.b ? Math.max(longest(a), longest(s.b)) : longest(a));
 const kicker = s.kicker || o.kicker, under = /^(are|is|said|did|have|has|got|still|look|almost)\b/i.test(kicker);
+// In the tall opening the roof stands right under the names, so the rest of the line goes below.
+const below = under && plan.open === 'sky';
 const pins = s.plain ? [] : pinsFor(s, set), partClass = (p: Part) => ['part', p.id, `f-${p.form}`, `at-${p.side}`];
 const live = { scene, tales: s.plain ? [] : plan.tales };
 ---
@@ -114,9 +116,10 @@ const live = { scene, tales: s.plain ? [] : plan.tales };
         <div class="top">
         {!under && <p class="kicker" {...e('kicker', o.kicker)}>{kicker}</p>}
         <h1><span class="n" {...e('a', 'Name')}>{a}</span>{s.b && <><span class="and" aria-label="and">&amp;</span><span class="n" {...e('b', 'Name')}>{s.b}</span></>}</h1>
-        {under && <p class="kicker" {...e('kicker', o.kicker)}>{kicker}</p>}
+        {under && !below && <p class="kicker" {...e('kicker', o.kicker)}>{kicker}</p>}
         </div>
         <div class="low">
+          {below && <p class="kicker" {...e('kicker', o.kicker)}>{kicker}</p>}
           {(day || edit) && <p class="date">{day || 'Date to come'}</p>}
           {(s.tagline || edit) && <p class="tagline" {...e('tagline', 'Add a line of your own')}>{s.tagline}</p>}
           {(where || edit) && <p class="where">{where || 'Place to come'}</p>}
@@ -252,7 +255,7 @@ const live = { scene, tales: s.plain ? [] : plan.tales };
     </main>
     <footer class:list={['end', night(plan.end), has('end')]} {...at(plan.end)}>
       <Still pics={pics} slot="end" />
-      <div class="in"><p class="sign" style={`--n1:${one};--n2:${many}`}>{name}</p>{s.date && <p>{fmt(s.date, { month: 'long', day: 'numeric', year: 'numeric' })}</p>}</div>
+      <div class="in">{s.date && <p class="when">{fmt(s.date, { month: 'long', day: 'numeric', year: 'numeric' })}</p>}<p class="sign" style={`--n1:${one};--n2:${many}`}>{name}</p></div>
       <a href="/" class="made">Made with Pearloom</a>
     </footer>
     <dialog class="lightbox" aria-label="Photo"><img alt="" /><button type="button" class="send">Close</button></dialog>

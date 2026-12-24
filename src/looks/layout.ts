@@ -47,9 +47,9 @@ export function layout(s: Site, scene: Scene, set: Set3): Plan {
   const opening: Opening = s.open === 'photo' && !s.cover ? 'low' : s.open || (s.cover && roll('photo') < .3 ? 'photo' : pick<Opening>('open', gentle ? ['low', 'wide', 'side'] : ['sky', 'sky', 'low', 'side', 'wide']));
   const far = mixed<ShotName>('far', ['arrive', 'valley']), hero = stand('hero', ({ sky: far, low: ['arrive', ...far], side: far, wide: ['ridge', 'valley'], photo: ['valley', 'arrive'] } as Record<Opening, ShotName[]>)[opening], scene.hour === 'dusk' || scene.hour === 'night' ? scene.hour : base, {
     sky: { shift: [0, -.17] as Two, edge: [0, 0, 0, .2] as Four, tallShift: [0, -.09] as Two, tallEdge: [0, 0, 0, .3] as Four },
-    low: { shift: [0, .13] as Two, edge: [0, 0, 0, .5] as Four, tallShift: [0, .17] as Two, tallEdge: [0, 0, 0, .52] as Four },
+    low: { shift: [0, .17] as Two, edge: [0, 0, 0, .56] as Four, tallShift: [0, .17] as Two, tallEdge: [0, 0, 0, .52] as Four },
     side: { shift: [.21, -.05] as Two, edge: [.52, 0, 0, .1] as Four, tallShift: [0, -.09] as Two, tallEdge: [0, 0, 0, .3] as Four },
-    wide: { shift: [0, -.21] as Two, edge: [0, 0, 0, .08] as Four, tallShift: [0, -.09] as Two, tallEdge: [0, 0, 0, .3] as Four, zoom: .82 },
+    wide: { shift: [0, -.1] as Two, edge: [0, 0, 0, .14] as Four, tallShift: [0, -.09] as Two, tallEdge: [0, 0, 0, .3] as Four, zoom: 1.16 },
     photo: { shift: [0, -.24] as Two, edge: [0, .3, 0, .12] as Four, tallShift: [0, -.24] as Two, tallEdge: [0, .3, 0, .1] as Four },
   }[opening]);
 
