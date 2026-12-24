@@ -30,7 +30,7 @@ export async function send(mails: Mail[]): Promise<number> {
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const para = (s: string) => s.split(/\n{2,}/).map((p) => esc(p.trim()).replace(/\n/g, '<br>')).filter(Boolean).map((p) => `<p style="margin:0 0 16px">${p}</p>`).join('');
 interface Paint { bg: string; ink: string; fill: string; on: string; heading: string; body: string }
-const OURS: Paint = { bg: '#EEF3F7', ink: '#1B2A3A', fill: '#1B2A3A', on: '#FFFFFF', heading: "Kalnia,Georgia,serif", body: "'Hanken Grotesk',Helvetica,Arial,sans-serif" };
+const OURS: Paint = { bg: '#F2F5EE', ink: '#16241C', fill: '#17382A', on: '#FFFFFF', heading: "'Hedvig Letters Serif',Georgia,serif", body: "'Hanken Grotesk',Helvetica,Arial,sans-serif" };
 const paintOf = (s: Site): Paint => { const l = look(s.look), c = colorway(l, s.colorway), f = FACES[face(s.face, l)]; return { bg: c.bg, ink: c.ink, fill: c.a, on: inkOn(c.a, c), heading: `'${f.heading}',Georgia,serif`, body: `'${f.body}',Helvetica,Arial,sans-serif` }; };
 
 interface Letter { kicker?: string; head: string; words: string; facts?: string[]; button?: [label: string, href: string]; after?: string; foot?: string; unsubscribe?: string }
@@ -41,7 +41,7 @@ function render(p: Paint, l: Letter) {
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"><title>${esc(l.head)}</title></head><body style="margin:0;background:${p.bg};color:${p.ink}"><div style="max-width:520px;margin:0 auto;padding:48px 24px;font:17px/1.55 ${p.body};color:${p.ink}">`
     + (l.kicker ? `<p style="margin:0 0 12px">${esc(l.kicker)}</p>` : '') + `<h1 style="margin:0 0 24px;font:400 44px/1.05 ${p.heading};letter-spacing:-.02em">${esc(l.head)}</h1>${para(l.words)}`
     + (l.facts?.length ? `<p style="margin:0 0 24px;font-weight:600">${l.facts.map(esc).join('<br>')}</p>` : '')
-    + (l.button ? `<p style="margin:28px 0"><a href="${esc(l.button[1])}" style="display:inline-block;background:${p.fill};color:${p.on};text-decoration:none;font-weight:600;font-size:18px;padding:16px 32px;border-radius:99px">${esc(l.button[0])}</a></p>` : '')
+    + (l.button ? `<p style="margin:28px 0"><a href="${esc(l.button[1])}" style="display:inline-block;background:${p.fill};color:${p.on};text-decoration:none;font-weight:600;font-size:18px;padding:16px 32px;border-radius:6px">${esc(l.button[0])}</a></p>` : '')
     + (l.after ? para(l.after) : '') + (foot ? `<p style="margin:40px 0 0;font-size:14px;line-height:1.6">${foot}</p>` : '') + '</div></body></html>';
   const text = [l.kicker, l.head, l.words, l.facts?.join('\n'), l.button && `${l.button[0]}: ${l.button[1]}`, l.after, l.foot?.replace(/<[^>]+>/g, ''), l.unsubscribe && `Stop these emails: ${l.unsubscribe}`, postal].filter(Boolean).join('\n\n');
   return { html, text };

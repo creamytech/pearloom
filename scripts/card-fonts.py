@@ -4,7 +4,7 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 M = 'node_modules/'
 STATIC = {'italiana': 'italiana', 'script': 'pinyon-script', 'caslon': 'libre-caslon-display', 'yeseva': 'yeseva-one', 'upright': 'cormorant-upright', 'poiret': 'poiret-one'}
-VARIABLE = {'bodoni': ('bodoni-moda', 'opsz', {'wght': 400, 'opsz': 28}), 'fredoka': ('fredoka', 'wght', {'wght': 500}), 'kalnia': ('kalnia', 'wght', {'wght': 300}), 'jost': ('jost', 'wght', {'wght': 250}), 'text': ('hanken-grotesk', 'wght', {'wght': 450})}
+VARIABLE = {'bodoni': ('bodoni-moda', 'opsz', {'wght': 400, 'opsz': 28}), 'fredoka': ('fredoka', 'wght', {'wght': 500}), 'kalnia': ('kalnia', 'wght', {'wght': 300}), 'jost': ('jost', 'wght', {'wght': 250}), 'text': ('hanken-grotesk', 'wght', {'wght': 450}), 'hedvig': ('hedvig-letters-serif', 'opsz', {'opsz': 24})}
 def save(font, name):
     # One family name per file, so the renderer can ask for it exactly.
     for r in font['name'].names:

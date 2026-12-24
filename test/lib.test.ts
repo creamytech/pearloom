@@ -9,7 +9,8 @@ import { blankSite, fromManifest, safePhoto, safeUrl, sampleSite, siteSlug, toMa
 import { clock, daysUntil, fmt, parseDay, shiftDays } from '../src/lib/dates';
 import { minutes, phaseOf, rowsNow } from '../src/looks/phase';
 import { PLANS, planId } from '../src/lib/plans';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { rowsOf, shapeOf } from '../src/lib/shape';
 import { readMoments, readPlace } from '../src/lib/read-place';
 import { MERRY, cleanPart, cleanScene, type Scene } from '../src/lib/scene';
 import { sceneOf } from '../src/lib/scene-of';
@@ -141,6 +142,17 @@ describe('the place', () => {
     expect(cleanPart({ hour: 'dusk', nonsense: 1 })).toEqual({ hour: 'dusk' });
   });
   it('finds the scene in each part of a story', () => { const m = readMoments([{ title: 'We met', body: 'Over coffee at a cafe in Lisbon.' }, { title: 'The question', body: 'On a mountain, in the rain.' }]); expect(m).toEqual(['cafe', 'mountain']); });
+});
+describe('photos', () => {
+  it('fills every row of an album edge to edge, in order', () => {
+    const shapes = [1.5, .67, 1.5, .75, 1, 1.5, 1.5, .67, 1.33, 2.2, .5], rows = rowsOf(shapes, 3.9); let i = 0;
+    while (i < rows.length) { const row = rows.slice(i, i + rows[i].count); expect(row.reduce((n, x) => n + x.share, 0)).toBeCloseTo(1, 6); expect(new Set(row.map((x, k) => (x.share / shapes[i + k]).toFixed(6))).size).toBe(1); i += row.length; }
+    expect(i).toBe(shapes.length); expect(rowsOf([1.5], 3.9)).toEqual([{ share: 1, count: 1 }]); expect(rowsOf([], 3.9)).toEqual([]);
+  });
+  it('has a real photo behind everything it shows', () => {
+    for (const id of Object.keys(EVENTS)) { const s = eventSite(id); for (const p of [s.cover, ...s.gallery]) { expect(existsSync(`public${p}`), p).toBe(true); expect(shapeOf(p)).toBeGreaterThan(.4); } }
+    for (const l of LOOKS) for (const c of l.colorways) for (const end of ['', '-tall']) expect(existsSync(`public/covers/${l.id}-${c.id}${end}.webp`)).toBe(true);
+  });
 });
 describe('days', () => {
   it('never slips a day', () => { expect(fmt('2027-06-12')).toBe('Saturday, June 12, 2027'); expect(parseDay('2027-02-30')).toBeNull(); expect(shiftDays('2027-03-14', -1)).toBe('2027-03-13'); expect(daysUntil('2026-12-25', new Date(2026, 11, 24, 23, 59))).toBe(1); });
