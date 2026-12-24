@@ -24,7 +24,7 @@ const planner = [
         <label class="one"><span class="sr">First name</span><input name="a" maxlength="40" autocomplete="off" placeholder="Noor" /></label>
         <label class="two"><span class="sr">Second name</span><input name="b" maxlength="40" autocomplete="off" placeholder="Teddy" /></label>
         <div class="go">
-          <label class="for">For our <span class="pick"><select name="for" aria-label="What are you planning?">{GROUPS.map((g) => <optgroup label={g}>{OCCASIONS.filter((o) => o.group === g && o.id !== 'story').map((o) => <option value={o.id} selected={o.id === 'wedding'}>{o.label}</option>)}</optgroup>)}</select></span></label>
+          <label class="for"><span class="lead">For our</span> <span class="pick"><select name="for" aria-label="What are you planning?">{GROUPS.map((g) => <optgroup label={g}>{OCCASIONS.filter((o) => o.group === g && o.id !== 'story').map((o) => <option value={o.id} selected={o.id === 'wedding'}>{o.label}</option>)}</optgroup>)}</select></span></label>
           <button class="btn big">Make our site</button>
         </div>
       </form>
@@ -51,7 +51,7 @@ const planner = [
         <p class="big">Every to-do lands on a real day. Every dollar gets a place to go.</p>
         <div class="dials">
           <label class="label">The day<input class="input" type="date" id="when" /></label>
-          <label class="label">The budget, <output id="sum">$30,000</output><input type="range" id="total" min="1000" max="100000" step="1000" value="30000" /></label>
+          <label class="label"><span class="sum">The budget <output id="sum">$30,000</output></span><input type="range" id="total" min="1000" max="100000" step="1000" value="30000" /></label>
         </div>
         <ol class="todo" aria-live="off"></ol>
       </div>
@@ -119,9 +119,11 @@ const planner = [
   const aim = () => { pull = a.value.trim() && (solo() || b.value.trim()) ? 1 : 0; form.toggleAttribute('data-solo', solo()); form.toggleAttribute('data-joined', !!pull && !solo()); };
   form.addEventListener('pointermove', (e) => { const r = pool.getBoundingClientRect(); mx = e.clientX - r.left - r.width / 2; my = e.clientY - r.top - r.height / 2; near = true; });
   form.addEventListener('pointerleave', () => { near = false; });
+  new IntersectionObserver(([x]) => document.documentElement.toggleAttribute('data-top', x.isIntersecting), { threshold: 0.55 }).observe(form);
   new IntersectionObserver(([x]) => { const was = shown; shown = x.isIntersecting; if (shown && !was) requestAnimationFrame(step); }).observe(pool);
+  const narrow = matchMedia('(max-width:44rem)'), floats = [$('.one'), $('.two')];
   function step(t: number) {
-    const tall = pool.clientHeight > pool.clientWidth, w = pool.clientWidth, sway = (i: number, k: number) => Math.sin(t / (1700 + i * 330) + i * 2) * k;
+    const tall = narrow.matches, w = pool.clientWidth, sway = (i: number, k: number) => Math.sin(t / (1700 + i * 330) + i * 2) * k;
     const to = [
       { x: sway(0, 10) + (near ? mx * 0.05 : 0) + (tall ? 0 : pull * w * 0.035), y: sway(1, 9) + (near ? my * 0.06 : 0) + (tall ? pull * w * 0.05 : 0) },
       { x: sway(2, 10) + (near ? mx * 0.05 : 0) - (tall ? 0 : pull * w * 0.035), y: sway(3, 9) + (near ? my * 0.06 : 0) - (tall ? pull * w * 0.05 : 0) },
@@ -133,6 +135,8 @@ const planner = [
       d.vx = (d.vx + (to[i].x - d.x) * stiff) * damp; d.vy = (d.vy + (to[i].y - d.y) * stiff) * damp; d.x += d.vx; d.y += d.vy;
       const speed = Math.min(0.35, Math.hypot(d.vx, d.vy) / 60), turn = Math.atan2(d.vy, d.vx);
       drops[i].style.transform = `translate(${d.x.toFixed(1)}px,${d.y.toFixed(1)}px) rotate(${turn.toFixed(3)}rad) scale(${(1 + speed).toFixed(3)},${(1 - speed * 0.7).toFixed(3)}) rotate(${(-turn).toFixed(3)}rad)`;
+      // Each name floats in its own drop.
+      if (i < 2) floats[i].style.transform = `translate(${d.x.toFixed(1)}px,${d.y.toFixed(1)}px)`;
     });
     if (shown) requestAnimationFrame(step);
   }
@@ -163,7 +167,7 @@ const planner = [
     const e = events[kind.value], n = [a.value.trim(), solo() ? '' : b.value.trim()].filter(Boolean);
     $('.n').textContent = e.p ? 'Two names' : 'One name'; $('.noun').textContent = e.n.replace(/ party$/, '');
     $('.who').textContent = n.length ? possessive(n.join(' and ')) : 'Noor and Teddy’s';
-    $('.go .btn').textContent = solo() ? 'Make the site' : 'Make our site'; $('.for').firstChild!.textContent = solo() ? 'For a ' : 'For our ';
+    $('.go .btn').textContent = solo() ? 'Make the site' : 'Make our site'; $('.for .lead').textContent = solo() ? 'For a' : 'For our';
     clearTimeout(wait); wait = window.setTimeout(() => show(), 500);
   }
   form.addEventListener('input', named);
@@ -208,20 +212,18 @@ const planner = [
 <style>
   .top{padding:clamp(1rem,3vh,2.5rem) 0 2rem;overflow:clip}
   .top h1{text-align:center;font-size:clamp(2.7rem,7.2vw,6.2rem)}
-  .names{position:relative;height:clamp(21rem,40vw,31rem);margin-top:clamp(.5rem,2vh,1.5rem);max-width:66rem;margin-inline:auto}
-  .pool{position:absolute;inset:-3rem;filter:url(#goo);pointer-events:none}
-  .d{position:absolute;left:50%;top:50%;border-radius:50%;will-change:transform}
-  .d1{--s:clamp(15rem,36vw,27rem);width:var(--s);height:calc(var(--s)*.88);margin:calc(var(--s)*-.5) 0 0 calc(var(--s)*-1.04);background:var(--petal);border-radius:54% 46% 48% 52%/52% 50% 50% 48%}
-  .d2{--s:clamp(15rem,36vw,27rem);width:var(--s);height:calc(var(--s)*.9);margin:calc(var(--s)*-.42) 0 0 calc(var(--s)*.04);background:var(--pear);border-radius:47% 53% 55% 45%/50% 46% 54% 50%}
+  .names{--s:clamp(14rem,min(36vw,47vh),27rem);--h:.89;--mid:calc(var(--s)*.5);--x1:calc(50% - var(--s)*.54);--x2:calc(50% + var(--s)*.54);--y1:calc(var(--mid) - var(--s)*.03);--y2:calc(var(--mid) + var(--s)*.04);position:relative;height:calc(var(--s) + 6.5rem);margin:clamp(1rem,3vh,2rem) auto 0;max-width:66rem}
+  .pool{position:absolute;inset:0 0 auto;height:var(--s);filter:url(#goo);pointer-events:none}
+  .d{position:absolute;left:50%;top:50%;border-radius:50%;will-change:transform}.d1,.d2{width:var(--s);height:calc(var(--s)*var(--h));translate:-50% -50%}
+  .d1{left:var(--x1);top:var(--y1);background:var(--petal);border-radius:54% 46% 48% 52%/52% 50% 50% 48%}.d2{left:var(--x2);top:var(--y2);background:var(--pear);border-radius:47% 53% 55% 45%/50% 46% 54% 50%}
   .d3{width:5.5rem;height:5.5rem;margin:-2.75rem;background:var(--pear)}.d4{width:3.2rem;height:3.2rem;margin:-1.6rem;background:var(--petal)}
-  .one,.two{position:absolute;top:50%;width:44%;translate:0 -50%;transition:left .8s var(--goo),right .8s var(--goo),top .8s var(--goo)}
-  .one{left:3%}.two{right:3%}[data-joined] .one{left:5.5%}[data-joined] .two{right:5.5%}
-  .names input{width:100%;border:0;background:none;text-align:center;font:560 clamp(2.4rem,6.4vw,5rem)/1.15 var(--display);letter-spacing:-.03em;padding:.35em .1em;color:var(--plum);border-radius:99px}
+  .one,.two{position:absolute;width:calc(var(--s)*.96);translate:-50% -50%;left:var(--x1);top:var(--y1)}.two{left:var(--x2);top:var(--y2)}
+  .names input{width:100%;border:0;background:none;text-align:center;font:560 calc(var(--s)*.185)/1.15 var(--display);letter-spacing:-.03em;padding:.35em .1em;color:var(--plum);border-radius:99px}
   .names input::placeholder{color:var(--plum);opacity:.55}.names input:focus{outline:0}.names input:focus-visible{outline:3px solid var(--plum);outline-offset:-6px}
-  .go{position:absolute;left:50%;bottom:-1rem;translate:-50%;display:flex;align-items:center;gap:.4rem;background:var(--milk);border-radius:99px;padding:.4rem .4rem .4rem 1.6rem;white-space:nowrap}
-  .for{font-weight:600;font-size:1.1rem}.pick{position:relative}.pick::after{content:"";position:absolute;right:.55rem;top:42%;width:.5rem;height:.5rem;border:solid;border-width:0 2px 2px 0;rotate:45deg;translate:0 -50%;pointer-events:none}
-  .for select{appearance:none;border:0;background:var(--petal-3);border-radius:99px;padding:.75rem 1.9rem .75rem 1rem;margin-right:.6rem;cursor:pointer;font-weight:600;max-width:12.5rem;text-overflow:ellipsis}
-  [data-solo] .d2,[data-solo] .two{display:none}[data-solo] .d1{margin-left:calc(var(--s)*-.65);width:calc(var(--s)*1.3)}[data-solo] .one{left:20%;width:60%}
+  .go{position:absolute;left:50%;bottom:0;translate:-50%;display:flex;align-items:center;gap:1rem;white-space:nowrap}
+  .for{font-weight:600;font-size:1.1rem;position:relative;display:flex;align-items:center}.lead{margin-right:.4rem}.pick{position:relative}.pick::after{content:"";position:absolute;right:1rem;top:42%;width:.5rem;height:.5rem;border:solid;border-width:0 2px 2px 0;rotate:45deg;translate:0 -50%;pointer-events:none}
+  .for select{appearance:none;border:0;background:var(--petal-3);border-radius:99px;padding:.75rem 2.3rem .75rem 1.2rem;min-height:3.4rem;cursor:pointer;font-weight:600;max-width:12.5rem;text-overflow:ellipsis}
+  [data-solo] .d2,[data-solo] .two{display:none}[data-solo]{--x1:50%}[data-solo] .d1{width:calc(var(--s)*1.5)}[data-solo] .one{width:calc(var(--s)*1.4)}
 
   .stage-s{padding:clamp(3rem,7vw,6rem) 0 clamp(4rem,8vw,7rem)}.head{text-align:center;margin-bottom:2.2rem}.head p{margin-top:.9rem;font-size:1.15rem}
   .stage{width:min(100% - 1.5rem,82rem);margin-inline:auto}
@@ -235,7 +237,7 @@ const planner = [
   .plan-s{background:var(--petal-3);padding:clamp(4rem,9vw,8rem) 0;border-radius:clamp(2rem,6vw,5rem)}
   .split{display:grid;grid-template-columns:1fr 1fr;gap:clamp(2rem,5vw,5rem);align-items:center}
   .big{font-size:1.25rem;margin-top:1.1rem;max-width:34rem}
-  .dials{display:grid;grid-template-columns:1fr 1.2fr;gap:1.2rem;margin-top:2rem;align-items:start}#sum{font-variant-numeric:tabular-nums}
+  .sum{display:flex;justify-content:space-between;gap:1rem}.dials{display:grid;grid-template-columns:1fr 1.2fr;gap:1.2rem;margin-top:2rem;align-items:start}#sum{font-variant-numeric:tabular-nums}
   input[type=range]{appearance:none;width:100%;height:3.1rem;background:none;cursor:grab;margin:0}input[type=range]::-webkit-slider-runnable-track{height:1.1rem;border-radius:99px;background:#fff}input[type=range]::-moz-range-track{height:1.1rem;border-radius:99px;background:#fff}
   input[type=range]::-webkit-slider-thumb{appearance:none;width:2.4rem;height:2.4rem;margin-top:-.65rem;border-radius:50%;background:var(--plum);transition:border-radius .4s var(--goo),scale .4s var(--goo)}input[type=range]:active::-webkit-slider-thumb{border-radius:40% 60% 60% 40%/50%;scale:1.12}input[type=range]::-moz-range-thumb{width:2.4rem;height:2.4rem;border:0;border-radius:50%;background:var(--plum)}
   .todo{margin-top:1.6rem;display:grid;gap:.5rem;min-height:23rem;align-content:start}
@@ -255,11 +257,13 @@ const planner = [
   .kinds{background:var(--pear-2);padding:clamp(4rem,8vw,7rem) 0;border-radius:clamp(2rem,6vw,5rem)}.kinds ul{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:2.4rem}.kinds a{display:block;padding:.8rem 1.4rem;border-radius:99px;background:#fff;text-decoration:none;font-weight:600;transition:border-radius .5s var(--goo),background .3s,scale .5s var(--goo)}.kinds a:hover{background:var(--petal);border-radius:1.1rem;scale:1.05}
   .price{padding:clamp(5rem,10vw,9rem) 0}.price .big{margin-bottom:2.8rem}
   .last a{display:grid;place-items:center;gap:1.5rem;padding:clamp(3rem,8vw,7rem) 1rem;text-decoration:none;font:560 clamp(2.4rem,6vw,5rem)/1 var(--display);letter-spacing:-.03em;text-align:center}.last :global(svg){width:clamp(9rem,20vw,16rem);height:auto;overflow:visible}.last{padding-bottom:3rem}
-  @media (max-width:56rem){.split{grid-template-columns:1fr}.money{order:-1;max-width:30rem;margin-inline:auto;width:100%}.lives ol{grid-template-columns:1fr;max-width:23rem;margin-inline:auto}.l2{margin:-1.6rem 0}.rest dl{grid-template-columns:1fr 1fr}}
+  @media (max-width:56rem){.split{grid-template-columns:1fr}.money{max-width:30rem;margin-inline:auto;width:100%}.lives ol{grid-template-columns:1fr;max-width:23rem;margin-inline:auto}.l2{margin:-1.6rem 0}.rest dl{grid-template-columns:1fr 1fr}}
   @media (max-width:44rem){
-    .names{height:36rem}.d1{--s:min(78vw,19rem);margin:calc(var(--s)*-1.02) 0 0 calc(var(--s)*-.56)}.d2{--s:min(78vw,19rem);margin:calc(var(--s)*-.12) 0 0 calc(var(--s)*-.42)}.one,.two{width:76%;left:12%;right:auto}[data-joined] .one,[data-joined] .two{left:12%}.one{top:29%}.two{top:58%}[data-joined] .one{top:31%}[data-joined] .two{top:56%}.names input{font-size:3rem}
-    .go{flex-direction:column;width:100%;background:none;padding:0;bottom:0;gap:.7rem}.go .btn{width:100%}.for select{background:#fff;border:2px solid var(--line)}
-    [data-solo].names{height:27rem}[data-solo] .d1{margin:calc(var(--s)*-.7) 0 0 calc(var(--s)*-.5);width:var(--s)}[data-solo] .one{top:36%;left:12%;width:76%}
+    .names{--s:min(68vw,16.2rem);--h:.62;--x1:47%;--x2:53%;--y1:calc(var(--s)*.3);--y2:calc(var(--s)*.9);height:calc(var(--s)*1.22 + 5rem)}.pool{height:calc(var(--s)*1.2)}
+    .go{width:100%;gap:.5rem}.go .btn{flex:1;padding-inline:1rem}.for .lead{position:absolute;clip-path:inset(50%)}.for select{max-width:9.4rem;min-height:3.7rem}
+    /* Nothing sits on top of the first button. The menu comes up once you scroll. */
+    :global(.nav .links){transition:transform .6s var(--goo)}:global([data-top] .nav .links:not(:focus-within)){transform:translateY(7rem)}
+    [data-solo].names{--x1:50%;--s:min(76vw,18rem);height:calc(var(--s)*.64 + 5rem)}[data-solo] .pool{height:calc(var(--s)*.6)}[data-solo] .d1,[data-solo] .one{width:var(--s)}
     .looks{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding-inline:.75rem;scrollbar-width:none}.looks button{flex:none}.rest dl{grid-template-columns:1fr}.dials{grid-template-columns:1fr}
   }
 </style>

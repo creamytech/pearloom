@@ -169,8 +169,8 @@ export function sampleSite(lookId?: string, over: Partial<Site> = {}): Site {
   const s = blankSite(occ, a, b), wedding = occ === 'wedding';
   const l = lookOf(lookId ?? 'meld');
   return {
-    ...s, date, time: '4:00 PM', venue, address: city, city, look: l.id, colorway: l.colorways[0].id, rsvpBy: shiftDays(date, -35),
-    tagline: wedding ? 'Come hungry, wear good shoes, stay for the last song.' : occ === 'anniversary' ? 'Forty years, one very long dinner table.' : occ === 'first-birthday' ? 'He will not remember it. We will.' : 'Seventy looks good on her. Come and see.',
+    ...s, date, time: clock(s.events[0]?.time) || '4:00 PM', venue, address: city, city, look: l.id, colorway: l.colorways[0].id, rsvpBy: shiftDays(date, -35),
+    tagline: wedding ? 'Come hungry, wear good shoes, stay for the last song.' : occ === 'anniversary' ? 'Forty years, one very long dinner table.' : occ === 'first-birthday' ? 'Otis will not remember it. We will.' : 'Seventy looks good on Dolores. Come and see.',
     story: wedding ? [
       { id: 's1', title: 'The wrong table', when: '2019', body: `${a} sat down at ${b}’s table by mistake and stayed for three hours.`, photo: '' },
       { id: 's2', title: 'The long drive', when: '2022', body: 'Eleven hours, one working speaker, and the same four songs. Neither of us minded.', photo: '' },
