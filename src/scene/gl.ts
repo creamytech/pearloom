@@ -148,7 +148,7 @@ precision highp float; uniform sampler2D uA; uniform vec2 uD; uniform bool uCut;
 void main(){ vec2 q=gl_FragCoord.xy*uD.xy; if(uCut){ vec2 t=1./vec2(textureSize(uA,0)); vec3 c=vec3(0.); vec2 u=gl_FragCoord.xy*4.*t; for(int i=0;i<4;i++) for(int j=0;j<4;j++) c+=max(vec3(0.),texture(uA,u+(vec2(i,j)-1.5)*t).rgb-1.9); o=vec4(min(c/16.,vec3(6.)),1.); return; }
  vec2 t=1./vec2(textureSize(uA,0)), u=gl_FragCoord.xy*t; vec3 c=vec3(0.); float w=0.; for(int i=-9;i<=9;i++){ float k=exp(-float(i*i)/28.); c+=texture(uA,u+uD*t*float(i)).rgb*k; w+=k; } o=vec4(c/w,1.); }`;
 const FS_POST = `#version 300 es
-precision highp float; uniform sampler2D uA,uB,uG; uniform int uStyle; uniform float uExpo,uBloom,uPx; uniform vec3 uInk; uniform vec4 uEdge,uFade; out vec4 o;
+precision highp float; uniform sampler2D uA,uB,uG; uniform int uStyle; uniform float uExpo,uBloom,uPx; uniform vec3 uInk; uniform vec4 uEdge; /* How high the camera stands. */ uniform float uHigh; out vec4 o;
 ${NOISE}
 vec3 tone(vec3 v){
   v=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104)*v;
@@ -213,7 +213,7 @@ void main(){
     if(uStyle==1){
       // Blue on white: the shade is painted in cobalt, and there is a line round the rim.
       float y=dot(t,vec3(.3,.59,.11)), w=smoothstep(.46,.975,y), e=clamp(edge(p,uPx*.34)-.2,0.,1.)*.62*smoothstep(1.,6.,d); vec3 blue=mix(uInk,vec3(.36,.50,.76),.30), glaze=mix(blue,vec3(.99,.99,.985),w); glaze=mix(glaze,uInk,e); t=mix(glaze,t,.16+.5*clamp((max(t.r,max(t.g,t.b))-min(t.r,min(t.g,t.b)))*2.4-.12,0.,1.));
-      float line=a>.99?0.:smoothstep(1.5,.8,abs(d-1.2)); /* Far off it melts, and a line there would only wander. */ line*=1.-smoothstep(uFade.z*.8,mix(uFade.z,uFade.w,.35),ax(p).w); t=mix(t,uInk*1.1,line*step(uPx*5.,min(min(p.x,p.y),min(sz.x-p.x,sz.y-p.y)))*(.7+.3*vn(g*.3))); o=vec4(t*one,one); return;
+      float line=a>.99?0.:smoothstep(1.5,.8,abs(d-1.2)); /* Only along the coast: not round a treetop or a hill against the sky, nor far off, where it would wander. */ line*=(1.-smoothstep(2.3,3.1,ax(p).w/uHigh))*(1.-smoothstep(.22,.45,length(dn)*2.*r)); t=mix(t,uInk*1.1,line*step(uPx*5.,min(min(p.x,p.y),min(sz.x-p.x,sz.y-p.y)))*(.7+.3*vn(g*.3))); o=vec4(t*one,one); return;
     }
     vec2 q=p+vec2(0.,uPx*13.); float low=smoothstep(.39,.41,torn(q)), side=low*(1.-one); vec3 clay=vec3(.80,.62,.47)*(.86+.2*fbm(g*vec2(.03,.22))); t=mix(clay,t*(1.-.18*exp(-max(d,0.)/3.)),one); float whole=max(one,side); o=vec4(t*whole,whole); return;
   }
@@ -383,7 +383,7 @@ export class Stage {
     const b = this.pBlur; gl.useProgram(b); gl.viewport(0, 0, Math.max(1, this.w >> 2), Math.max(1, this.h >> 2)); src('uA', 0, this.tAcc[0], b); gl.uniform1i(b.u('uCut'), 1); gl.bindFramebuffer(gl.FRAMEBUFFER, this.bl[0].fb); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.uniform1i(b.u('uCut'), 0);
     for (const [dx, dy, a, c] of [[1, 0, 0, 1], [0, 1, 1, 0]] as const) { src('uA', 0, this.bl[a].t, b); gl.uniform2f(b.u('uD'), dx, dy); gl.bindFramebuffer(gl.FRAMEBUFFER, this.bl[c].fb); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     const q = this.pPost; gl.useProgram(q); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.w, this.h); src('uA', 0, this.tAcc[0], q); src('uB', 1, this.tAcc[1], q); src('uG', 2, this.bl[0].t, q); gl.uniform1i(q.u('uStyle'), STYLE_ID[this.scene!.style]); gl.uniform1f(q.u('uExpo'), L.expo); gl.uniform1f(q.u('uBloom'), L.bloom);
-    gl.uniform4fv(q.u('uEdge'), S.edge); gl.uniform4fv(q.u('uFade'), S.fade); gl.uniform1f(q.u('uPx'), Math.max(.6, this.h / 620)); gl.uniform3fv(q.u('uInk'), [1, 3, 5].map((i) => (parseInt(this.scene!.accent.slice(i, i + 2), 16) / 255) * .72)); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null);
+    gl.uniform4fv(q.u('uEdge'), S.edge); gl.uniform1f(q.u('uHigh'), Math.max(.5, S.eye[2])); gl.uniform1f(q.u('uPx'), Math.max(.6, this.h / 620)); gl.uniform3fv(q.u('uInk'), [1, 3, 5].map((i) => (parseInt(this.scene!.accent.slice(i, i + 2), 16) / 255) * .72)); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null);
   }
 
   /** Something moved: start over, and settle again when it stops. */
