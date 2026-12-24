@@ -2,7 +2,7 @@ import { useMemo } from 'preact/hooks';
 import { daysUntil, fmt } from '../../lib/dates';
 import { occasion } from '../../lib/occasions';
 import { title } from '../../lib/site';
-import { bucket, money, payments, tally, whenWords } from '../../lib/plan-math';
+import { bucket, money, payments, tally, whenWords, whereTo } from '../../lib/plan-math';
 import { minutes, phaseOf, rowsNow } from '../../looks/phase';
 import { at, change, setTotal, site as put, useStore } from '../store';
 import { Cash, Field, Icon, many, usd } from '../ui';
@@ -14,7 +14,7 @@ export function Today() {
   const { book: b, user } = useStore(), s = b.site, n = daysUntil(s.date), t = tally(b.guests), m = money(b), phase = s.date ? phaseOf(s.date, new Date()) : 'before', gentle = occasion(s.occasion).tone === 'gentle';
   const next = useMemo(() => {
     const out: { when: string; sort: string; text: string; href?: string; done?: () => void; late?: boolean }[] = [];
-    for (const x of b.tasks) if (!x.done && x.due && ['Late', 'This week', 'This month'].includes(bucket(x.due))) out.push({ when: whenWords(x.due), sort: x.due, text: x.title, done: () => change('tasks', x.id, { done: true }), late: bucket(x.due) === 'Late' });
+    for (const x of b.tasks) if (!x.done && x.due && ['Late', 'This week', 'This month'].includes(bucket(x.due))) out.push({ when: whenWords(x.due), sort: x.due, text: x.title, href: whereTo(x.title) && at(whereTo(x.title)), done: () => change('tasks', x.id, { done: true }), late: bucket(x.due) === 'Late' });
     for (const p of payments(b.vendors)) if (bucket(p.due) !== 'Later') out.push({ when: whenWords(p.due), sort: p.due, text: `Pay ${p.vendor.name} the ${p.what === 'deposit' ? 'deposit' : 'rest'}${p.amount ? `, ${usd(p.amount)}` : ''}`, href: at('/plan/vendors'), late: bucket(p.due) === 'Late' });
     return out.sort((x, y) => x.sort.localeCompare(y.sort)).slice(0, 7);
   }, [b.tasks, b.vendors]);
@@ -36,7 +36,7 @@ export function Today() {
     <div class="stats"><Drop tone="a" href={at('/plan/guests')} n={String(t.coming)} label="coming" /><Drop tone="b" href={at('/plan/guests')} n={String(t.waiting)} label="yet to say" /><Drop tone="c" href={at('/plan/money')} n={b.total ? usd(m.left) : '$'} label={b.total ? (m.left < 0 ? 'over budget' : 'not spoken for') : 'set a budget'} /><Drop tone="d" href={at('/plan/todo')} n={String(b.tasks.filter((x) => !x.done).length)} label="to do" /></div>
     <div class="cols">
       <section class="box pearly"><h2>{phase === 'after' ? 'Still open' : 'Next up'}</h2>
-        {next.length ? <ul class="nexts">{next.map((x) => <li key={x.text + x.sort}>{x.done ? <button type="button" class="tick" aria-label={`Done: ${x.text}`} onClick={x.done}><Icon i="check" size={16} /></button> : <a class="tick pay" href={x.href} aria-label="Open vendors"><Icon i="money" size={16} /></a>}<span>{x.text}</span><small class={x.late ? 'late' : ''}>{x.when}</small></li>)}</ul> : <p>{b.tasks.length ? 'Nothing for the next month. Go outside.' : 'Your to-dos will show up here as their days come round.'}</p>}
+        {next.length ? <ul class="nexts">{next.map((x) => <li key={x.text + x.sort}>{x.done ? <button type="button" class="tick" aria-label={`Done: ${x.text}`} onClick={x.done}><Icon i="check" size={16} /></button> : <a class="tick pay" href={x.href} aria-label="Open vendors"><Icon i="money" size={16} /></a>}<span>{x.href ? <a href={x.href}>{x.text}</a> : x.text}</span><small class={x.late ? 'late' : ''}>{x.when}</small></li>)}</ul> : <p>{b.tasks.length ? 'Nothing for the next month. Go outside.' : 'Your to-dos will show up here as their days come round.'}</p>}
         <a class="more" href={at('/plan/todo')}>All to-dos</a></section>
       <section class="box"><h2>Latest replies</h2>
         {fresh.length ? <ul class="nexts">{fresh.map((g) => <li key={g.id}><i class={`dot ${g.status}`} /><span>{g.name}{g.plusName && ` and ${g.plusName}`}{g.message && <small class="say">“{g.message}”</small>}</span><small>{g.status === 'attending' ? 'Coming' : 'Can’t come'}</small></li>)}</ul> : <p>{b.visibility === 'draft' ? 'Replies land here once your site is online.' : 'None yet. They land here by themselves.'}</p>}

@@ -8,7 +8,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "test": "vitest run",
+    "test": "vitest run --project unit",
+    "e2e": "vitest run --project e2e",
     "db:migrate": "node scripts/staging/migrate.mjs",
     "staging:rest": "node scripts/staging/pearlrest.mjs"
   },

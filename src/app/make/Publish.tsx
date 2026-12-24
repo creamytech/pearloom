@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { call } from '../../lib/call';
 import { siteSlug, slugify } from '../../lib/site';
 import type { Visibility } from '../../lib/book';
-import { S, at, set, settle, signedIn, tell, trouble, useStore } from '../store';
+import { S, at, notice, set, settle, signedIn, tell, trouble, useStore } from '../store';
 import { Field, Icon, Sheet, copy } from '../ui';
 
 const WHO: [Exclude<Visibility, 'draft'>, string, string][] = [['public', 'Anyone', 'It can turn up in a search.'], ['link', 'People with the link', 'Search engines are asked to leave it out.'], ['password', 'People with a password', 'You choose the word. Personal links skip it.']];
@@ -11,15 +11,16 @@ export const linkTo = () => `${location.origin}/${S.book.site.occasion}/${S.book
 
 export function Publish({ close }: { close: () => void }) {
   const { book } = useStore(), live = book.visibility !== 'draft', quiet = book.site.occasion.startsWith('bach');
-  const [slug, setSlug] = useState(book.slug || siteSlug(book.site)), [who, setWho] = useState<Exclude<Visibility, 'draft'>>(book.visibility === 'draft' ? (quiet ? 'link' : 'public') : book.visibility), [word, setWord] = useState(book.password), [busy, setBusy] = useState(false), [done, setDone] = useState(false);
-  useEffect(() => { if (book.slug) setSlug(book.slug); }, [book.slug]);
+  const [slug, setSlug] = useState(book.slug || siteSlug(book.site)), [typed, setTyped] = useState(false), [who, setWho] = useState<Exclude<Visibility, 'draft'>>(book.visibility === 'draft' ? (quiet ? 'link' : 'public') : book.visibility), [word, setWord] = useState(book.password), [busy, setBusy] = useState(false), [done, setDone] = useState(false);
+  useEffect(() => { if (book.slug && !typed) setSlug(book.slug); }, [book.slug]);
   const post = async (body: object) => { const r = await call<{ visibility?: Visibility; slug?: string; updatedAt?: string }>(`/api/book/${S.book.id}`, 'POST', body); set({ book: { ...S.book, ...(r.visibility ? { visibility: r.visibility, password: who === 'password' ? word : '' } : {}), ...(r.slug ? { slug: r.slug } : {}), ...(r.updatedAt ? { updatedAt: r.updatedAt } : {}) } }); return r; };
   const go = () => signedIn('Your site needs an account to live in. Everything you’ve made comes with you.', async () => {
     setBusy(true);
     try {
       const want = slugify(slug); await settle();
-      if (want && want !== S.book.slug && S.book.role === 'owner') await post({ action: 'address', slug: want });
-      await post({ action: 'publish', visibility: who, password: word }); set({ book: { ...S.book, unpublished: false } }); setDone(true);
+      // Unless they chose the address, the free one we were given is fine.
+      if (typed && want && want !== S.book.slug && S.book.role === 'owner') await post({ action: 'address', slug: want });
+      await post({ action: 'publish', visibility: who, password: word }); set({ book: { ...S.book, unpublished: false } }); notice(); setDone(true);
     } catch (err) { trouble(err, go); } finally { setBusy(false); }
   });
   const qr = useMemo(() => (live || done ? renderSVG(linkTo(), { border: 1, whiteColor: 'transparent', blackColor: '#3A0F37' }) : ''), [live, done, book.slug, book.site.occasion]);
@@ -33,7 +34,7 @@ export function Publish({ close }: { close: () => void }) {
   return <Sheet title={live ? 'Your site is online' : 'Put it online'} close={close}>
     <div class="stack">
       {live && <div class="row wrapit"><a class="address" href={linkTo()} target="_blank">{linkTo().replace(/^https?:\/\//, '')}</a><button class="round" aria-label="Copy the link" onClick={() => copy(linkTo())}><Icon i="copy" size={18} /></button></div>}
-      <div class="f"><label for="slug">Address</label><div class="slug"><span>{location.host}/{book.site.occasion}/</span><input id="slug" value={slug} disabled={book.role !== 'owner'} spellcheck={false} autocapitalize="off" onInput={(e) => setSlug(e.currentTarget.value)} onBlur={() => setSlug(slugify(slug) || siteSlug(book.site))} /></div>{live && <small>Old links keep working if you change it.</small>}</div>
+      <div class="f"><label for="slug">Address</label><div class="slug"><span>{location.host}/{book.site.occasion}/</span><input id="slug" value={slug} disabled={book.role !== 'owner'} spellcheck={false} autocapitalize="off" onInput={(e) => { setTyped(true); setSlug(e.currentTarget.value); }} onBlur={() => setSlug(slugify(slug) || siteSlug(book.site))} /></div>{live && <small>Old links keep working if you change it.</small>}</div>
       <fieldset class="who"><legend>Who can open it?</legend>{WHO.map(([v, l, d]) => <label><input type="radio" name="who" checked={who === v} onChange={() => setWho(v)} /><span><strong>{l}</strong>{d}</span></label>)}</fieldset>
       {who === 'password' && <Field label="Password" value={word} set={setWord} placeholder="glasshouse" autocapitalize="off" />}
       <button class="btn big full pear" disabled={busy} onClick={go}>{busy ? 'One moment' : live ? 'Update the site' : 'Put it online'}</button>

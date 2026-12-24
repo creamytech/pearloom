@@ -1,0 +1,6 @@
+---
+import App from '../layouts/App.astro';
+import Account from '../app/Account';
+export const prerender = false;
+---
+<App title="Your account | Pearloom"><Account client:only="preact" /></App>

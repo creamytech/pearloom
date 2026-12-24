@@ -12,14 +12,37 @@ export const todayIso = (now = new Date()) => iso(now);
  *  list expects, the early ones share out the first few weeks. */
 export function starterTasks(site: Site, now = new Date()): Task[] {
   const all = occasion(site.occasion).tasks, today = todayIso(now), left = daysUntil(site.date, now);
-  const late = all.filter(([w]) => left !== null && w * 7 > left).length, first = all[late]?.[0] ?? 0;
-  const room = Math.max(1, Math.min(28, (left ?? 0) - first * 7));
+  // What should already have happened is spread over the next few weeks, a
+  // couple of days each, instead of all landing on tomorrow.
+  const late = all.filter(([w]) => left !== null && w * 7 > left).length, room = Math.min(28, (left ?? 0) / 3, late * 2.5);
+  let last = today;
   return all.map(([w, title], i) => {
-    let due = '';
-    if (left !== null && left >= 0) due = w * 7 <= left ? shiftDays(site.date, -w * 7) : shiftDays(today, Math.round(((i + 1) / (late + 1)) * room));
-    return newTask({ title, due, sort: i });
+    if (left === null || left < 0) return newTask({ title, due: '', sort: i });
+    const due = w * 7 <= left ? shiftDays(site.date, -w * 7) : shiftDays(today, Math.round((i / Math.max(1, late)) * room));
+    last = due > last ? due : last;
+    return newTask({ title, due: last, sort: i });
   });
 }
+/** Where each to-do gets done, and how the planner can tell that it is. */
+const booked = (b: Book, re: RegExp) => b.vendors.some((v) => v.status !== 'considering' && re.test(`${v.kind} ${v.name}`));
+const KNOWS: [title: RegExp, where: string, done?: (b: Book) => boolean][] = [
+  [/budget/i, '/plan/money', (b) => b.total > 0],
+  [/^write .*guest list/i, '/plan/guests', (b) => b.guests.length >= 8],
+  [/^book the place|a date and a place/i, '/make', (b) => !!b.site.date && !!b.site.venue],
+  [/^publish/i, '/make', (b) => b.visibility !== 'draft'],
+  [/photographer/i, '/plan/vendors', (b) => booked(b, /photo|film/i)],
+  [/^book catering|food/i, '/plan/vendors', (b) => booked(b, /cater|food|kitchen/i) && (booked(b, /^food/i) || b.vendors.some((v) => v.status !== 'considering' && /cater|food|kitchen/i.test(v.name)))],
+  [/music/i, '/plan/vendors', (b) => booked(b, /music|band|dj/i)],
+  [/flowers/i, '/plan/vendors', (b) => booked(b, /flower|florist/i)],
+  [/^send (save|inv)/i, '/plan/guests'],
+  [/hasn’t replied/i, '/plan/guests', (b) => b.guests.length > 0 && b.guests.every((g) => g.status !== 'pending')],
+  [/seating/i, '/plan/tables', (b) => { const yes = b.guests.filter((g) => g.status === 'attending'), names = new Set(b.tables.map((t) => t.name)); return yes.length > 0 && b.guests.every((g) => g.status !== 'pending') && yes.every((g) => names.has(g.table)); }],
+  [/final number|confirm numbers/i, '/plan/guests'], [/hotel|memory or a photo/i, '/make'], [/outfits|rings/i, '/plan/money'],
+];
+export const whereTo = (title: string) => KNOWS.find(([re]) => re.test(title))?.[1] ?? '';
+/** Which kinds of to-do the rest of the plan shows to be finished. */
+export const proven = (b: Book) => new Set(KNOWS.flatMap(([, , done], i) => (done?.(b) ? [i] : [])));
+export const matches = (title: string, i: number) => KNOWS.findIndex(([re]) => re.test(title)) === i;
 /** The event moved: open to-dos move with it, and undated ones get days. */
 export function moveTasks(tasks: Task[], from: string, site: Site, now = new Date()): Task[] {
   if (!parseDay(site.date) || from === site.date) return [];
@@ -78,7 +101,7 @@ export function whenWords(due: string, now = new Date()) {
   if (n === null) return '';
   if (n < -1) return `${-n} days late`; if (n === -1) return 'Yesterday'; if (n === 0) return 'Today'; if (n === 1) return 'Tomorrow';
   if (n < 7) return fmt(due, { weekday: 'long' });
-  return fmt(due, { month: 'short', day: 'numeric', ...(parseDay(due)!.getUTCFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) });
+  return fmt(due, { month: 'short', day: 'numeric', ...(parseDay(due)!.getUTCFullYear() === now.getFullYear() || n < 300 ? {} : { year: 'numeric' }) });
 }
 export type Bucket = 'Late' | 'This week' | 'This month' | 'Later' | 'No date yet';
 export function bucket(due: string, now = new Date()): Bucket { const n = daysUntil(due, now); return n === null ? 'No date yet' : n < 0 ? 'Late' : n < 7 ? 'This week' : n < 31 ? 'This month' : 'Later'; }

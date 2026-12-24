@@ -4,14 +4,14 @@ import { useEffect, useReducer } from 'preact/hooks';
 import type { Book, Cost, Guest, Kind, Rows, Table, Task, Vendor } from '../lib/book';
 import { call, CallError } from '../lib/call';
 import { blankSite, title, type Site } from '../lib/site';
-import { merge, moveTasks, spread, starterCosts, starterTasks } from '../lib/plan-math';
+import { matches, merge, moveTasks, proven, spread, starterCosts, starterTasks } from '../lib/plan-math';
 import { fetchKept, forget, keep } from './drafts';
 
 export interface EventCard { id: string; slug: string; title: string; occasion: string; date: string; look: string; colorway: string; mine: boolean; visibility: Book['visibility'] }
 export interface Note { id: number; text: string; act?: [string, () => void]; bad?: boolean }
 export interface State {
   book: Book; ready: boolean; missing: string; user: { email: string; name: string } | null; google: boolean; events: EventCard[];
-  save: 'idle' | 'saving' | 'saved' | 'offline'; note: Note | null; sign: { why: string; then: () => void } | null; upgrade: { text: string; plan: string } | null;
+  save: 'idle' | 'saving' | 'saved' | 'offline'; note: Note | null; sign: { why: string; then: () => void } | null; upgrade: { text: string; plan: string; price?: number } | null;
 }
 export const blankBook = (site: Site = blankSite()): Book => ({ id: '', slug: '', role: 'owner', site, tables: [], total: 0, guests: [], tasks: [], costs: [], vendors: [], visibility: 'draft', password: '', unpublished: false, updatedAt: '' });
 export const S: State = { book: blankBook(), ready: false, missing: '', user: null, google: false, events: [], save: 'idle', note: null, sign: null, upgrade: null };
@@ -31,7 +31,7 @@ export function tell(text: string, o: { act?: Note['act']; bad?: boolean; done?:
 export function trouble(err: unknown, retry?: () => void) {
   const e = err as CallError;
   if (e.status === 401) { set({ sign: { why: 'Sign in to carry on where you were.', then: retry ?? (() => {}) } }); return; }
-  if (e.status === 402) { set({ upgrade: { text: e.message, plan: String(e.data.upgrade ?? 'pro') } }); return; }
+  if (e.status === 402) { set({ upgrade: { text: e.message, plan: String(e.data.upgrade ?? 'pro'), price: Number(e.data.price) || undefined } }); return; }
   if (!(err instanceof CallError)) console.error(err);
   tell(e.message || 'Something went wrong. Try again in a moment.', { bad: true });
 }
@@ -97,9 +97,23 @@ export function site(patch: Partial<Site>) {
     const moved = moveTasks(tasks, was.date, now);
     if (moved.length) { moved.forEach((t) => change('tasks', t.id, { due: t.due })); tell(was.date ? `The day moved, so ${moved.length} to-dos moved with it.` : `${moved.length} to-dos now have a day of their own.`); }
   }
-  touch();
+  touch(); notice();
 }
-export function plan(patch: { tables?: Table[]; total?: number }) { set({ book: { ...S.book, ...patch } }); extra = true; touch(); }
+export function plan(patch: { tables?: Table[]; total?: number }) { set({ book: { ...S.book, ...patch } }); extra = true; touch(); notice(); }
+
+// ── A plan that ticks itself off ──────────────────────────────────────
+// Book the photographer and “Book a photographer” is done. Only the moment
+// it becomes true counts, so anything you untick stays unticked.
+let known = new Set<number>(), looking = false;
+export function notice() {
+  if (looking || !mayEdit()) return; looking = true;
+  queueMicrotask(() => {
+    looking = false; const now = proven(S.book), news = [...now].filter((i) => !known.has(i)); known = now;
+    const done = S.book.tasks.filter((t) => !t.done && news.some((i) => matches(t.title, i))); if (!done.length) return;
+    done.forEach((t) => change('tasks', t.id, { done: true }));
+    tell(done.length === 1 ? `Ticked off for you: ${done[0].title}.` : `Ticked off ${done.length} to-dos for you.`, { act: ['Undo', () => done.forEach((t) => change('tasks', t.id, { done: false }))] });
+  });
+}
 
 // ── The lists ─────────────────────────────────────────────────────────
 type Any = Guest | Task | Cost | Vendor;
@@ -111,12 +125,12 @@ let rowTimer = 0, flushing = false;
 const soon = () => { if (!S.book.id) { touch(); return; } set({ save: 'saving' }); clearTimeout(rowTimer); rowTimer = window.setTimeout(flush, 450); };
 const list = (k: Kind) => S.book[k] as Any[], write = (k: Kind, rows: Any[]) => set({ book: { ...S.book, [k]: rows } });
 
-export function add<K extends Kind>(k: K, rows: Rows[K][]) { write(k, [...list(k), ...(rows as Any[])]); if (S.book.id) rows.forEach((r) => queue[k].put.set(r.id, r as Any)); soon(); }
+export function add<K extends Kind>(k: K, rows: Rows[K][]) { write(k, [...list(k), ...(rows as Any[])]); if (S.book.id) rows.forEach((r) => queue[k].put.set(r.id, r as Any)); soon(); if (k !== 'tasks') notice(); }
 export function change<K extends Kind>(k: K, id: string, patch: Partial<Rows[K]>) {
   const was = list(k).find((r) => r.id === id); if (!was) return;
   const now = { ...was, ...patch } as Any; write(k, list(k).map((r) => (r.id === id ? now : r)));
   if (S.book.id) { const q = queue[k]; if (q.put.has(id)) q.put.set(id, now); else { const p = q.patch.get(id); q.patch.set(id, { now: { ...p?.now, ...patch } as Partial<Any>, was: p?.was ?? was }); } }
-  soon();
+  soon(); if (k !== 'tasks') notice();
 }
 /** Gone from the screen now, gone for good once the Undo has passed. */
 export function remove<K extends Kind>(k: K, ids: string[], text: string) {
@@ -157,14 +171,14 @@ async function flush(): Promise<void> {
 
 // ── Opening, starting, keeping ────────────────────────────────────────
 let draftKey: string = crypto.randomUUID();
-function load(book: Book) { base = book.site; dirty = extra = false; set({ book, save: 'idle', ready: true }); try { localStorage.setItem('pl-last', book.id); } catch { /* private window */ } }
+function load(book: Book) { base = book.site; known = proven(book); dirty = extra = false; set({ book, save: 'idle', ready: true }); try { localStorage.setItem('pl-last', book.id); } catch { /* private window */ } }
 export const at = (path: string) => (S.book.id ? `${path}${path.includes('?') ? '&' : '?'}e=${S.book.id}` : path);
 const mark = () => { const u = new URL(location.href); ['a', 'b', 'for', 'look', 'color', 'keep', 'new'].forEach((k) => u.searchParams.delete(k)); u.searchParams.set('e', S.book.id); history.replaceState(null, '', u); };
 
 /** Fill the planner the moment an event has a name. */
 export function seed(total = S.book.total) {
   const b = S.book; if (b.role !== 'owner') return;
-  if (!b.tasks.length) add('tasks', starterTasks(b.site));
+  if (!b.tasks.length) { known = proven({ ...b, total }); add('tasks', starterTasks(b.site).map((t) => ({ ...t, done: [...known].some((i) => matches(t.title, i)) }))); }
   if (!b.costs.length) add('costs', starterCosts(b.site, total));
   if (total && total !== b.total) plan({ total });
 }
@@ -209,7 +223,7 @@ export async function open(want: 'site' | 'plan') {
     const kept = await fetchKept<Book & { key?: string }>('draft');
     if (kept?.site?.a && !(want === 'site' && q.has('new'))) {
       if (kept.key) draftKey = kept.key;
-      set({ book: { ...blankBook(), ...kept, id: '' }, ready: true });
+      set({ book: { ...blankBook(), ...kept, id: '' }, ready: true }); known = proven(S.book);
       if (me.user) await create().catch(trouble);
       void events(); return;
     }
@@ -229,6 +243,6 @@ export async function begin(s: Site, total = 0, people = 0) {
   const old = S.book;
   if (!old.id && old.site.a && title(old.site) !== title(s)) { const key = draftKey; await keep('before', { ...old, key }); tell(`Your earlier draft, ${title(old.site)}, is still here.`, { act: ['Go back to it', () => { draftKey = key; set({ book: old }); touch(); }], for: 9000 }); }
   draftKey = crypto.randomUUID(); base = s; const tables = people >= 12 ? Array.from({ length: Math.min(60, Math.ceil(people / 10)) }, (_, i) => ({ id: crypto.randomUUID(), name: `Table ${i + 1}`, seats: 10 })) : [];
-  set({ book: { ...blankBook(s), total, tables } }); seed(total); touch();
+  set({ book: { ...blankBook(s), total, tables } }); seed(total); touch(); later(0);
   if (S.user && s.a) create().catch(trouble);
 }

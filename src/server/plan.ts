@@ -16,5 +16,5 @@ export async function allow(email: string, what: keyof typeof NOUN, wouldHave: n
   const plan = await planOf(email), max = PLANS[plan][what];
   if (wouldHave <= max) return;
   const next = plan === 'free' ? PLANS.pro : PLANS.premium, more = next[what] === Infinity ? 'as many as you like' : next[what];
-  throw new Fail(402, `The ${PLANS[plan].name} plan holds ${max} ${NOUN[what][max === 1 ? 0 : 1]}. ${next.name} holds ${more}, for $${next.price} once.`, { upgrade: next.id });
+  throw new Fail(402, `The ${PLANS[plan].name} plan holds ${max} ${NOUN[what][max === 1 ? 0 : 1]}. ${next.name} holds ${more}, for $${next.price - PLANS[plan].price} once.`, { upgrade: next.id, price: next.price - PLANS[plan].price });
 }

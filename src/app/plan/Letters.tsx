@@ -4,7 +4,7 @@ import { call, CallError } from '../../lib/call';
 import { fmt } from '../../lib/dates';
 import { occasion } from '../../lib/occasions';
 import type { LetterKind } from '../../server/letters';
-import { S, set, settle, signedIn, tell, trouble, useStore } from '../store';
+import { S, change, set, settle, signedIn, tell, trouble, useStore } from '../store';
 import { Pick, Sheet, Words, Writer, many } from '../ui';
 
 const day = (iso: string | null | undefined) => (iso ? fmt(iso.slice(0, 10), { month: 'short', day: 'numeric' }) : '');
@@ -24,7 +24,9 @@ export function Letters({ only, close }: { only: string[]; close: () => void }) 
     try {
       await settle();
       for (let i = 0; i < to.length; i += 50) { const part = to.slice(i, i + 50), r = await call<{ sent: number; skipped: number; at: string; ids: string[] }>(url, 'POST', { kind, note, ids: part.map((g) => g.id) }); sent += r.sent; skipped += r.skipped; const got = new Set(r.ids); set({ book: { ...S.book, guests: S.book.guests.map((g) => (got.has(g.id) ? { ...g, invitedAt: r.at } : g)) } }); setBusy(String(sent)); }
-      tell(`${many(sent, 'letter')} on the way.${skipped ? ` ${skipped} skipped: they’ve asked not to get email.` : ''}`); close();
+      tell(`${many(sent, 'letter')} on the way.${skipped ? ` ${skipped} skipped: they’ve asked not to get email.` : ''}`);
+      if (kind === 'save' || kind === 'invite') S.book.tasks.filter((t) => !t.done && (kind === 'save' ? /^send save/i : /^send inv/i).test(t.title)).forEach((t) => change('tasks', t.id, { done: true }));
+      close();
     } catch (err) { if (sent) tell(`${sent} went out before this stopped. ${(err as Error).message}`, { bad: true, for: 9000 }); else fail(err); } finally { setBusy(''); }
   };
   if (!b.id) return <Sheet title="Send a letter" close={close}><p class="lead">Letters go out from your account, so replies can find their way back to you.</p><button type="button" class="btn big full" onClick={() => signedIn('Make an account and everything here comes with you.', () => {})}>Make an account</button></Sheet>;

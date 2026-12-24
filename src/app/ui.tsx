@@ -9,7 +9,7 @@ import { S, set, signedIn, tell, trouble, useStore } from './store';
 // ── Marks ─────────────────────────────────────────────────────────────
 const D: Record<string, string> = {
   today: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z', guests: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20c.4-3.7 3-6 6.5-6s6.1 2.3 6.5 6M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.5c2 .8 3.2 2.7 3.5 5.5',
-  todo: 'M4 6.5 6 8.5 9.5 4.5M13 6.5h7M4 16.5l2 2 3.5-4M13 16.5h7', money: 'M12 3c4 4.5 6.5 7.7 6.5 11a6.5 6.5 0 0 1-13 0C5.5 10.7 8 7.5 12 3ZM9 14.5a3 3 0 0 0 3 3', tables: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM12 2.5v1M12 20.5v1M2.5 12h1M20.5 12h1M5.3 5.3l.7.7M18 18l.7.7M5.3 18.7l.7-.7M18 6l.7-.7',
+  todo: 'M4 6.5 6 8.5 9.5 4.5M13 6.5h7M4 16.5l2 2 3.5-4M13 16.5h7', money: 'M12 3c4 4.5 6.5 7.7 6.5 11a6.5 6.5 0 0 1-13 0C5.5 10.7 8 7.5 12 3ZM9 14.5a3 3 0 0 0 3 3', tables: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM5 3.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM19 3.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM5 17.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM19 17.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6Z',
   vendors: 'M4 9.5 5.5 4h13L20 9.5M4 9.5c0 3.3 5.3 3.3 5.3 0 0 3.3 5.4 3.3 5.4 0 0 3.3 5.3 3.3 5.3 0M5.5 12.5V20h13v-7.5', letters: 'M3.5 6h17v12.5h-17zM4 6.5l8 6.5 8-6.5', photos: 'M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 9h.01', event: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM8 12h.01M12 12h.01M16 12h.01',
   plus: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6 6 18', check: 'M5 12.5l4.5 4.5L19 7', trash: 'M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7', up: 'M12 19V5M6 11l6-6 6 6', down: 'M12 5v14M6 13l6 6 6-6', back: 'M19 12H5M11 6l-6 6 6 6', next: 'M5 12h14M13 6l6 6-6 6', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', pen: 'M5 19l1-4L16 5l3 3L9 18l-4 1Z', look: 'M12 4a8 8 0 1 0 0 16c1.5 0 2-1 1.5-2.2-.6-1.5.3-2.8 2-2.8H18c1.2 0 2-1 2-2.5C20 7.5 16.5 4 12 4ZM8 11h.01M11 8h.01M15 8.5h.01', phone: 'M8 3h8v18H8zM11 18h2', call: 'M6.5 4 9 4.5 10 8.5 8 10c1 2.5 3.500 5 6 6l1.5-2 4 1 .5 2.5c0 1.5-1.5 2.5-3 2.5C10 19.5 4.5 14 4 7c0-1.5 1-3 2.5-3Z', wide: 'M3 5h18v11H3zM9 20h6', send: 'M4 12 20 5l-5 15-3.5-6L4 12Z', search: 'M10.5 4.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12ZM15 15l5 5', gift: 'M4 9h16v4H4zM5.5 13v7h13v-7M12 9v11M12 9C9 9 7.5 7.5 8 6s3-1.5 4 3c1-4.5 3.5-4.5 4-3s-1 3-4 3',
 };
@@ -88,7 +88,7 @@ function UpgradeSheet() {
   const p = PLANS[upgrade.plan as PlanId] ?? PLANS.pro;
   return <Sheet title="Room for more" close={() => set({ upgrade: null })}>
     <p class="lead">{upgrade.text}</p>
-    <div class="offer"><strong>{p.name}</strong><span class="n">{usd(p.price)}</span><span>One payment. No subscription.</span></div>
+    <div class="offer"><strong>{p.name}</strong><span class="n">{usd(upgrade.price ?? p.price)}</span><span>One payment. No subscription.</span></div>
     <button class="btn big full" disabled={busy} onClick={() => { setBusy(true); buy(p.id).finally(() => setBusy(false)); }}>Get {p.name}</button>
     <p class="mid"><a href="/pricing" target="_blank">See what’s in each plan</a></p>
   </Sheet>;

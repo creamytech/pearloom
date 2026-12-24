@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { hear } from '../src/lib/sentence';
 import { peopleCsv, readPeople } from '../src/lib/people';
-import { bucket, merge, money, moveTasks, payments, seatEveryone, spread, starterCosts, starterTasks, whenWords } from '../src/lib/plan-math';
-import { newGuest, newVendor } from '../src/lib/book';
+import { bucket, merge, money, moveTasks, payments, seatEveryone, spread, starterCosts, starterTasks, matches, proven, whenWords, whereTo } from '../src/lib/plan-math';
+import { newGuest, newVendor, type Book } from '../src/lib/book';
 import { OCCASIONS, occasion } from '../src/lib/occasions';
 import { LOOKS, contrast, inkOn } from '../src/lib/looks';
 import { blankSite, fromManifest, safePhoto, safeUrl, sampleSite, siteSlug, toManifest, visible } from '../src/lib/site';
@@ -58,6 +58,14 @@ describe('the plan', () => {
     }
     expect(starterTasks(site(''), now).every((t) => t.due === '')).toBe(true);
   });
+  it('spreads what is already late over a few weeks', () => {
+    const t = starterTasks({ ...blankSite('wedding', 'A'), date: '2027-06-12' }, now), days = t.map((x) => x.due); expect(days.filter((d) => d === days[1]).length).toBeLessThan(3); expect(days[9] > '2027-01-10').toBe(true);
+  });
+  it('knows when a to-do has done itself', () => {
+    const b = { site: { ...blankSite('wedding', 'A'), date: '2027-06-12', venue: 'The Glasshouse' }, total: 100, guests: [], tasks: [], costs: [], tables: [], vendors: [newVendor({ name: 'Lens & Co', kind: 'Photos and film', status: 'booked' }), newVendor({ name: 'The Tins', kind: 'Music' })], visibility: 'draft' } as unknown as Book;
+    const done = occasion('wedding').tasks.map(([, x]) => x).filter((x) => [...proven(b)].some((i) => matches(x, i))); expect(done).toEqual(['Agree on a budget', 'Book the place', 'Book a photographer']);
+    expect(whereTo('Make the seating chart')).toBe('/plan/tables'); expect(whereTo('Write your vows')).toBe('');
+  });
   it('moves open to-dos when the event moves', () => {
     const t = starterTasks(site('2027-12-20'), now); t[0].done = true;
     const moved = moveTasks(t, '2027-12-20', site('2027-12-27'), now); expect(moved).toHaveLength(t.length - 1); expect(moved[5].due).toBe(shiftDays(t[6].due, 7));
@@ -75,7 +83,7 @@ describe('the plan', () => {
     const out = seatEveryone(g, [{ id: '1', name: 'One', seats: 6 }, { id: '2', name: 'Two', seats: 4 }]);
     expect(new Set(out.slice(0, 5).map((x) => x.table)).size).toBe(1); expect(out).toHaveLength(9);
   });
-  it('says when in words', () => { expect([whenWords('2026-12-24', now), whenWords('2026-12-25', now), whenWords('2026-12-20', now), whenWords('2027-02-01', now)]).toEqual(['Today', 'Tomorrow', '4 days late', 'Feb 1, 2027']); expect(bucket('', now)).toBe('No date yet'); });
+  it('says when in words', () => { expect([whenWords('2026-12-24', now), whenWords('2026-12-25', now), whenWords('2026-12-20', now), whenWords('2027-02-01', now)]).toEqual(['Today', 'Tomorrow', '4 days late', 'Feb 1']); expect(bucket('', now)).toBe('No date yet'); });
   it('merges two people’s edits', () => {
     const b = { a: 'x', b: 'y', rows: [{ id: '1', t: 'one' }, { id: '2', t: 'two' }] };
     expect(merge(b, { ...b, a: 'mine', rows: [{ id: '1', t: 'ONE' }, { id: '2', t: 'two' }, { id: '4', t: 'four' }] }, { ...b, b: 'theirs', rows: [{ id: '1', t: 'one' }, { id: '3', t: 'three' }] })).toEqual({ a: 'mine', b: 'theirs', rows: [{ id: '1', t: 'ONE' }, { id: '3', t: 'three' }, { id: '4', t: 'four' }] });
