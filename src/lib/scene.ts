@@ -54,6 +54,17 @@ export const STYLE_NAME: Record<Style, [name: string, about: string]> = {
   gilded: ['Gilded', 'Deep lacquer and gold leaf'],
 };
 
+/** What each piece is called where people choose it. */
+export const SETTING_NAME: Record<Setting, string> = { garden: 'A garden', vineyard: 'A vineyard', farm: 'Farmland', beach: 'By the sea', lake: 'By a lake', mountain: 'In the mountains', forest: 'In the woods', desert: 'The desert', city: 'In town', room: 'Indoors' };
+export const BUILDING_NAME: Record<Building, string> = { villa: 'A villa', barn: 'A barn', chapel: 'A chapel', manor: 'A grand house', tent: 'A tent', glasshouse: 'A glasshouse', cottage: 'A family house', city: 'A town building', palace: 'A palace', lodge: 'A lodge', none: 'Nothing' };
+export const TREE_NAME: Record<Tree, string> = { cypress: 'Cypress', olive: 'Olive', oak: 'Oak', pine: 'Pine', palm: 'Palm', birch: 'Birch', blossom: 'Blossom', cactus: 'Cactus' };
+export const EXTRA_NAME: Record<Extra, string> = {
+  dog: 'The dog', cat: 'The cat', car: 'Old car', van: 'Camper van', bicycle: 'Bicycle', sailboat: 'Sailboat', rowboat: 'Rowboat', piano: 'Piano', campfire: 'Campfire', picnic: 'Picnic', telescope: 'Telescope', surfboards: 'Surfboards',
+  hotairballoon: 'Hot air balloon', balloons: 'Balloons', cake: 'Cake', bar: 'Bar', dancefloor: 'Dance floor', umbrella: 'Parasol', bench: 'Bench', stage: 'Stage', crib: 'Crib',
+};
+/** Things that don't belong at a memorial, and drawing styles that don't either. */
+export const MERRY: readonly string[] = ['balloons', 'dancefloor', 'cake', 'bar', 'stage', 'hotairballoon', 'surfboards', 'clay', 'gilded'];
+
 const hex = (v: unknown, or: string) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : or);
 const one = <T extends string>(list: readonly T[], v: unknown, or: T): T => (list.includes(v as T) ? (v as T) : or);
 const many = <T extends string>(list: readonly T[], v: unknown, max: number): T[] => (Array.isArray(v) ? [...new Set(v.filter((x): x is T => list.includes(x)))].slice(0, max) : []);

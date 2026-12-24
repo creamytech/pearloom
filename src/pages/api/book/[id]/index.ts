@@ -1,6 +1,7 @@
 import { siteFor, siteById } from '../../../../server/access';
 import { cleanSite, freeSlug, readBook, saveManifest, siteOf, withPlan } from '../../../../server/book';
 import { db, eq } from '../../../../server/db';
+import { dropPhoto, isKept } from '../../../../server/files';
 import { limit } from '../../../../server/limit';
 import { served, setVisibility, visibilityOf } from '../../../../server/visibility';
 import { Fail, readBody, route, text } from '../../../../server/http';
@@ -22,7 +23,7 @@ export const PUT = route(async (ctx) => {
 /** Publish, take down, change who can see it, or change the address. */
 export const POST = route(async (ctx) => {
   const { site: row, role, user } = await siteFor(ctx, 'editor');
-  await limit(`publish:${user.email}`, 60, 3600);
+  await limit(`publish:${user.email}`, 120, 3600);
   const body = await readBody(ctx.request), action = text(body.action), now = new Date().toISOString();
   let m = row.ai_manifest;
   if (action === 'address') {
@@ -58,6 +59,18 @@ export const POST = route(async (ctx) => {
     const saved = await saveManifest(row, m, row.published_manifest ? { published_manifest: pub } : {});
     if (!saved) throw new Fail(409, 'A change was still saving. Try again.');
     return { visibility: visibilityOf(m), updatedAt: saved.updated_at };
+  }
+  if (action === 'stills') {
+    // Pictures of the place, taken in the host's browser after publishing. They
+    // go on what guests see too, without publishing anything else.
+    const now = body.stills && typeof body.stills === 'object' ? (body.stills as Record<string, unknown>) : {}, stills: Record<string, string> = { key: text(now.key, 40) };
+    for (const [k, v] of Object.entries(now).slice(0, 40)) if (/^[a-z][a-z0-9-]{0,30}$/.test(k) && k !== 'key' && isKept(row.id, String(v))) stills[k] = String(v);
+    if (!stills.key || !row.published_manifest) throw new Fail(409, 'The site isn’t online.');
+    const old = Object.values((served(row).v2 as { stills?: Record<string, string> } | undefined)?.stills ?? {}), put = (x: typeof m) => ({ ...x, v2: { ...(x.v2 as object | undefined), stills } }) as typeof m;
+    const saved = await saveManifest(row, put(m), { published_manifest: put(served(row)) });
+    if (!saved) throw new Fail(409, 'A change was still saving. Try again.');
+    await Promise.allSettled(old.filter((u) => u && !Object.values(stills).includes(u)).map((u) => dropPhoto(row.id, u)));
+    return { updatedAt: saved.updated_at };
   }
   if (action === 'unpublish') {
     m = { ...m, published: false, publishedAt: '' };

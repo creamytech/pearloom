@@ -33,6 +33,8 @@ export async function keepPhoto(folder: string, photo: Awaited<ReturnType<typeof
   if (!res.ok) throw new Error(`photo store said ${res.status}: ${(await res.text()).slice(0, 200)}`);
   return useR2() ? `${env('NEXT_PUBLIC_R2_PUBLIC_URL').replace(/\/$/, '')}/${key}` : `${env('NEXT_PUBLIC_SUPABASE_URL')}/storage/v1/object/public/photos/${key}`;
 }
+/** Was this picture kept by us, under this event? */
+export const isKept = (siteId: string, url: string) => keyOf(url).startsWith(`sites/${siteId}/`) && !keyOf(url).includes('..');
 const keyOf = (url: string) => /(?:^|\/)(sites\/[0-9a-f-]{36}\/[\w./-]+)$/.exec(url)?.[1] ?? '';
 /** One of our own kept pictures, for drawing on. Never follows a link to anywhere else. */
 export async function readKept(url: string): Promise<{ bytes: Uint8Array; type: string } | null> {

@@ -30,13 +30,12 @@ export default function Planner() {
   if (!b.site.a) return <div class="lost"><Pearl /><h1>Every plan starts with a name</h1><a class="btn big" href="/make">Tell us about it</a><p><a href="/login?next=/plan">Sign in</a> if you’ve been here before.</p></div>;
   const link = ([k, label, icon]: (typeof TABS)[number]) => allowed.includes(k) && <a key={k} href={at(`/plan${k ? `/${k}` : ''}`)} aria-current={now[0] === k ? 'page' : undefined}><Icon i={icon} size={22} /><span>{label}</span></a>;
   return <div class="planner">
-    <aside class="side"><a class="brand" href="/" aria-label="Pearloom"><Pearl /></a><div class="whose"><strong>{title(b.site)}</strong><Saved /></div>
+    <aside class="side"><div class="glass"><div class="whose"><a href="/" aria-label="Pearloom"><Pearl /></a><strong>{title(b.site)}</strong><Saved /></div>
       <nav aria-label="Planner">{TABS.map(link)}</nav>
-      <a class="btn small" href={at('/make')}>The site<Icon i="next" size={18} /></a></aside>
+      <a class="btn small" href={at('/make')}>The site<Icon i="next" size={18} /></a></div></aside>
     <div class="screen"><Screen /></div>
-    <nav class="tabbar" aria-label="Planner">{TABS.slice(0, 4).map(link)}<button type="button" aria-expanded={all} onClick={() => setAll(!all)}><Icon i="event" /><span>More</span></button></nav>
-    {all && <div class="more-sheet" onClick={() => setAll(false)}><nav aria-label="More">{TABS.slice(4).map(link)}<a href={at('/make')}><Icon i="look" /><span>The site</span></a></nav></div>}
-    <svg class="goo-def" aria-hidden="true"><filter id="goo-t" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="3.2" /><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8" /></filter></svg>
+    <nav class="tabbar glass" aria-label="Planner">{TABS.slice(0, 4).map(link)}<button type="button" aria-expanded={all} onClick={() => setAll(!all)}><Icon i="event" /><span>More</span></button></nav>
+    {all && <div class="more-sheet" onClick={() => setAll(false)}><nav class="glass" aria-label="More">{TABS.slice(4).map(link)}<a href={at('/make')}><Icon i="look" /><span>The site</span></a></nav></div>}
     <Overlays />
   </div>;
 }

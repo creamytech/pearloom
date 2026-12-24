@@ -8,7 +8,7 @@ export const prerender = false;
 /** A host's own photo for the site. */
 export const POST = route(async (ctx) => {
   const { site, user } = await siteFor(ctx, 'editor');
-  await limit(`upload:${user.email}`, 300, 3600);
+  await limit(`upload:${user.email}`, 600, 3600);
   return { url: await keepPhoto(`sites/${site.id}/`, await readPhoto(ctx.request)) };
 });
 /** What guests sent in. */

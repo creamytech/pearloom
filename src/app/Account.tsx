@@ -29,7 +29,7 @@ export default function Account() {
       <header class="page"><h1>{thanks ? `${plan.name} is yours` : 'Your account'}</h1><p>{thanks ? 'One payment, and that was it. A receipt is on its way to your inbox.' : me.user.email}</p>{thanks && <p><a class="btn" href={thanks}>Carry on</a></p>}</header>
       {!me.confirmed && <p class="nudge"><span>Confirm your address so guests get your letters.</span><button type="button" class="btn small" onClick={() => call('/api/auth/confirm', 'POST', {}).then(() => tell(`Sent to ${me.user.email}.`), trouble)}>Send me the link</button></p>}
       <div class="cols">
-        <section class="box pearly"><h2>{plan.name}</h2><p>You can have {say(plan.sites, 'events')}, {say(plan.guests, 'guests')} at each, and {say(plan.photos, 'photos')} from them.</p>
+        <section class="box"><h2>{plan.name}</h2><p>You can have {say(plan.sites, 'events')}, {say(plan.guests, 'guests')} at each, and {say(plan.photos, 'photos')} from them.</p>
           {up.map((id) => <button type="button" class="btn small" onClick={() => buy(id).catch(trouble)}>{PLANS[id].name}, ${PLANS[id].price - plan.price} once</button>)}{up.length > 0 && <a class="more" href="/pricing">What’s the difference?</a>}</section>
         <section class="box"><h2>You</h2><form class="stack" onSubmit={async (e) => { e.preventDefault(); try { const r = await call<{ user: Me['user'] }>('/api/account', 'PATCH', { name }); setMe({ ...me, user: r.user }); set({ user: r.user }); tell('Saved.'); } catch (err) { trouble(err); } }}>
           <Field label="Your name" value={name} set={setName} autocomplete="name" maxLength={80} hint="Guests see it on letters you send." /><button class="btn small" disabled={name.trim() === (user?.name ?? '')}>Save</button></form></section>

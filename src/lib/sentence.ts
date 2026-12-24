@@ -99,7 +99,8 @@ export function hear(text: string, now = new Date()): Heard {
 
   const stop = '(?=\\s+(?:in|on|for|with|and|near|by|at|this|next)\\s|\\s*[;,.!]|\\s*$)';
   const at = new RegExp(`\\bat\\s+((?:the\\s+|our\\s+|my\\s+)?[\\p{L}\\d][\\p{L}\\d'’&. -]*?)${stop}`, 'iu').exec(s);
-  if (at && !/^(home|night|last|least|some|a|our wedding|the end)$/i.test(at[1].trim())) { const v = at[1].trim(); out.venue = /^(the|our|my)\s/i.test(v) ? cap(v.replace(/^my\s/i, 'our ')).replace(/^the/, 'The').replace(/^our/, 'Our') : cap(v); }
+  // “a barn” is a kind of place, not the name of one.
+  if (at && !/^(?:(?:home|night|last|least|some|a|our wedding|the end)$|an?\s)/i.test(at[1].trim())) { const v = at[1].trim(); out.venue = /^(the|our|my)\s/i.test(v) ? cap(v.replace(/^my\s/i, 'our ')).replace(/^the/, 'The').replace(/^our/, 'Our') : cap(v); }
   for (const m of s.matchAll(/\bin\s+((?:the\s+)?[\p{L}][\p{L}'’. -]*?(?:,\s*\p{L}[\p{L}. ]*?)?)(?=\s+(?:on|for|with|and|at|this|next|about|around|we|it)\s|\s*[;,.!]|\s*$)/giu)) {
     const c = m[1].trim(), first = c.split(/[\s,]/)[0].toLowerCase();
     if (MONTHS.some((x) => x.startsWith(first.slice(0, 3)) && (first === x || first.length === 3)) || /^(the (summer|spring|fall|autumn|winter|morning|evening|afternoon|garden|park|fall)|spring|summer|fall|autumn|winter|loving|memory|love|a|an|our|my|about|early|late|two|three|six|total|person)\b/i.test(c)) continue;

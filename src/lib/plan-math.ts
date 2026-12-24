@@ -3,6 +3,7 @@ import type { Book, Cost, Guest, Table, Task, Vendor } from './book';
 import { heads, newCost, newTask } from './book';
 import { daysUntil, fmt, parseDay, shiftDays } from './dates';
 import { occasion } from './occasions';
+import type { Scene } from './scene';
 import type { Site } from './site';
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -40,6 +41,15 @@ const KNOWS: [title: RegExp, where: string, done?: (b: Book) => boolean][] = [
   [/final number|confirm numbers/i, '/plan/guests'], [/hotel|memory or a photo/i, '/make'], [/outfits|rings/i, '/plan/money'],
 ];
 export const whereTo = (title: string) => KNOWS.find(([re]) => re.test(title))?.[1] ?? '';
+/** Their place, as far as it's planned: tables stand in the garden once someone is booked to lay them. */
+export function placeSoFar(b: Book, full: Scene): { scene: Scene; still: string[] } {
+  if (occasion(b.site.occasion).tone === 'gentle') return { scene: full, still: [] };
+  const food = booked(b, /food|cater|drink|chef|bar|cake|bak|rent/i), blooms = booked(b, /flower|florist|decor|design|plan/i), tunes = booked(b, /music|band|\bdj\b|sound/i), still: string[] = [], gone = new Set<string>();
+  const miss = (has: boolean, there: boolean, name: string, what: string[] = []) => { if (has || !there) return false; still.push(name); what.forEach((x) => gone.add(x)); return true; };
+  const has = (xs: string[]) => full.extras.some((x) => xs.includes(x));
+  const noFood = miss(food, full.dining !== 'none' || has(['bar', 'cake']), 'the tables', ['bar', 'cake']), noBlooms = miss(blooms, full.ceremony !== 'none' || has(['balloons']), 'the flowers', ['balloons']); miss(tunes, has(['piano', 'stage', 'dancefloor']), 'the music', ['piano', 'stage', 'dancefloor']);
+  return { scene: { ...full, dining: noFood ? 'none' : full.dining, ceremony: noBlooms ? 'none' : full.ceremony, extras: full.extras.filter((x) => !gone.has(x)) }, still };
+}
 /** Which kinds of to-do the rest of the plan shows to be finished. */
 export const proven = (b: Book) => new Set(KNOWS.flatMap(([, , done], i) => (done?.(b) ? [i] : [])));
 export const matches = (title: string, i: number) => KNOWS.findIndex(([re]) => re.test(title)) === i;

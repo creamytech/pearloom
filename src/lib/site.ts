@@ -114,7 +114,7 @@ export function fromManifest(manifest: unknown, names?: unknown): Site {
     look: l.id, colorway: colorway(l, str(v2.colorway)).id,
     hidden: strings(v2.hidden).filter((s): s is SectionId => (SECTIONS as readonly string[]).includes(s)),
     say: str(v2.say).slice(0, 300), place: cleanPart(v2.place), face: str(v2.face) in FACES && str(v2.face) !== l.face ? str(v2.face) : '', open: opening(v2.open), plain: v2.plain === true,
-    stills: Object.fromEntries(Object.entries(obj(v2.stills)).filter(([k]) => /^[a-z][a-z0-9-]{0,30}$/.test(k)).slice(0, 24).map(([k, v]) => [k, k === 'key' ? str(v).slice(0, 40) : safePhoto(str(v))]).filter(([, v]) => v)),
+    stills: Object.fromEntries(Object.entries(obj(v2.stills)).filter(([k]) => /^[a-z][a-z0-9-]{0,30}$/.test(k)).slice(0, 40).map(([k, v]) => [k, k === 'key' ? str(v).slice(0, 40) : safePhoto(str(v))]).filter(([, v]) => v)),
   };
 }
 

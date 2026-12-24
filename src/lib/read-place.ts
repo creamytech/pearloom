@@ -78,7 +78,7 @@ const KINDS: [RegExp, Bit][] = [
 ];
 const GROWS: [RegExp, Tree][] = [[re('cypress\\w*'), 'cypress'], [re('olive trees?|olive grove|olives'), 'olive'], [re('oaks?|maples?|elms?|live oak'), 'oak'], [re('pines?|firs?|evergreens?|redwoods?|christmas'), 'pine'], [re('palms?|palm trees?|tropical'), 'palm'], [re('birch\\w*|aspens?'), 'birch'], [re('cherry blossoms?|blossoms?|magnolias?|dogwoods?|sakura'), 'blossom'], [re('cact(?:us|i)|saguaros?'), 'cactus']];
 const THINGS: [RegExp, Extra][] = [
-  [re('dogs?|pup(?:py|pies)?|corgi|labs?|labrador|retriever|golden|poodle|doodle|goldendoodle|beagle|dachshund|pug|bulldog|terrier|husky|spaniel|rescue|mutt|shepherd'), 'dog'], [re('cats?|kitt(?:y|en)s?|tabby'), 'cat'],
+  [re('dogs?|golden retriever|pup(?:py|pies)?|corgi|labs?|labrador|retriever|golden|poodle|doodle|goldendoodle|beagle|dachshund|pug|bulldog|terrier|husky|spaniel|rescue|mutt|shepherd'), 'dog'], [re('cats?|kitt(?:y|en)s?|tabby'), 'cat'],
   [re('vintage car|classic car|old car|convertible|mustang|porsche|cars?'), 'car'], [re('camper ?van|vw|van life|vans?|rv|road ?trips?'), 'van'], [re('bik(?:e|es|ing)|bicycles?|cycl\\w+|tandem'), 'bicycle'],
   [re('sail\\w*|yacht|regatta'), 'sailboat'], [re('row(?:boat|ing)|cano\\w+|kayak\\w*|crew team'), 'rowboat'], [re('pianos?|pianist|jazz|music(?:ian)?s?|singer'), 'piano'], [re('bonfire|camp ?fire|s.?mores|camping'), 'campfire'],
   [re('picnics?'), 'picnic'], [re('stars|stargaz\\w+|telescope|astronom\\w+|space|planets?'), 'telescope'], [re('surf\\w*'), 'surfboards'], [re('hot.?air balloons?|ballooning'), 'hotairballoon'], [re('balloons?'), 'balloons'], [re('cake|dessert'), 'cake'],
@@ -90,7 +90,7 @@ const HUES: [RegExp, [string, string, string], string][] = [
   [re('sage|eucalyptus|greenery|green|olive green|emerald'), ['#dfe6cf', '#ffffff', '#a9bf93'], '#4f6a4d'], [re('dusty blue|powder blue|light blue|french blue|blue'), ['#b9cbe4', '#ffffff', '#8fabd3'], '#3d5f8f'], [re('navy|midnight blue'), ['#ffffff', '#dfe6f0', '#9fb3d1'], '#22355a'],
   [re('blush|dusty rose|pink|rose|ballet'), ['#f5cfd0', '#fff7f4', '#e59aa5'], '#b0526a'], [re('hot pink|fuchsia|magenta'), ['#f0669b', '#ffd3e3', '#d9307a'], '#b01c60'], [re('burgundy|wine|maroon|oxblood|merlot|cranberry'), ['#8f2c3f', '#f0d3cd', '#b95160'], '#6e1f30'],
   [re('red|crimson|scarlet'), ['#cc3a35', '#fff3ec', '#e9756a'], '#a3231f'], [re('terracotta|rust|burnt orange|copper|clay'), ['#d58a5f', '#fbe9d9', '#b9603f'], '#9a4a2c'], [re('orange|marigold|apricot|peach|coral'), ['#f7b27a', '#fff1e0', '#ef8a5c'], '#b85529'],
-  [re('yellow|mustard|sunflowers?|gold(?:en)?|lemon'), ['#f4cf6a', '#fff8e1', '#e2a93c'], '#9a6d17'], [re('lavender|lilac|purple|violet|plum|mauve'), ['#cdbbe3', '#fbf6ff', '#a58bcb'], '#684b92'], [re('teal|turquoise|aqua|seafoam|mint'), ['#bfe3dc', '#ffffff', '#83c4bb'], '#256a68'],
+  [re('yellow|mustard|sunflowers?|gold(?:en(?! retriever| hour| doodle| lab))?|lemon'), ['#f4cf6a', '#fff8e1', '#e2a93c'], '#9a6d17'], [re('lavender|lilac|purple|violet|plum|mauve'), ['#cdbbe3', '#fbf6ff', '#a58bcb'], '#684b92'], [re('teal|turquoise|aqua|seafoam|mint'), ['#bfe3dc', '#ffffff', '#83c4bb'], '#256a68'],
   [re('white|ivory|cream|all white|champagne'), ['#fffdf8', '#f7efe2', '#efe2cc'], '#8a744f'], [re('black and white|black tie|monochrome'), ['#ffffff', '#f3f1ed', '#dcd8d1'], '#26282c'],
 ];
 const MOOD: [RegExp, Style][] = [
