@@ -124,7 +124,7 @@ const EVENT: Record<string, Bit & { extras?: Extra[]; styles?: Style[] }> = {
 };
 
 const hash = (s: string) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 9973; };
-export interface About { occasion?: string; date?: string; time?: string; look?: Style }
+export interface About { occasion?: string; date?: string; time?: string; look?: Style; /** How far north, when we know exactly where. */ lat?: number }
 /** The scene for a sentence. The same words always give the same place. */
 export function readPlace(text: string, about: About = {}): { scene: Scene; heard: string[]; hued: boolean } {
   const o = occasion(about.occasion ?? 'wedding'), ev = EVENT[o.id] ?? { ceremony: 'none' as const, styles: ['natural' as Style] }, heard: string[] = [], seed = 1 + hash(text.toLowerCase().replace(/[^\p{L}\d]+/gu, ' ').trim() || o.id);
@@ -147,8 +147,12 @@ export function readPlace(text: string, about: About = {}): { scene: Scene; hear
   const T = GROWS.filter(([r]) => hit(r)).map(([, t]) => t); if (T.length) s.trees = T.slice(0, 2);
   // When.
   const m = about.date ? Number(about.date.slice(5, 7)) - 1 : MONTH.find(([r]) => hit(r))?.[1], word = (['spring', 'summer', 'winter'] as const).find((x) => hit(re(x))) ?? (hit(re('autumn|fall')) ? 'autumn' : undefined);
+  if (about.lat) south = about.lat < 0;
   if (word) s.season = word; else if (m !== undefined && m >= 0) s.season = SEASON[south ? (m + 6) % 12 : m]; if (hit(re('snow\\w*|christmas|ski'))) s.season = 'winter';
-  if (s.season === 'winter' && ['beach', 'desert', 'city', 'room'].includes(s.setting) && !hit(re('snow\\w*'))) s.season = 'summer';
+  // With nobody saying what grows there, it's whatever would.
+  if (!at && !T.length && !placed) { if (about.lat) s.trees = Math.abs(about.lat) < 27 ? ['palm', 'oak'] : Math.abs(about.lat) > 50 ? ['birch', 'oak'] : ['oak']; else if (s.season === 'winter' && s.trees.includes('olive')) s.trees = ['pine', 'birch']; }
+  // Winter means snow here, and there's none by the sea, in the desert, or anywhere a palm tree stands.
+  if (s.season === 'winter' && (['beach', 'desert', 'city', 'room'].includes(s.setting) || s.trees.some((t) => ['palm', 'cactus', 'olive'].includes(t)) || (about.lat && Math.abs(about.lat) < 34)) && !hit(re('snow\\w*'))) s.season = 'summer';
   if (s.season === 'spring' && s.trees[0] === 'oak' && !T.length) s.trees = ['blossom', 'oak']; if (s.season === 'autumn' && !at && !T.length && s.setting === 'garden') s.trees = ['oak', 'birch'];
   const hour: Hour | undefined = hit(re('sunset|golden hour|late afternoon')) ? 'golden' : hit(re('dusk|twilight|evening')) ? 'dusk' : hit(re('night|midnight|candle\\w*')) ? 'night' : hit(re('morning|noon|brunch|lunch|midday')) ? 'day' : about.time ? (Number(about.time.slice(0, 2)) >= 20 ? 'night' : Number(about.time.slice(0, 2)) >= 18 ? 'dusk' : Number(about.time.slice(0, 2)) >= 15 ? 'golden' : 'day') : undefined;
   if (hour) s.hour = hour;

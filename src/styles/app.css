@@ -87,3 +87,5 @@ h4{margin:.8rem 0 -.2rem;font:400 1.3rem/1.2 var(--display);letter-spacing:-.01e
 .qr{display:grid;grid-template-columns:7rem 1fr;gap:1.2rem;align-items:center;padding:1rem 0;border-block:1px solid var(--line)}.qr svg{width:100%;height:auto}
 .cheer{height:15rem;margin:-.4rem calc(clamp(1.2rem,4vw,2rem)*-1) 0;overflow:hidden;background:var(--c)}.cheer img{width:100%;height:100%;object-fit:cover;object-position:50% 40%;animation:cheer 1s var(--ease)}@keyframes cheer{from{opacity:0;scale:1.05}}
 .drip{display:flex;gap:.35rem;height:1.2rem;align-items:center}.drip i{width:.45rem;height:.45rem;border-radius:50%;background:var(--green);animation:puls .6s infinite alternate}.drip i:nth-child(2){animation-delay:.2s}.drip i:nth-child(3){animation-delay:.4s}
+/* What the map found. */
+.found{display:grid;gap:.55rem;padding:1.1rem 1.15rem 1.2rem;background:var(--mist);border-radius:var(--r)}.found[data-on]{background:var(--pear-2)}.found h4{margin:0;letter-spacing:-.02em;line-height:1.15}.found p{margin:0;font-size:.98rem;line-height:1.45}.found .row{gap:.4rem 1rem;flex-wrap:wrap;margin-top:.3rem}

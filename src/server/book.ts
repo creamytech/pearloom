@@ -1,4 +1,4 @@
-import { drawing, focal, fromManifest, opening, siteSlug, toManifest, type Site } from '../lib/site';
+import { drawing, focal, fromManifest, opening, siteSlug, toManifest, type Site, spot } from '../lib/site';
 import type { Book, Table } from '../lib/book';
 import { db, eq } from './db';
 import type { Role, SiteRow } from './access';
@@ -48,7 +48,7 @@ export function cleanSite(raw: unknown): Site {
     faqs: list(s.faqs, 60).map((r) => row(r, { id: 60, q: 300, a: 3000 })),
     gallery: words(s.gallery, 500), meals: words(s.meals, 20).map((m) => m.slice(0, 80)), plusOnes: s.plusOnes === true, songs: s.songs === true, hidden: words(s.hidden, 20) as Site['hidden'],
     // The rest is checked piece by piece on the way back out.
-    say: T('say', 300), place: obj(s.place), face: T('face', 20), open: opening(s.open), draw: drawing(s.draw), focus: focal(s.focus), stills: obj(s.stills) as Site['stills'],
+    say: T('say', 300), place: obj(s.place), map: spot(s.map), face: T('face', 20), open: opening(s.open), draw: drawing(s.draw), focus: focal(s.focus), stills: obj(s.stills) as Site['stills'],
   };
   return fromManifest(toManifest(draft));
 }

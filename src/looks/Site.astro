@@ -202,6 +202,7 @@ const drawn = !!plan.hero || !!plan.end || parts.some((p) => p.stand), live = { 
                         {s.dress && <div><dt>What to wear</dt><dd><strong {...e('dress', 'Dress code')}>{s.dress}</strong></dd></div>}
                       </dl>
                     </div></div>
+                    {scene.ground && <a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Map data from OpenStreetMap</a>}
                   </>
                 )}
                 {p.id === 'gallery' && (
@@ -280,7 +281,7 @@ const drawn = !!plan.hero || !!plan.end || parts.some((p) => p.stand), live = { 
     {bar && (
       <div class="try">
         <a href="/looks" class="back">All designs</a>
-        <span class="sw">{l.colorways.map((x, i) => <button type="button" data-vars={colorVars(x)} data-scene={JSON.stringify(sceneOf({ ...s, colorway: x.id }))} data-id={x.id} aria-label={x.name} aria-pressed={i === 0 ? 'true' : 'false'} style={`--p:${x.a};--q:${x.bg};--r:${x.b}`} />)}</span>
+        <span class="sw">{l.colorways.map((x, i) => <button type="button" data-vars={colorVars(x)} data-scene={JSON.stringify({ ...sceneOf({ ...s, colorway: x.id }), ground: undefined })} data-id={x.id} aria-label={x.name} aria-pressed={i === 0 ? 'true' : 'false'} style={`--p:${x.a};--q:${x.bg};--r:${x.b}`} />)}</span>
         <button type="button" class="day-now" aria-pressed="false">See it on the day</button>
         <a class="send" href={`/make?look=${l.id}`}>Use {l.name}</a>
       </div>

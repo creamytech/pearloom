@@ -25,13 +25,13 @@ export function frame(set: Set3, scene: Scene, s: Pick<Stop, 'shot' | 'shift' | 
 }
 
 export class World {
-  stage: Stage; scene!: Scene; set!: Set3; private stops: Stop[] = []; private shots: Shot[] = []; private raf = 0; private wide = true; private lean = 0; private leanTo = 0; private turn = 0; private slow = 0; private last = 0;
+  stage: Stage; scene!: Scene; set!: Set3; private stops: Stop[] = []; private shots: Shot[] = []; private raf = 0; private wide = true; private lean = 0; private leanTo = 0; private turn = 0; private slow = 0; private last = 0; private full = 1; private quick = 1; private rest = 0;
   private calm = matchMedia('(prefers-reduced-motion: reduce)'); onMove?: (at: number) => void;
 
   constructor(private canvas: HTMLCanvasElement) {
-    const small = Math.min(screen.width, screen.height) < 700; this.stage = new Stage(canvas, { quality: small ? 'low' : 'high', density: small ? .8 : 1 });
+    const small = Math.min(screen.width, screen.height) < 700; this.stage = new Stage(canvas, { quality: small ? 'low' : 'high', density: small ? .8 : 1 }); this.full = this.quick = this.stage.density;
     const again = () => this.nudge(); addEventListener('scroll', again, { passive: true }); addEventListener('resize', () => { this.fit(); this.nudge(); });
-    document.addEventListener('visibilitychange', () => this.stage.pause(document.hidden));
+    document.addEventListener('visibilitychange', () => { this.seen = ''; this.nudge(); if (document.hidden) this.stage.pause(true); });
     if (matchMedia('(hover:hover)').matches) addEventListener('pointermove', (e) => { this.leanTo = (e.clientX / innerWidth - .5) * -5; this.nudge(); }, { passive: true });
   }
   async open(scene: Scene, stops: HTMLElement[]) { this.stops = stops.map(readStop); await this.place(scene); }
@@ -55,12 +55,17 @@ export class World {
   get height() { return this.canvas.clientHeight; }
   private seen = '';
   nudge() { if (!this.raf && this.set) this.raf = requestAnimationFrame(this.step); }
+  /** Finer when it stands still, lighter when it moves, if this device needs that. */
+  private sharp(d: number) { if (Math.abs(this.stage.density - d) < .01) return; this.stage.density = d; this.stage.fit(); }
   private step = (time: number) => {
-    this.raf = 0; const n = this.now(); this.lean += (this.leanTo - this.lean) * .07; this.turn *= n.at > .02 ? .9 : 1; const yaw = (this.calm.matches ? 0 : this.lean) + this.turn, key = `${n.at.toFixed(4)} ${yaw.toFixed(2)}`;
+    this.raf = 0;
+    // Nothing to draw for while every part of the page that shows it is somewhere else.
+    if (document.hidden || !this.stops.some((s) => { const r = s.el.getBoundingClientRect(); return r.bottom > -60 && r.top < innerHeight + 60; })) { this.stage.pause(true); return; }
+    this.stage.pause(false); const n = this.now(); this.lean += (this.leanTo - this.lean) * .07; this.turn *= n.at > .02 ? .9 : 1; const yaw = (this.calm.matches ? 0 : this.lean) + this.turn, key = `${n.at.toFixed(4)} ${yaw.toFixed(2)}`;
     if (key !== this.seen) {
-      this.seen = key; this.stage.view.yaw = yaw; this.stage.hour(n.a, n.b, n.t); this.stage.aim(n.shot); this.onMove?.(n.at);
+      this.seen = key; this.sharp(this.quick); clearTimeout(this.rest); this.rest = window.setTimeout(() => this.sharp(this.full), 260); this.stage.view.yaw = yaw; this.stage.hour(n.a, n.b, n.t); this.stage.aim(n.shot); this.onMove?.(n.at);
       // If this device can't keep up while moving, draw a smaller picture until it stops.
-      const ms = time - this.last; if (ms < 400) { this.slow = this.slow * .9 + ms * .1; if (this.slow > 34 && this.stage.density > .5) { this.stage.density *= .8; this.stage.fit(); this.slow = 16; } } this.last = time;
+      const ms = time - this.last; if (ms < 400) { this.slow = this.slow * .9 + ms * .1; if (this.slow > 34 && this.quick > .5) { this.quick *= .8; this.sharp(this.quick); this.slow = 16; } } this.last = time;
     }
     if (Math.abs(this.leanTo - this.lean) > .02 || (n.at > .02 && Math.abs(this.turn) > .05)) this.nudge();
   };

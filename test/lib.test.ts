@@ -5,7 +5,7 @@ import { bucket, merge, money, moveTasks, payments, seatEveryone, spread, starte
 import { newGuest, newVendor, type Book } from '../src/lib/book';
 import { OCCASIONS, occasion } from '../src/lib/occasions';
 import { LOOKS, contrast, inkOn } from '../src/lib/looks';
-import { blankSite, fromManifest, safePhoto, safeUrl, sampleSite, siteSlug, toManifest, visible } from '../src/lib/site';
+import { blankSite, fromManifest, mapped, safePhoto, safeUrl, sampleSite, siteSlug, spot, toManifest, visible, whereOf } from '../src/lib/site';
 import { clock, daysUntil, fmt, parseDay, shiftDays } from '../src/lib/dates';
 import { minutes, phaseOf, rowsNow } from '../src/looks/phase';
 import { PLANS, planId } from '../src/lib/plans';
@@ -13,7 +13,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { rowsOf, shapeOf } from '../src/lib/shape';
 import { readMoments, readPlace } from '../src/lib/read-place';
 import { MERRY, cleanPart, cleanScene, type Scene } from '../src/lib/scene';
-import { sceneOf } from '../src/lib/scene-of';
+import { saidOf, sceneOf } from '../src/lib/scene-of';
+import grounds from '../src/looks/grounds.json';
+import { placed } from '../src/looks/example';
 import { EVENTS, eventSite } from '../src/lib/showcase';
 import { compose } from '../src/server/engine';
 import { shot, shotsFor } from '../src/scene/shots';
@@ -142,6 +144,34 @@ describe('the place', () => {
     expect(cleanPart({ hour: 'dusk', nonsense: 1 })).toEqual({ hour: 'dusk' });
   });
   it('finds the scene in each part of a story', () => { const m = readMoments([{ title: 'We met', body: 'Over coffee at a cafe in Lisbon.' }, { title: 'The question', body: 'On a mountain, in the rain.' }]); expect(m).toEqual(['cafe', 'mountain']); });
+});
+describe('real places', () => {
+  const s = placed(sampleSite('natural')), scene = sceneOf(s);
+  it('draws what is there while the address is the one we looked up', () => {
+    expect(mapped(s)).toBeTruthy(); expect(scene.ground).toBe(grounds.natural.data);
+    expect(mapped({ ...s, address: '4 Elsewhere Road' })).toBe(''); expect(mapped({ ...s, map: { ...s.map, off: true } })).toBe(''); expect(sceneOf({ ...s, city: 'Rome' }).ground).toBeUndefined();
+    expect(mapped(fromManifest(toManifest(s), {}))).toBeTruthy();
+  });
+  it('keeps only what could have come from us', () => {
+    expect(spot(null).at).toBe(''); expect(spot({ at: 'x', data: '<script>' }).data).toBe(''); expect(spot({ at: 'x', data: 'A'.repeat(50000) }).data).toBe(''); expect(spot({ at: 'x', data: 'AAAA', nth: 1e9, lat: 'no' })).toMatchObject({ data: 'AAAA', nth: 12, lat: 0 });
+    expect(whereOf({ venue: ' The  Barn ', address: '', city: 'Stowe' })).toBe(whereOf({ venue: 'the barn', address: '', city: 'stowe ' }));
+  });
+  it('stands the building up, with the trees clear of it, the same way every time', () => {
+    for (const id of Object.keys(grounds)) {
+      const it = sceneOf(placed(sampleSite(id))), a = compose(it), b = compose(it); expect(a.real, id).toBeTruthy(); expect(a.items.length).toBeGreaterThan(20); expect(a.items).toEqual(b.items); expect(a.real!.built().idx.length).toBeGreaterThan(500);
+      for (const x of a.items) expect(Object.values(x).every((n) => typeof n !== 'number' || Number.isFinite(n))).toBe(true);
+    }
+  });
+  it('falls back to the words when the saved map can’t be read', () => {
+    const good = Buffer.from(grounds.ink.data, 'base64'); let n = 7; const dice = () => (n = (n * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    for (let i = 0; i < 60; i++) { const bad = Buffer.from(good.subarray(0, i % 3 ? good.length : Math.floor(dice() * good.length))); for (let k = 0; k < 12 && bad.length; k++) bad[Math.floor(dice() * bad.length)] = Math.floor(dice() * 256); expect(() => { const set = compose({ ...scene, ground: bad.toString('base64') }); set.real?.built(); set.real?.lines(); }).not.toThrow(); }
+    for (const ground of ['', 'AAAA', 'not base64']) expect(compose({ ...scene, ground }).items.length).toBeGreaterThan(5);
+  });
+  it('knows a street name says nothing about the place, and where winter has no snow', () => {
+    expect(saidOf({ ...blankSite('wedding', 'A', 'B'), venue: 'The Biltmore', address: '1 Lodge Street, Asheville, NC' })).toBe('The Biltmore, Asheville, NC');
+    const when = (say: string, lat?: number, date = '2027-01-16') => readPlace(say, { date, lat }).scene.season;
+    expect(when('a palace on the lake in Udaipur')).toBe('summer'); expect(when('a manor', 44)).toBe('winter'); expect(when('a manor', -34)).toBe('summer'); expect(when('a manor', -34, '2027-07-16')).toBe('winter'); expect(when('a manor', 25)).toBe('summer');
+  });
 });
 describe('photos', () => {
   it('fills every row of an album edge to edge, in order', () => {

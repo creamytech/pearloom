@@ -1,6 +1,6 @@
 import { siteFor } from '../../../../server/access';
 import { db, eq } from '../../../../server/db';
-import { dropPhoto, keepPhoto, readPhoto } from '../../../../server/files';
+import { dropPhoto, keepPhoto, lighter, readPhoto } from '../../../../server/files';
 import { Fail, isUuid, readBody, route, text } from '../../../../server/http';
 import { limit } from '../../../../server/limit';
 export const prerender = false;
@@ -9,7 +9,7 @@ export const prerender = false;
 export const POST = route(async (ctx) => {
   const { site, user } = await siteFor(ctx, 'editor');
   await limit(`upload:${user.email}`, 600, 3600);
-  return { url: await keepPhoto(`sites/${site.id}/`, await readPhoto(ctx.request)) };
+  return { url: await keepPhoto(`sites/${site.id}/`, await lighter(await readPhoto(ctx.request))) };
 });
 /** What guests sent in. */
 export const GET = route(async (ctx) => {

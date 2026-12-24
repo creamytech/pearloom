@@ -2,6 +2,7 @@
 // guest's reply landing in the planner. Runs on a laptop and on a phone.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { chromium, devices, type Browser, type Page } from 'playwright';
+import grounds from '../src/looks/grounds.json';
 import { BASE, PASSWORD, letters, unique } from './client';
 
 let browser: Browser;
@@ -13,10 +14,13 @@ for (const [name, opt] of [['laptop', { viewport: { width: 1440, height: 900 } }
     const ctx = await browser.newContext(opt), p: Page = await ctx.newPage(), wrong: string[] = [], host = unique('noor'), rosa = unique('rosa'); p.setDefaultTimeout(9000);
     const watch = (x: Page) => { x.on('pageerror', (e) => wrong.push(e.message)); x.on('console', (m) => { if (m.type() === 'error') wrong.push(`${m.text()} ${m.location().url}`); }); }; watch(p); if (process.env.LOUD) p.on('response', (r) => r.url().includes('/api/') && console.log(name, r.status(), r.request().method(), new URL(r.url()).pathname, r.request().postData()?.slice(0, 90)));
 
+    // The map answers with somewhere we know, so this never leans on anyone else's server.
+    await p.route('**/api/ground', (r) => r.fulfill({ json: { ...grounds.candlelit, built: true } }));
     try {
     // Say it.
     await p.goto(`${BASE}/make`); await p.fill('#say', 'Noor and Teddy are getting married on June 12 at the Glasshouse in Hudson, New York. About 40 people, $30k.');
     await p.click('text=Make the site'); const live = p.frameLocator('.live iframe'); await live.getByText('Glasshouse').first().waitFor(); await p.waitForSelector('.saved:has-text("Kept")', { state: 'attached' });
+    await p.waitForSelector('text=and drew it'); await p.waitForFunction((data) => document.querySelector<HTMLIFrameElement>('.live iframe')?.contentDocument?.querySelector('#place')?.textContent?.includes(data), grounds.candlelit.data.slice(0, 80));
 
     // Put it online, making the account on the way.
     await p.goto(`${BASE}/plan/event`); await p.click('text=Put it online'); await p.click('.sheet .btn.big');

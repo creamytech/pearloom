@@ -183,3 +183,9 @@ describe('leaving', () => {
     expect((await new Visitor().post('/api/auth/signup', { email: mine, password: PASSWORD })).status).toBe(200);
   });
 });
+describe('the map', () => {
+  it('asks for enough to go on before it asks anyone else', async () => {
+    const v = new Visitor();
+    for (const body of [{}, { venue: 'The Glasshouse' }, { city: 'Hudson' }, { venue: 5, address: null }]) expect((await v.post('/api/ground', body)).status).toBe(400);
+  });
+});

@@ -90,6 +90,7 @@ pub struct Layout { pub items: Vec<Placed>, pub marks: Marks, pub shade: f64 }
 
 /// Ready for the graphics card: four numbers a corner, and a normal in bytes
 /// whose last one says which paint to use.
+#[derive(Default)]
 pub struct Ground { pub pos: Vec<f32>, pub nrm: Vec<i8>, pub col: Vec<u8>, pub idx: Vec<u32> }
 
 /// Something that can be stood on.

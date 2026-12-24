@@ -37,6 +37,8 @@ export interface Site {
   say: string;
   /** What they changed about it by hand. */
   place: Partial<Scene>;
+  /** Their place on the map, once we've found it. */
+  map: Spot;
   /** Type, if not the look's own. */
   face: string;
   /** How the page opens. Empty lets the page decide. */
@@ -48,6 +50,19 @@ export interface Site {
   /** Pictures of the place taken when it was published, by slot. `key` says which place they show. */
   stills: Record<string, string>;
 }
+/** What the map had at an address: `at` is the address it was for, `data` the land and buildings boiled down (empty when nothing was found), `nth` which building nearby they meant. */
+export interface Spot { at: string; name: string; data: string; /** How far north, which says what winter is like there. */ lat: number; nth: number; off: boolean }
+export const NOWHERE: Spot = { at: '', name: '', data: '', lat: 0, nth: 0, off: false };
+export const spot = (v: unknown): Spot => {
+  const m = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>, data = typeof m.data === 'string' && m.data.length < 40000 && /^[A-Za-z0-9+/]*={0,2}$/.test(m.data) ? m.data : '';
+  return typeof m.at === 'string' && m.at ? { at: m.at.slice(0, 640), name: typeof m.name === 'string' ? m.name.slice(0, 160) : '', data, lat: Math.max(-90, Math.min(90, Math.round(Number(m.lat) * 100) / 100 || 0)), nth: Math.max(0, Math.min(12, Math.trunc(Number(m.nth)) || 0)), off: m.off === true } : NOWHERE;
+};
+/** The address as one string, to tell whether what we found is still where they said. */
+export const whereOf = (s: Pick<Site, 'venue' | 'address' | 'city'>) => [s.venue, s.address, s.city].map((x) => x.trim().toLowerCase().replace(/\s+/g, ' ')).join('|');
+/** Nobody's back garden is on the map by that name. */
+export const atHome = (venue: string) => /^(our|my|their|his|her|mum|mom|dad|gran|nan|grandma|grandpa)\b|^(the |a )?(back ?garden|back ?yard|garden|house|home|kitchen|living room|tbd|tba)$/i.test(venue.trim());
+/** The real place, when we have it, it is still the right one, and they want it. */
+export const mapped = (s: Site) => (s.map.data && !s.map.off && s.map.at === whereOf(s) ? s.map.data : '');
 /** Five ways to open on a photo, then four to open on the place. */
 export const PHOTO_OPENINGS = ['full', 'photo', 'split', 'masthead', 'trio'] as const;
 export const OPENINGS = [...PHOTO_OPENINGS, 'sky', 'low', 'side', 'wide'] as const;
@@ -90,7 +105,7 @@ export function blankSite(occasionId = 'wedding', a = '', b = ''): Site {
     story: [], events: o.schedule.map(([time, name], i) => ({ id: `e${i + 1}`, time: clock(time), name, note: '', place: '' })),
     dress: '', hotels: [], travelNote: '', registryNote: '', gifts: [], faqs: [], cover: '', gallery: [],
     rsvpBy: '', meals: [], plusOnes: o.id === 'wedding', songs: o.tone !== 'gentle' && o.group !== 'Faith & tradition',
-    look: l.id, colorway: l.colorways[0].id, hidden: [], say: '', place: {}, face: '', open: '', draw: '', focus: '', stills: {},
+    look: l.id, colorway: l.colorways[0].id, hidden: [], say: '', place: {}, map: NOWHERE, face: '', open: '', draw: '', focus: '', stills: {},
   };
 }
 
@@ -120,7 +135,7 @@ export function fromManifest(manifest: unknown, names?: unknown): Site {
     songs: typeof rsvp.songRequests === 'boolean' ? rsvp.songRequests : o.tone !== 'gentle',
     look: l.id, colorway: colorway(l, str(v2.colorway)).id,
     hidden: strings(v2.hidden).filter((s): s is SectionId => (SECTIONS as readonly string[]).includes(s)),
-    say: str(v2.say).slice(0, 300), place: cleanPart(v2.place), face: str(v2.face) in FACES && str(v2.face) !== l.face ? str(v2.face) : '', open: opening(v2.open), draw: v2.plain === true ? 'none' : drawing(v2.draw), focus: focal(v2.focus),
+    say: str(v2.say).slice(0, 300), place: cleanPart(v2.place), map: spot(v2.map), face: str(v2.face) in FACES && str(v2.face) !== l.face ? str(v2.face) : '', open: opening(v2.open), draw: v2.plain === true ? 'none' : drawing(v2.draw), focus: focal(v2.focus),
     stills: Object.fromEntries(Object.entries(obj(v2.stills)).filter(([k]) => /^[a-z][a-z0-9-]{0,30}$/.test(k)).slice(0, 40).map(([k, v]) => [k, k === 'key' ? str(v).slice(0, 40) : safePhoto(str(v))]).filter(([, v]) => v)),
   };
 }
@@ -159,7 +174,7 @@ export function toManifest(s: Site, base: unknown = {}): Dict {
     coverPhoto: s.cover, galleryImages: s.gallery,
     // Emails and share cards read the site's colors and type from here.
     theme: { ...obj(m.theme), name: `${l.name} ${c.name}`, fonts: { heading: f.heading, body: f.body }, colors: { background: c.bg, foreground: c.ink, accent: c.a, accentLight: c.c, muted: c.ink, cardBg: c.bg } },
-    v2: { ...obj(m.v2), look: l.id, colorway: c.id, city: s.city, kicker: s.kicker, hidden: s.hidden, say: s.say, place: s.place, face: s.face, open: s.open, draw: s.draw, focus: s.focus, stills: s.stills },
+    v2: { ...obj(m.v2), look: l.id, colorway: c.id, city: s.city, kicker: s.kicker, hidden: s.hidden, say: s.say, place: s.place, map: s.map.at ? s.map : undefined, face: s.face, open: s.open, draw: s.draw, focus: s.focus, stills: s.stills },
   };
 }
 
@@ -179,12 +194,12 @@ export function visible(s: Site): SectionId[] {
 
 /** A filled-in example. Clearly invented people; used on the gallery only. */
 const EXAMPLES: Record<string, [a: string, b: string, occasion: string, date: string, venue: string, city: string, say: string, open: Site['open'], line: string]> = {
-  natural: ['Noor', 'Teddy', 'wedding', '2027-06-19', 'Podere Lucciola', 'Val d’Orcia, Tuscany', 'a villa in Tuscany, in June, with our dog', 'full', 'Come hungry, wear good shoes, stay for the last song.'],
+  natural: ['Noor', 'Teddy', 'wedding', '2027-06-19', 'Villa Cimbrone', 'Ravello, Italy', 'a villa on the coast of Italy with cypress trees, in June', 'full', 'Come hungry, wear good shoes, stay for the last song.'],
   porcelain: ['Eleni', 'Marcus', 'wedding', '2027-09-04', 'Agia Thalassa', 'Santorini, Greece', 'a white chapel in Santorini', 'masthead', 'Bring a hat. The church is small and the hill is not.'],
   watercolor: ['Clementine', 'Jude', 'wedding', '2027-05-22', 'Fernhill Farm', 'Asheville, North Carolina', 'a barn in the Blue Ridge mountains, wildflowers, a picnic', 'photo', 'There will be mud. There will also be pie.'],
-  ink: ['Denise', 'Walter', 'anniversary', '2027-10-09', 'The Boathouse', 'Camden, Maine', 'a cottage on the coast of Maine, a rowboat, old books', 'split', 'Forty years, one very long dinner table.'],
+  ink: ['Denise', 'Walter', 'anniversary', '2027-10-09', 'Shelburne Farms', 'Shelburne, Vermont', 'a manor in Vermont with oak trees, in October, old books', 'split', 'Forty years, one very long dinner table.'],
   papercut: ['Dolores', '', 'milestone-birthday', '2027-04-24', 'The back garden', 'Evanston, Illinois', 'our house in spring, cherry blossoms, piano and cake', 'masthead', 'Sixty looks good on her. Come and see.'],
-  candlelit: ['Wren', 'Ambrose', 'wedding', '2027-12-31', 'Hollis Mountain Lodge', 'Stowe, Vermont', 'a lodge in the mountains in the snow, a camp fire', 'full', 'Midnight is part of the plan.'],
+  candlelit: ['Wren', 'Ambrose', 'wedding', '2027-12-31', 'Prospect Park Boathouse', 'Brooklyn, New York', 'a palace by the lake with oak trees', 'full', 'Midnight is part of the plan.'],
   clay: ['Otis', '', 'first-birthday', '2027-04-17', 'Our back garden', 'Austin, Texas', 'our house, yellow, balloons, picnic and a dog', 'trio', 'Otis will not remember it. We will.'],
   gilded: ['Asha', 'Dev', 'wedding', '2027-02-13', 'Chandra Mahal', 'Udaipur, India', 'a palace on the lake in Udaipur, a mandap, marigold', 'sky', 'Three days, two families, one very patient horse.'],
 };

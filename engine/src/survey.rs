@@ -195,8 +195,9 @@ fn tile(b: &[u8], tx: f64, ty: f64, lat: f64, lng: f64, out: &mut Vec<Shape>, wh
     }
 }
 
-/// The map, boiled down. `nth` picks the next likeliest building when the first guess was the shed.
-pub fn survey(input: &[u8], lat: f64, lng: f64, nth: usize) -> Option<Vec<u8>> {
+/// The map, boiled down. `slack` is how far from the pin the building could be, when
+/// the pin is for a whole estate. `nth` picks the next likeliest when the first guess was the shed.
+pub fn survey(input: &[u8], lat: f64, lng: f64, slack: f64, nth: usize) -> Option<Vec<u8>> {
     let heights = input.get(..GRID * GRID * 2)?;
     let (mut i, mut found, mut whole) = (GRID * GRID * 2, vec![], vec![]);
     while i + 12 <= input.len() {
@@ -208,7 +209,7 @@ pub fn survey(input: &[u8], lat: f64, lng: f64, nth: usize) -> Option<Vec<u8>> {
     // Which one is theirs? The one the pin is in, or a good-sized one close to it.
     let far = |p: &[P]| if inside(p, 0.0, 0.0) { 0.0 } else { off_ring(p, 0.0, 0.0) };
     let mut near: Vec<(f64, usize, bool)> = found.iter().enumerate().filter(|(_, s)| s.kind == HOUSE).map(|(i, s)| (i, &s.at, false)).chain(whole.iter().enumerate().map(|(i, p)| (i, p, true)))
-        .map(|(i, p, w)| (far(p) - area(p).sqrt().min(40.0) * 0.9 - if inside(p, 0.0, 0.0) { 60.0 } else { 0.0 }, i, w)).filter(|(d, ..)| *d < 90.0).collect();
+        .map(|(i, p, w)| ((far(p) - slack).max(0.0) - area(p).sqrt().min(70.0) * 0.9 - if slack < 30.0 && inside(p, 0.0, 0.0) { 90.0 } else { 0.0 }, i, w)).filter(|(d, ..)| *d < 60.0).collect();
     near.sort_by(|a, b| a.0.total_cmp(&b.0));
     if let Some(&(_, i, w)) = near.get(nth % near.len().max(1)) {
         if w { for s in found.iter_mut().filter(|s| s.kind == HOUSE) { let m = middle(&s.at); if inside(&whole[i], m.0, m.1) { s.kind = VENUE; } } } else { found[i].kind = VENUE; }

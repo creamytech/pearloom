@@ -36,6 +36,8 @@ export interface Scene {
   fur: string;
   style: Style;
   seed: number;
+  /** The real place, boiled down from the map by the engine. Empty or missing means one made up from their words. */
+  ground?: string;
 }
 
 export const SCENE: Scene = {
@@ -78,6 +80,7 @@ export function cleanScene(v: unknown): Scene | null {
     hour: one(HOURS, s.hour, d.hour), ceremony: one(CEREMONIES, s.ceremony, d.ceremony), dining: one(DININGS, s.dining, d.dining), extras: many(EXTRAS, s.extras, 6),
     wall: hex(s.wall, d.wall), roof: hex(s.roof, d.roof), flowers: [hex(f[0], d.flowers[0]), hex(f[1], d.flowers[1]), hex(f[2], d.flowers[2])], accent: hex(s.accent, d.accent), fur: hex(s.fur, d.fur),
     style: one(STYLES, s.style, d.style), seed: Number.isFinite(s.seed) ? Math.abs(Math.trunc(s.seed!)) % 1e6 : 1,
+    ...(typeof s.ground === 'string' && s.ground.length < 40000 && /^[A-Za-z0-9+/]+=*$/.test(s.ground) ? { ground: s.ground } : {}),
   };
 }
 

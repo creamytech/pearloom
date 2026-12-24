@@ -33,10 +33,10 @@ export async function takePictures(s: Site, each: (p: Picture, n: number, of: nu
   try {
     const take = async (slot: string, w: number, h: number, fill = [c.bg], type = 'image/webp') => { await stage.still(w, h, n); await each({ slot, blob: await pack(canvas, fill, type) }, ++done, of); await new Promise((r) => setTimeout(r, 30)); };
     for (const [i, x] of stands.entries()) {
-      const at = { ...scene, hour: x.hour }; await stage.show(set, at, frame(set, at, x, true)); await take(x.slot, 1440, 900);
+      const at = { ...scene, hour: x.hour }; await stage.show(set, at, frame(set, at, x, true)); await take(x.slot, 1920, 1200);
       // The one a link preview uses, once, from the opening.
       if (!i) { stage.aim(frame(set, at, { ...x, shift: [0, -.2], edge: [0, 0, 0, 0], zoom: 1 }, true)); await take('card', 1200, 750, l.dark ? [c.bg, c.c, c.c] : [c.c, c.bg, c.bg], 'image/jpeg'); }
-      stage.aim(frame(set, at, x, false)); await take(`${x.slot}-tall`, 780, 1300);
+      stage.aim(frame(set, at, x, false)); await take(`${x.slot}-tall`, 936, 1560);
     }
     for (const { moment, i } of tales) {
       const at = { ...scene, hour: scene.hour === 'night' && l.id !== 'candlelit' ? ('golden' as const) : scene.hour }, small = compose(at, moment);

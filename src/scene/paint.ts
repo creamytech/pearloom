@@ -24,6 +24,8 @@ export function palette(s: Scene): Float32Array {
   SLOTS.forEach((k, i) => {
     let c = lin(base[k]), r = ROUGH[k] ?? .7;
     if (s.style === 'porcelain') { if (k !== 'metal' && k !== 'glow') { const w = lin('#fbfaf8'), keep = k.startsWith('flower') ? .4 : k === 'roof' || k === 'accent' || k === 'fur' ? .14 : k === 'ground' ? 1 : .05; c = mix(mix(w, [w[0] * .92, w[1] * .92, w[2] * .93], lum(c) < .2 ? 1 : 0), c, keep); } r = k === 'metal' ? .25 : .22; }
+    if (s.style === 'porcelain' && k === 'roof') c = mix(lin('#fbfaf8'), acc, .78);
+    if (s.style === 'ink') { if (k === 'roof') c = [.13, .13, .13]; if (k === 'pane' || k === 'dark') c = [.03, .03, .03]; if (k === 'wall' || k === 'white' || k === 'trim') c = [.9, .9, .9]; }
     if (s.style === 'gilded') { const g = ['trim', 'metal', 'shutter', 'china', 'wood', 'flowerA', 'flowerB', 'leaf', 'bark'].includes(k); if (k !== 'glow') c = k === 'ground' ? [1, 1, 1] : g ? (k === 'leaf' ? mix(gold, deep, .35) : gold) : k === 'flowerC' || k === 'accent' ? acc : k === 'cloth' || k === 'white' ? mix(deep, [.55, .47, .36], .5) : mix(deep, c, .025); r = g ? .3 : .16; }
     if (s.style === 'clay') { const m = lum(c); c = c.map((x) => Math.min(1, Math.max(0, m + (x - m) * 1.6) * 1.12)) as RGB; r = .55; }
     if (s.style === 'papercut') { r = 1; if (k === 'core') c = lin(l2); if (k === 'dark') c = lin('#7d6b5b'); if (k === 'pane') c = lin('#8b9a97'); }
@@ -42,7 +44,7 @@ const HOURS: Record<Hour, Light> = {
 };
 export function light(s: Scene): Light {
   const l = { ...HOURS[s.style === 'candlelit' ? 'night' : s.hour] }, st: Style = s.style;
-  if (st === 'porcelain') { l.sun = mix(l.sun, [1, 1, 1], .5); l.sunK *= .95; l.spread = 4; l.skyK *= 1.12; }
+  if (st === 'porcelain') { l.sun = mix(l.sun, [1, 1, 1], .5); l.sunK *= .95; l.spread = 3; l.skyK *= 1.12; l.expo *= 1.14; }
   if (st === 'papercut') { l.spread = 1.2; l.skyK *= 1.15; l.sunK *= .85; }
   if (st === 'clay') { l.spread = 5; l.skyK *= 1.15; }
   if (st === 'gilded') { l.lamps = Math.max(l.lamps, 1.6); l.sunK *= 1.15; l.expo *= 1.15; l.bloom = Math.max(l.bloom, .6); }

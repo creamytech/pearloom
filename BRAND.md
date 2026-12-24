@@ -1,49 +1,58 @@
 # Pearloom, the brand
 
-**Your place, before you get there.** Everybody planning something is picturing
-a place. Pearloom draws it: the villa, the hills behind it, the table, the dog.
-The drawing is the brand, so the rest of Pearloom stays quiet and lets it talk.
+**A printed thing, about real people.** Pearloom should feel like a good
+invitation: heavy paper, one strong color, a photograph worth looking at. The
+people come first, then the place, then us.
 
-The mark is a pearl with a gold rim. It is the only round thing we draw for its
-own sake.
+## The mark
+A pear cut like an old printing block, deep green and pear yellow, next to the
+name. It is drawn by code in `brand/pear.py`, which writes `src/lib/pear.ts`,
+the icons and the picture used in letters. Never outline it, tilt it, add a
+shine or put it in a circle. In one color it goes all green, or all pear on
+green.
 
 ## Colors
 | | | Use it for |
 |---|---|---|
-| Ink | `#1B2A3A` | Words and main buttons |
-| Sky | `#C9DCEC` | The top of a page, fading to white |
-| Mist | `#EEF3F7` | Panels and rows |
+| Ink | `#16241C` | Words |
+| Green | `#17382A` | Buttons, and whole sections when something matters |
+| Pear | `#DCDC78` | Headings on green, what's picked, one thing at a time |
+| Pale pear | `#F3F4D3` | Something found, something new |
+| Moss | `#5A651B` | Pear when it has to be read on white |
+| Mist | `#F2F5EE` | Panels and rows |
 | White | `#FFFFFF` | Paper |
-| Gilt | `#B58D52` | Thin lines and small labels, never a fill. `--gilt-2` when it is a word |
-| Leaf, rust | `#33684A` `#A13A2A` | Saved. Went wrong. Nothing else |
+| Rust | `#A63D2B` | Went wrong. Nothing else |
 
-A page is a sky: color at the top, white by the time you are reading.
+Flat color only. No glass, no blur, no gradients behind words, no glow. Lines
+are one pixel, corners are nearly square.
 
 ## Type
-**Kalnia**, light and wide, for headings and numbers worth noticing. **Hanken
-Grotesk** for everything you read or press. Body is 17px or bigger, and nothing
-goes below 14.5px.
+**Hedvig Letters Serif** for headings, names and numbers worth noticing, set
+tight. **Hanken Grotesk** for everything you read or press. Body is 17px or
+bigger, and nothing goes below 14.5px.
 
-## Glass
-`.glass` is for controls that float over a drawing: the menu, a card, a
-question. `.lens` bends what is behind its rim. Use it where there is something
-to see through it, never on plain white, and never two panes deep. Words on
-glass must pass AA over the busiest thing that can pass behind them.
+## Photographs
+- People's own photos lead every site. The names sit on one, or beside it, and
+  the rest run down the page at different sizes.
+- Ours are stand-ins on example sites only (`public/photos/SOURCES.md`). Never
+  put one on somebody's real site.
+- Keep faces out from under words. Hosts choose what stays in view.
 
 ## The drawing
-- It goes into the page. No frames, no circles, no hard edge: it fades, tears,
-  washes out or dissolves in the way its own style would.
-- No two openings the same. `shots.ts` has thirteen places to stand and
-  `layout.ts` picks between them by who and where the event is.
-- The words come first. The drawing gives way to them, from the side on a wide
-  screen and from above on a narrow one.
-- It never waits. A picture of it is there at once, and the live one takes over
-  when it is ready, if the device can draw it.
+One picture of the place itself, where the details are. The host can turn it up
+to fill the page or turn it off.
+- With an address, it is the real one: the outline of the building, the paths,
+  the water, the trees and the hills, from OpenStreetMap, which gets a credit
+  beside it. Without one it is made from what they said.
+- The venue stands out. The neighbors are plain blocks, kept low.
+- It is crisp. No haze, no soft focus, no grain. It ends the way its own style
+  would: torn, washed out, a rim of blue, the side of a slab.
+- It never waits. A picture is there at once, and the live one takes over when
+  it is ready, if the device can draw it.
 
 ## Movement
-- Scrolling walks you through the place. That is the one big movement.
-- `--ease` for things that arrive, `--drop` for the few that were touched: a
-  picked color, a ticked box. A little give, once.
+- Things settle, they don't perform. `--ease` for what arrives, `--drop` for the
+  few that were touched: a picked color, a ticked box. A little give, once.
 - Everything holds still under `prefers-reduced-motion`, and the page still works.
 
 ## Our own controls
@@ -63,18 +72,19 @@ Like a friend who has done this before and isn't making a fuss.
   never near a memorial.
 - No exclamation marks, no "AI-powered", no "seamless", no "journey".
 
-## The eight looks
-A look is a way of drawing the place, with type and a page to match.
+## The eight designs
+A design is a way of opening on a photo, type to match, and a way of drawing the
+place.
 
-| Look | The idea | Goes into the page by |
+| Design | The drawing | Ends by |
 |---|---|---|
-| Natural | Soft sun and real colors | Fading like haze |
-| Porcelain | White glaze with a gold line | Fading into the white |
+| Natural | Real sun and real colors | Fading into the page |
+| Porcelain | Blue painted on white glaze | A blue rim |
 | Watercolor | Loose washes, still a little wet | Running out in blooms |
 | Engraved | One ink, fine lines | Lines thinning out |
 | Paper | Cut and stacked sheets | A torn edge |
 | Candlelit | After dark, everything lit | Dark |
-| Clay | Round and bright | Fading |
+| Clay | Round and bright | The side of the slab |
 | Gilded | Lacquer and gold leaf | Breaking into leaf |
 
 Each has four colorways, and its accent has to read as text on its page. A
@@ -82,5 +92,6 @@ memorial is never offered Clay or Gilded.
 
 ## Getting places right
 People will look for their own. A synagogue has no steeple, a temple is not a
-chapel, a chuppah is for a wedding, June in Sydney is winter. When the reader in
-`read-place.ts` can't tell, it says so and draws something plain.
+chapel, a chuppah is for a wedding, June in Sydney is winter, and it doesn't
+snow in Udaipur. When we can't tell, we say so and draw something plain. When we
+find the wrong building, the way to say so is right there.

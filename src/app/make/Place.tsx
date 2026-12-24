@@ -6,11 +6,12 @@ import { occasion } from '../../lib/occasions';
 import { readPlace } from '../../lib/read-place';
 import { sceneOf, saidOf } from '../../lib/scene-of';
 import { BUILDINGS, BUILDING_NAME, EXTRAS, EXTRA_NAME, MERRY, SETTINGS, SETTING_NAME, STYLE_NAME, TREES, TREE_NAME, type Building, type Hour, type Scene, type Season, type Setting } from '../../lib/scene';
-import { onPhoto, type Opening, type Site } from '../../lib/site';
+import { mapped, onPhoto, whereOf, type Opening, type Site } from '../../lib/site';
 import { able } from '../../scene/able';
+import { find, findable } from '../map';
 import { S, site as put, tell, useStore } from '../store';
 import { arrows } from '../../lib/keys';
-import { Choose, Icon, Pick } from '../ui';
+import { Choose, Field, Icon, Pick } from '../ui';
 
 const gentle = (s: Site) => occasion(s.occasion).tone === 'gentle';
 const Chips = <T extends string>({ label, all, on, name, max, set, note }: { label: string; all: readonly T[]; on: T[]; name: Record<T, string>; max: number; set: (v: T[]) => void; note?: string }) => <div class="f"><span class="l">{label}</span>{note && <small>{note}</small>}
@@ -23,20 +24,28 @@ export function Place() {
   const build = (e: Event) => { e.preventDefault(); const say = text.trim(); if (say === said) return; const was = { say: s.say, place: s.place }; put({ say, place: {} }); if (Object.keys(was.place).some((k) => k !== 'seed')) tell('Built again from what you said.', { act: ['Undo', () => put(was)] }); };
   // A drawing keeps one light; for the rest the day moves on its own, and this is where it starts.
   const lit = !['ink', 'watercolor', 'candlelit'].includes(s.look), hand = Object.keys(s.place).filter((k) => k !== 'seed').length > 0;
+  const [looking, setLooking] = useState(false), look = async (nth = 0) => { setLooking(true); await find(nth, true); setLooking(false); }, real = !!mapped(s), known = s.map.at === whereOf(s) && !!s.map.data, near = [s.venue, s.city || s.address].filter(Boolean).join(', ');
   if (s.draw === 'none') return <div class="stack"><p class="lead">This page has no drawing on it.</p><button type="button" class="btn" onClick={() => put({ draw: '' })}>Draw the place</button></div>;
   return <div class="stack place-panel">
-    <form onSubmit={build}><label for="where">Where is it, and what’s it like?</label>
+    <section class="found" data-on={real || undefined} aria-busy={looking}>
+      {real ? <><h4>{(/^\d/.test(s.map.name) && s.venue) || s.map.name || s.venue}</h4><p>Drawn from the map: the building, the paths, the water and the hills around it.</p>
+        <div class="row"><button type="button" class="btn line small" disabled={looking} onClick={() => look(s.map.nth + 1)}>{looking ? 'Looking…' : 'It’s another building'}</button><button type="button" class="linkish" onClick={() => put({ map: { ...s.map, off: true } })}>Draw it from my words instead</button></div></>
+      : <><h4>Draw the real place</h4><p>{known ? `We found ${s.map.name || near} on the map.` : !findable(s) ? 'Add the address and we’ll draw the building that’s there, with everything around it.' : s.map.at === whereOf(s) ? `We couldn’t find ${near} on the map. A street address helps.` : `We’ll look for ${near}.`}</p>
+        {(known || findable(s)) && <div class="row"><button type="button" class="btn small" disabled={looking} onClick={() => (known ? put({ map: { ...s.map, off: false } }) : look())}>{looking ? 'Looking…' : known ? 'Use the real one' : 'Find it on the map'}</button></div>}
+        {!s.address && !known && <Field label="Address" value={s.address} set={(address) => put({ address })} autocomplete="off" />}</>}
+    </section>
+    <form onSubmit={build}><label for="where">{real ? 'What’s it like?' : 'Where is it, and what’s it like?'}</label>
       <div class="input tell"><textarea id="where" rows={2} maxLength={300} value={text} placeholder="A villa in Tuscany, in June, with our dog" onInput={(e) => setText(e.currentTarget.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) build(e); }} /><button class="btn small" disabled={text.trim() === said}>Build it</button></div>
       {said && <p class="got">{heard.length ? heard.slice(0, 8).map((h) => <span key={h}>{h}</span>) : 'We don’t know that place yet, so pick what’s closest below.'}</p>}
     </form>
     {!draws && <p class="fine">This device can’t draw the place as you go. Guests on most phones and computers will see it.</p>}
-    <button type="button" class="helper" onClick={() => change({ seed: 1 + Math.floor(Math.random() * 9972) })}><Icon i="again" size={18} />Arrange it differently</button>
-    <div class="two"><Choose label="Building" value={scene.building} set={(building: Building) => change(scene.setting === 'room' && building !== 'none' ? { building, setting: 'garden' } : { building })} options={BUILDINGS.map((v) => ({ value: v, label: BUILDING_NAME[v] }))} />
-      <Choose label="Around it" value={scene.setting} set={(setting: Setting) => change(setting === 'room' ? { setting, building: 'none' } : { setting })} options={SETTINGS.map((v) => ({ value: v, label: SETTING_NAME[v] }))} /></div>
+    <button type="button" class="helper" onClick={() => change({ seed: 1 + Math.floor(Math.random() * 9972) })}><Icon i="again" size={18} />{real ? 'See it from another side' : 'Arrange it differently'}</button>
+    <div class="two"><Choose label={real ? 'The kind of building' : 'Building'} value={scene.building} set={(building: Building) => change(scene.setting === 'room' && building !== 'none' ? { building, setting: 'garden' } : { building })} options={BUILDINGS.map((v) => ({ value: v, label: BUILDING_NAME[v] }))} />
+      {!real && <Choose label="Around it" value={scene.setting} set={(setting: Setting) => change(setting === 'room' ? { setting, building: 'none' } : { setting })} options={SETTINGS.map((v) => ({ value: v, label: SETTING_NAME[v] }))} />}</div>
     {scene.setting !== 'room' && <><div class="f"><span class="l">Season</span><Pick label="Season" value={scene.season} set={(season: Season) => change({ season })} options={[['spring', 'Spring'], ['summer', 'Summer'], ['autumn', 'Fall'], ['winter', 'Winter']]} /></div>
       {lit && <div class="f"><span class="l">Light when it opens</span><Pick label="Light when it opens" value={scene.hour} set={(hour: Hour) => change({ hour })} options={[['day', 'Noon'], ['golden', 'Late sun'], ['dusk', 'Dusk'], ['night', 'Night']]} /></div>}
       <Chips label="Trees" note="Up to two kinds." all={TREES} on={scene.trees} name={TREE_NAME} max={2} set={(trees) => change({ trees })} /></>}
-    <Chips label="Things of yours" note="Up to six." all={EXTRAS.filter((x) => !(quiet && MERRY.includes(x)))} on={scene.extras} name={EXTRA_NAME} max={6} set={(extras) => change({ extras })} />
+    {!real && <Chips label="Things of yours" note="Up to six." all={EXTRAS.filter((x) => !(quiet && MERRY.includes(x)))} on={scene.extras} name={EXTRA_NAME} max={6} set={(extras) => change({ extras })} />}
     {hand && <button type="button" class="linkish" onClick={() => { const was = s.place; put({ place: {} }); tell('Back to what you said.', { act: ['Undo', () => put({ place: was })] }); }}>Go back to what I said</button>}
   </div>;
 }

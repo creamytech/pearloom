@@ -6,7 +6,9 @@ mod indoors;
 mod maths;
 mod moments;
 mod outdoors;
+mod real;
 mod scene;
+mod survey;
 mod door;
 
 pub use maths::Dice;
@@ -22,6 +24,12 @@ pub fn place(s: &Scene) -> Place {
     let mut land = outdoors::Outdoors::new(s);
     let layout = outdoors::lay(s, &mut land);
     Place { land: Box::new(land), layout }
+}
+/// The real one, from what was saved of the map. `None` when that can't be read.
+pub fn real(s: &Scene, saved: &[u8]) -> Option<(real::Real, Layout)> {
+    let mut land = real::Real::new(s, saved)?;
+    let layout = real::lay(s, &mut land);
+    Some((land, layout))
 }
 pub fn moment(kind: Moment, s: &Scene) -> Place {
     let mut land = moments::Small::new(kind, s);

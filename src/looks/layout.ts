@@ -90,7 +90,7 @@ export function layout(s: Site, scene: Scene, set: Set3): Plan {
   const parts: Record<SectionId, () => Part> = {
     story: () => ({ id: 'story', side: 'middle', form: told || all ? pick('story', ['stagger', 'river', 'margin']) : pick('said', ['columns', 'margin']) }),
     schedule: () => { const x = rows[0]?.side ?? turn(); return { id: 'schedule', side: x, form: rows.length ? 'walk' : byDay.length ? 'beside' : pick('day', ['ledger', 'bill']), photos: byDay, ...stood(() => ({ ...stand('schedule', ['vow', 'aisle', 'door', 'valley'], base, beside(x, { shift: [x === 'left' ? .24 : -.24, -.04], edge: x === 'left' ? [.7, 0, 0, .1] : [0, 0, .7, .1] })) })) }; },
-    details: () => { const x = turn(); return { id: 'details', side: x, form: none ? 'facts' : 'map', ...(none ? {} : { stand: stand('details', ['above'], own ?? 'golden', { shift: [x === 'left' ? .17 : -.17, 0], edge: [0, 0, 0, 0], tallShift: [0, .19], tallEdge: [0, 0, 0, .2] }) }) }; },
+    details: () => { const x = turn(); return { id: 'details', side: x, form: none ? 'facts' : 'map', ...(none ? {} : { stand: stand('details', ['above'], own ?? 'golden', { shift: [x === 'left' ? .19 : -.19, 0], edge: x === 'left' ? [.5, 0, 0, 0] : [0, 0, .5, 0], tallShift: [0, .19], tallEdge: [0, 0, 0, .2] }) }) }; },
     gallery: () => ({ id: 'gallery', side: 'middle', form: album.length < 3 ? 'pair' : pick('gallery', s.gallery.length > 5 ? ['wall', 'wall', 'strip'] : ['wall', 'strip']) }),
     travel: () => { const x = turn(); return { id: 'travel', side: x, form: 'beside', ...stood(() => stand('travel', mixed('travel', ['ridge', 'valley', 'behind', 'shore', 'arrive']), base, beside(x))) }; },
     registry: () => ({ id: 'registry', side: 'middle', form: pick('registry', ['lines', 'pair']) }),
@@ -112,7 +112,7 @@ export function layout(s: Site, scene: Scene, set: Set3): Plan {
 }
 
 /** Goes up when the drawing itself changes, so pictures are taken again at the next publish. */
-const DRAWING = 2;
+const DRAWING = 3;
 /** Which pictures belong to this plan. Move the camera or change the place and the old ones no longer fit. */
 export const stillKey = (scene: Scene, p: Plan) => `${seedOf(JSON.stringify([scene, standsOf(p), p.tales])).toString(36)}-${DRAWING}`;
 /** Pictures of an older drawing are still pictures of the right place. */
@@ -120,6 +120,8 @@ export const sameStills = (x: string | undefined, y: string) => x?.split('-')[0]
 
 /** What to write on the map: the first thing that happens at each spot. */
 export function pinsFor(s: Site, set: Set3): { mark: 'vow' | 'feast' | 'home'; name: string; time: string }[] {
+  // On the real one we know which building it is, not who stands where.
+  if (set.real) return s.venue || s.map.name ? [{ mark: 'home', name: s.venue || s.map.name, time: '' }] : [];
   const find = (r: RegExp, not: string[]) => s.events.find((e) => e.name && r.test(e.name) && !not.includes(e.name)), out: ReturnType<typeof pinsFor> = [], add = (mark: 'vow' | 'feast' | 'home', r: RegExp) => { if (!set.marks[mark]) return; const e = find(r, out.map((x) => x.name)); if (e) out.push({ mark, name: e.name, time: e.time }); };
   add('vow', VOWS); add('feast', FOOD); add('home', LATE); if (!out.some((x) => x.mark === 'home')) add('home', MEET);
   if (!out.length && s.venue && set.marks.home) out.push({ mark: 'home', name: s.venue, time: s.time });

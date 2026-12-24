@@ -3,13 +3,19 @@
 ---
 <section class="place dark">
   <div class="wrap">
-    <div class="say"><h2>Give us the address.<br />We’ll draw the place.</h2>
-      <p class="lead">We take the real outline of the building, the paths, the trees and the hills around it, and cut them like an old printing block. It’s your venue and nobody else’s.</p></div>
+    <h2>Give us the address.<br />We’ll draw the place.</h2>
+    <p class="lead">We take the real outline of the building, the paths, the trees and the hills around it, and build it in the style of your site. It’s your venue and nobody else’s.</p>
   </div>
-  <img src="/scenes/style-ink.webp" alt="" loading="lazy" width="1280" height="620" />
+  <figure>
+    <picture><source media="(max-width: 640px)" srcset="/scenes/home-place-tall.webp" width="860" height="1000" /><img src="/scenes/home-place.webp" alt="A house with a long, many-winged roof, its drive and its gardens, cut in pale lines on dark green." loading="lazy" width="2000" height="1000" /></picture>
+    <figcaption class="wrap"><span>Biltmore House, Asheville, North Carolina, from nothing but its address.</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Map data from OpenStreetMap</a></figcaption>
+  </figure>
 </section>
 <style>
   .place{background:var(--green);color:#fff;padding:clamp(5rem,9vw,8.5rem) 0 0;overflow:clip}
-  h2{color:var(--pear);font-size:clamp(2.6rem,5.6vw,5.2rem);line-height:1;letter-spacing:-.035em}.lead{max-width:34rem;margin-top:1.4rem;color:#e6ede7}
-  img{width:100%;height:auto;margin-top:2rem}
+  .wrap:first-child{display:grid;grid-template-columns:1.25fr 1fr;gap:1.6rem 4rem;align-items:end}
+  h2{color:var(--pear);font-size:clamp(2.6rem,5.6vw,5.2rem);line-height:1;letter-spacing:-.035em}.lead{max-width:34rem;color:#e6ede7;margin:0}
+  figure{margin:clamp(1rem,2vw,2rem) 0 0}img{display:block;width:100%;height:auto}
+  figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.3rem 2rem;padding-block:1.1rem 1.4rem;font-size:.95rem;color:#cdd8cf}figcaption a{color:inherit;text-decoration:none}figcaption a:hover{text-decoration:underline}
+  @media(max-width:760px){.wrap:first-child{grid-template-columns:1fr}}
 </style>

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { LOOKS } from '../../lib/looks';
-import { title } from '../../lib/site';
+import { title, whereOf } from '../../lib/site';
 import { arrows } from '../../lib/keys';
 import type { Phase } from '../../looks/phase';
+import { find, unseen } from '../map';
 import { S, at, mayEdit, open, set, site as put, useStore } from '../store';
 import { Icon, Mark, Overlays, Pick, Saved } from '../ui';
 import { Live, type LiveApi } from './Live';
@@ -43,6 +44,13 @@ export default function Maker() {
     if (!S.book.id) history.replaceState(null, '', q.has('new') ? '/make?new' : '/make');
     set({});
   })(); }, []);
+  // Once they've said where it is and moved on, we go and look. Never while they type.
+  const where = whereOf(s);
+  useEffect(() => {
+    if (!begun || !mayEdit() || !unseen(S.book.site)) return; let t = 0;
+    const go = () => { clearTimeout(t); t = window.setTimeout(() => { if (!/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '')) { off(); void find(); } }, 500); }, off = () => { clearTimeout(t); removeEventListener('focusout', go); };
+    addEventListener('focusout', go); go(); return off;
+  }, [where, begun, s.draw]);
   if (missing) return <div class="lost"><Mark /><h1>{missing}</h1><a class="btn" href="/plan">Go to your events</a></div>;
   if (!ready) return <div class="lost" aria-busy="true"><Mark /></div>;
   if (!begun) return <><Start q={q} done={() => setBegun(true)} /><Overlays /></>;

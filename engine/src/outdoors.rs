@@ -15,7 +15,8 @@ const ROCK: Rgb = rgb(0xa9a198);
 const SNOW: Rgb = rgb(0xf7f8fa);
 const PAVE: Rgb = rgb(0xddd6cb);
 const DUST: Rgb = rgb(0xdfb48c);
-// No alpha marks water, so the shader can give it a surface.
+// Alpha under a half is water, so the shader can give it a surface. It slopes
+// across the shore, which keeps the edge a line and not a staircase.
 const SHALLOW: Rgb = rgb(0xa9d2cc);
 const DEEP: Rgb = rgb(0x5f9db0);
 
@@ -102,11 +103,13 @@ impl Outdoors {
             }
         }
     }
-    fn wet(&mut self, x: f64, y: f64) -> bool {
+    fn wet(&mut self, x: f64, y: f64) -> bool { self.depth(x, y) > 0.0 }
+    /// Roughly how far out in the water this is. Less than nothing is dry land.
+    fn depth(&mut self, x: f64, y: f64) -> f64 {
         match self.set {
-            Setting::Beach => y > self.shore(x) && self.far(x, y) < 0.25,
-            Setting::Lake => self.pond(x, y) < 1.0,
-            _ => false,
+            Setting::Beach => (y - self.shore(x)).min((0.25 - self.far(x, y)) * 6.0),
+            Setting::Lake => (1.0 - self.pond(x, y)) * 3.0,
+            _ => -9.0,
         }
     }
 }
@@ -134,9 +137,11 @@ impl Land for Outdoors {
     }
 
     fn color(&mut self, x: f64, y: f64, z: f64) -> [u8; 4] {
-        if self.wet(x, y) {
+        let out = self.depth(x, y);
+        let edge = (127.5 - out / 0.9 * 127.5).clamp(0.0, 255.0) as u8;
+        if out > 0.0 {
             let q = if self.is(Setting::Beach) { (y - self.shore(x)) / 5.4 } else { (1.0 - self.pond(x, y)) * 1.6 };
-            return lit(mix(SHALLOW, DEEP, q.min(1.0)), 1.0, 0);
+            return lit(mix(SHALLOW, DEEP, q.min(1.0)), 1.0, edge.min(126));
         }
         let (g, winter, d) = (grass(self.season), self.season == Season::Winter, len(x, y));
         let n = self.noise.at(x * 1.3, y * 1.3) * 0.5 + self.noise.at(x * 5.0, y * 5.0) * 0.5;
@@ -167,7 +172,7 @@ impl Land for Outdoors {
         }
         let p = self.off_path(x, y) + (n - 0.5) * 0.08;
         if p < 0.5 { c = mix(c, if winter { rgb(0xdcd6cc) } else { PATH }, 1.0 - step(0.42, 0.5, p)); }
-        lit(c, 0.93 + n * 0.13, 255)
+        lit(c, 0.93 + n * 0.13, edge.max(129))
     }
 }
 
@@ -201,10 +206,10 @@ pub fn lay(s: &Scene, land: &mut Outdoors) -> Layout {
         t.put_at(s.building, bx, by, z, r, bs);
         marks.home = Some(Mark { x: bx, y: by, z, r, h: s.building.tall() * bs });
         let (w, d) = big;
-        let mut x = -w + 1.0;
-        while x <= w - 1.0 + 0.01 {
+        let (side, n) = (w - 1.0, ((w - 1.0) * 2.0 / 1.3).ceil().max(1.0) as usize);
+        for i in 0..=n {
+            let x = side * (i as f64 / n as f64 * 2.0 - 1.0);
             for y in [-d * 0.6, 0.0, d * 0.5] { t.take(bx + x * bs, by + y * bs, 1.15 * bs); }
-            x += 1.3;
         }
         if city {
             for (x, y, k) in [(-11.2, by, 1.06), (11.2, by, 1.14), (-22.0, by, 1.2), (22.0, by, 1.05), (-6.0, 12.0, 1.7), (9.0, 13.0, 1.95), (-20.0, 13.0, 1.8), (24.0, 12.0, 1.6)] { t.put(Part::City, x, y, 0.0, k * bs); }

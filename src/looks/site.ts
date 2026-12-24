@@ -164,7 +164,7 @@ $$<HTMLButtonElement>('.sw button').forEach((b, _, all) => {
   const pick = () => {
     const room = root.style.getPropertyValue('--room'); root.style.cssText = `${b.dataset.vars!};--room:${room}`; all.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     const use = $<HTMLAnchorElement>('.try .send')!, u = new URL(use.href); u.searchParams.set('color', b.dataset.id!); use.href = u.href;
-    const p = $('#place'); if (p) { p.textContent = JSON.stringify({ ...told(), scene: JSON.parse(b.dataset.scene!) }); $$('[data-tale] img').forEach((x) => { if ('draw' in root.dataset) x.remove(); }); void draw(); }
+    const p = $('#place'); if (p) { p.textContent = JSON.stringify({ ...told(), scene: { ...JSON.parse(b.dataset.scene!), ground: told()?.scene.ground } }); $$('[data-tale] img').forEach((x) => { if ('draw' in root.dataset) x.remove(); }); void draw(); }
   };
   b.addEventListener('click', pick); if (location.hash === `#${b.dataset.id}`) pick();
 });

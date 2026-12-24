@@ -1,8 +1,8 @@
 # Pearloom
 
 Websites and planning for weddings, and for every other day people gather.
-Say one sentence, get a website drawn around the place you're having it, and a
-plan already filled in.
+Say one sentence, add your photos and the address, and get a website with your
+own venue drawn on it and a plan already filled in.
 
 Built with Astro, a little Preact, a place engine in Rust, and Supabase. Runs on
 Vercel.

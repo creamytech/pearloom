@@ -1,4 +1,5 @@
 // Photos. Cloudflare R2 where it is set up, Supabase Storage otherwise.
+import sharp from 'sharp';
 import { sizeName } from '../lib/shape';
 import { AwsClient } from 'aws4fetch';
 import { env } from './env';
@@ -26,6 +27,12 @@ export async function readPhoto(request: Request) {
   const kind = TYPES.find(([test]) => test(bytes));
   if (!kind) throw new Fail(415, 'Use a JPEG, PNG or WebP photo.');
   return { bytes, type: kind[1], ext: kind[2] };
+}
+/** A browser saves the see-through part of a drawing perfectly, which doubles its weight for nothing anyone can see. */
+export async function lighter<T extends { bytes: Uint8Array; type: string }>(photo: T): Promise<T> {
+  if (photo.type !== 'image/webp') return photo;
+  try { const pic = sharp(photo.bytes, { limitInputPixels: 5e7 }); if (!(await pic.metadata()).hasAlpha) return photo; const bytes = new Uint8Array(await pic.webp({ quality: 84, alphaQuality: 72, effort: 4 }).toBuffer()); return bytes.length < photo.bytes.length ? { ...photo, bytes } : photo; }
+  catch (err) { console.warn('[photo] kept as it came', err); return photo; }
 }
 export async function keepPhoto(folder: string, photo: Awaited<ReturnType<typeof readPhoto>>): Promise<string> {
   const key = `${folder}${randomToken(12)}${sizeName(photo.bytes)}.${photo.ext}`, headers = { 'Content-Type': photo.type, 'Cache-Control': 'public, max-age=31536000, immutable' };

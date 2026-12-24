@@ -7,7 +7,8 @@ One event is one `Book` (`src/lib/book.ts`): the site, guests, to-dos, costs,
 vendors and tables. The maker and the planner edit the same Book, which is why
 booking a photographer moves the budget, ticks the to-do and shows up on the day.
 
-Every site has a place, drawn in 3D from what the hosts said about it.
+Every site leads with the hosts' own photos, and has one drawing of the place:
+the real one when there's an address, or one made from what they said about it.
 
 ## How it fits together
 - **Saving.** `src/app/store.ts` holds the Book. Signed out, it is kept in the
@@ -29,6 +30,27 @@ Every site has a place, drawn in 3D from what the hosts said about it.
 - **Old addresses keep working.** Redirects are in `astro.config.mjs`,
   `pages/dashboard` and `pages/editor`.
 
+## Photos first
+`site.cover` and `site.gallery` open the site (`open` says how, `focus` what stays
+in view). `site.draw` is how much the drawing does: `''` is once, by the details;
+`'all'` walks through the whole page; `'none'` is off. The example sites are in
+`sampleSite`, with stand-in photos from `public/photos`. `scripts/covers.mjs`
+photographs how each design opens, for the picker and the gallery. The logo,
+icons and share cards come from `brand/pear.py` and `src/lib/pear.ts`.
+
+## From an address to a place
+1. `app/map.ts` asks `/api/ground` once an address is typed. `server/ground.ts`
+   finds it with OpenStreetMap, takes the map tiles from OpenFreeMap and the hills
+   from public elevation tiles. Only the address is sent.
+2. `engine/src/survey.rs` boils that down to a few KB, saved with the site as
+   `site.map` and handed to the scene as `scene.ground`. The map is asked once.
+3. `engine/src/real.rs` raises it: the venue with its roof, windows and door, plain
+   neighbors, trees, water and paths. One unit is 11 metres.
+4. If the address changes, `mapped()` stops using it. "Draw it from my words"
+   sets `map.off`. If it can't be read, the words are used.
+Google's terms don't allow building models from their 3D maps, so we don't.
+The example venues are kept in `looks/grounds.json` by `scripts/grounds.mjs`.
+
 ## From a sentence to a place
 1. `lib/read-place.ts` turns words into a `Scene` (`lib/scene.ts`): setting,
    building, trees, season, hour, colors, what's lying about, drawing style.
@@ -40,7 +62,7 @@ Every site has a place, drawn in 3D from what the hosts said about it.
 4. The parts are modelled in `models/parts.py` and built to `public/kit` with
    `python models/build.py <part>` (needs `pip install bpy`).
 5. Devices that can't draw it live get pictures. Ours are in `public/scenes`,
-   retaken with `scripts/scenes.mjs`. A host's are taken by `scene/stills.ts`
+   retaken with `scripts/scenes.mjs` from a build made with `LAB=1`. A host's are taken by `scene/stills.ts`
    in their own browser when they put the site online.
 
 The live camera and the pictures must agree, or the page jumps as one takes over.
