@@ -30,9 +30,9 @@ export const countLine = (look: string, n: number) => { const [none, one, many] 
 
 /** Guests sit in reply order, outward from the middle like seeds in a sunflower. */
 export function crowd(look: string, seeds: number[], w = 1000, h = 300) {
-  const n = Math.max(seeds.length, 12), s = Math.min(1.5, Math.sqrt((w * h) / n) / 62);
+  const n = Math.max(seeds.length, 6), s = Math.min(3.2, Math.sqrt((w * h) / n) / 70);
   return seeds.map((seed, i) => {
-    const t = i * 2.39996, d = Math.sqrt((i + 0.5) / n);
+    const t = i * 2.39996, d = seeds.length === 1 ? 0 : Math.sqrt((i + 0.5) / n);
     const x = w / 2 + Math.cos(t) * d * (w / 2 - 34 * s), y = h / 2 + Math.sin(t) * d * (h / 2 - 34 * s);
     return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(2)})"><g class="g" style="--k:${Math.min(i, 60)}">${shape(look, seed)}</g></g>`;
   }).join('');

@@ -2,7 +2,7 @@
 import type { APIRoute } from 'astro';
 import { siteById } from '../../server/access';
 import { fromManifest } from '../../lib/site';
-import { db, eq } from '../../server/db';
+import { db } from '../../server/db';
 import { sitePath } from '../../server/origin';
 export const prerender = false;
 export const GET: APIRoute = async ({ params, redirect, rewrite }) => {

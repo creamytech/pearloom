@@ -41,6 +41,10 @@ describe('accounts', () => {
 });
 
 describe('the book', () => {
+  it('gives two couples with the same names an address each, even at once', async () => {
+    const people = await Promise.all([1, 2, 3].map(() => member())), made = await Promise.all(people.map(({ v }, i) => v.post('/api/book', { key: `same${i}`, site: { ...site(), a: 'Same', b: 'Names' } })));
+    expect(made.map((r) => r.status)).toEqual([200, 200, 200]); expect(new Set(made.map((r) => r.body.slug)).size).toBe(3);
+  });
   it('keeps everything that was planned before signing in', async () => {
     const { body } = await host.get(`/api/book/${id}`);
     expect(body.site).toMatchObject({ a: 'Maya', b: 'Jonah', venue: 'The Glasshouse', city: 'Hudson', meals: ['Fish', 'Mushroom'] });

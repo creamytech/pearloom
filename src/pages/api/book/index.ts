@@ -1,7 +1,7 @@
 import { need } from '../../../server/access';
 import type { SiteRow } from '../../../server/access';
 import { cleanSite, freeSlug, siteOf, withPlan } from '../../../server/book';
-import { db, eq, inList } from '../../../server/db';
+import { DbError, db, eq, inList } from '../../../server/db';
 import { limit } from '../../../server/limit';
 import { allow, alwaysFree } from '../../../server/plan';
 import { putRows, isKind } from '../../../server/rows';
@@ -38,11 +38,18 @@ export const POST = route(async ({ cookies, request }) => {
   await allow(user.email, 'sites', mine.filter((r) => !alwaysFree(r.ai_manifest?.occasion)).length + 1, site.occasion);
   const rows = (k: string) => (Array.isArray(body[k]) ? (body[k] as Dict[]) : []);
   if (rows('guests').length) await allow(user.email, 'guests', rows('guests').length, site.occasion);
-  const slug = await freeSlug(site);
-  const [row] = await db.insert<SiteRow>('sites', {
-    subdomain: slug, creator_email: user.email, ai_manifest: withPlan(toManifest(site), body), published: false,
-    site_config: { slug, creator_email: user.email, names: [site.a, site.b], createdAt: new Date().toISOString(), ...(key ? { pressKey: key } : {}) },
-  });
+  // Two couples with the same names can press at the same moment. Whoever
+  // comes second gets the next free address rather than an error.
+  let slug = '', row!: SiteRow;
+  for (let tries = 0; !row; tries++) {
+    slug = await freeSlug(site);
+    try {
+      [row] = await db.insert<SiteRow>('sites', {
+        subdomain: slug, creator_email: user.email, ai_manifest: withPlan(toManifest(site), body), published: false,
+        site_config: { slug, creator_email: user.email, names: [site.a, site.b], createdAt: new Date().toISOString(), ...(key ? { pressKey: key } : {}) },
+      });
+    } catch (err) { if (!(err instanceof DbError) || err.code !== '23505' || tries > 5) throw err; }
+  }
   try {
     for (const kind of ['guests', 'tasks', 'costs', 'vendors']) if (isKind(kind) && rows(kind).length) await putRows(kind, row.id, rows(kind));
   } catch (err) {

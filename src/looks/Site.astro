@@ -60,7 +60,6 @@ const heads: Record<string, string> = {
   travel: 'Getting here, staying over', registry: gentle ? 'In their honor' : 'Gifts', faq: 'Questions', rsvp: gentle ? 'Let us know' : 'Will you be there?',
 };
 const place = [s.venue, s.address].filter(Boolean).join(', ');
-const pad = (n: number) => String(n).padStart(2, '0');
 const desc = s.tagline || [day, s.venue, s.city].filter(Boolean).join(' · ') || `${name}, on Pearloom`;
 const seed = seedOf(name);
 const firstName = g?.name.split(/\s+/)[0] ?? '', answered = !!g && g.status !== 'pending', plus = s.plusOnes || !!g?.plusOk;

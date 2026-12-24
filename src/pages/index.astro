@@ -2,10 +2,9 @@
 import Page from '../layouts/Page.astro';
 import Mark from '../components/Mark.astro';
 import Plans from '../components/Plans.astro';
-import { GROUPS, OCCASIONS, isPair, occasion } from '../lib/occasions';
+import { GROUPS, OCCASIONS, isPair } from '../lib/occasions';
 import { LOOKS } from '../lib/looks';
 import { crowd } from '../looks/guests';
-const wedding = occasion('wedding');
 const data = Object.fromEntries(OCCASIONS.filter((o) => o.id !== 'story').map((o) => [o.id, { n: o.noun, p: isPair(o.id), l: o.look, t: o.tasks, b: o.budget, g: o.tone === 'gentle' }]));
 const planner = [
   ['Guests', 'Paste a list from anywhere. Everyone gets their own link, and replies fill themselves in.'],

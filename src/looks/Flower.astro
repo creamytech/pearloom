@@ -1,6 +1,6 @@
 ---
 import { flower } from '../lib/art';
-const { name, stem = false } = Astro.props as { name: string; stem?: boolean };
+const { name } = Astro.props as { name: string };
 const f = flower(name);
 ---
 <g-flower class="flower">
