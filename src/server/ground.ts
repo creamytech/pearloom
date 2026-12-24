@@ -13,6 +13,9 @@ import { Fail } from './http';
 
 /** They ask to be told what is calling. */
 const agent = () => env('MAP_AGENT') || 'event-site-builder/1.0';
+/** Theirs is free, slows busy callers down, and asks that we can leave without a new release. `MAP_FINDER` is the web address of any search that answers the same way, key and all, or `off`. */
+const OSM = 'https://nominatim.openstreetmap.org/search', finder = () => env('MAP_FINDER') || OSM;
+const asked = (q: string) => { const u = new URL(finder()); for (const [k, v] of Object.entries({ format: finder() === OSM ? 'jsonv2' : 'json', limit: '6', addressdetails: '1', q })) u.searchParams.set(k, v); return u.href; };
 const REACH = 340, GRID = 25, ROUND = 40_075_016.686;
 const get = (url: string, ms = 9000) => fetch(url, { headers: { 'User-Agent': agent(), 'Accept-Language': 'en' }, signal: AbortSignal.timeout(ms) });
 
@@ -35,17 +38,19 @@ const plain = (x = '') => x.toLowerCase().replace(/^(city|town|village|borough) 
 const find = keep<Found | null>(300, async (key) => {
   const [q, town = ''] = key.split('\n');
   try {
-    await turn(); const res = await get(`https://nominatim.openstreetmap.org/search?${new URLSearchParams({ format: 'jsonv2', limit: '6', addressdetails: '1', q })}`);
+    await turn(); const res = await get(asked(q));
     if (res.ok) {
       // A street isn't a venue, and there's a Fifth Avenue in every other town.
-      const all = ((await res.json()) as { lat: string; lon: string; name?: string; display_name: string; category?: string; boundingbox?: string[]; address?: Record<string, string> }[]).filter((x) => x.category !== 'highway');
+      const all = ((await res.json()) as { lat: string; lon: string; name?: string; display_name: string; category?: string; class?: string; boundingbox?: string[]; address?: Record<string, string> }[]).map((x) => ({ ...x, category: x.category ?? x.class ?? '' })).filter((x) => x.category !== 'highway');
       const x = all.find((x) => town && ['city', 'town', 'village', 'suburb', 'hamlet', 'municipality', 'city_district', 'borough'].some((k) => plain(x.address?.[k]) === town)) ?? all[0];
       if (!x) return await second(q);
       const [s, n, w, e] = (x.boundingbox ?? []).map(Number), lat = +x.lat, half = n > s ? Math.hypot((n - s) * 111_320, (e - w) * 111_320 * Math.cos((lat * Math.PI) / 180)) / 2 : 0;
       // Nor is a whole town, and any building in it would be a guess.
-      if (['boundary', 'place'].includes(x.category ?? '') && half > 250) return null;
+      if (['boundary', 'place'].includes(x.category) && half > 250) return null;
       return { lat, lng: +x.lon, name: x.name || x.display_name.replace(/^(\d+[^,]*),/, '$1').split(',')[0], slack: x.category === 'building' ? 0 : Math.min(260, half * .8), full: x.display_name };
     }
+    // Some say so when there is no such place, instead of sending an empty list.
+    if (res.status === 404) return await second(q);
     console.warn('[map] first finder', res.status);
   } catch (err) { if (err instanceof Fail) throw err; console.warn('[map] first finder', err); }
   const out = await second(q); if (out) return out; throw new Error('no finder answered');
@@ -94,6 +99,7 @@ const ORDER = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh'
 export interface Drawn { data: string; name: string; lat: number; lng: number; /** Whether a building was found there, or only the land. */ built: boolean }
 /** From an address to something the engine can build. `nth` asks for the next building along. */
 export async function groundOf(p: { venue: string; address: string; city: string }, nth = 0): Promise<Drawn | null> {
+  if (finder() === 'off') return null;
   const has = (a: string, b: string) => a.toLowerCase().includes(b.toLowerCase()), town = p.city && !has(p.address, p.city) ? p.city : '', all = (...x: string[]) => x.filter(Boolean).join(', ');
   // A street address is surest when there's a number in it; a name does better for a park or a villa.
   const street = p.address && all(p.address, town), named = p.venue && !atHome(p.venue) && (p.city || p.address) ? all(p.venue, p.city || p.address) : '';
