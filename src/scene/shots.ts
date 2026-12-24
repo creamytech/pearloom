@@ -3,9 +3,14 @@
  * "from the end of the aisle" is right for every place, and the seed moves it a
  * little so no two sites are framed quite the same.
  */
-import { dice, type Mark, type Set3 } from './compose';
+import type { Mark, Set3 } from './place';
 
 type V3 = [number, number, number];
+/** Random numbers that come out the same every time for the same seed. */
+function dice(seed: number) {
+  let a = (seed * 2654435761) >>> 0 || 1;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
 export interface Shot {
   eye: V3; at: V3;
   /** Vertical angle of view, degrees. */
@@ -31,7 +36,7 @@ export const orbit = (at: V3, az: number, el: number, d: number): V3 => [at[0] +
 /** Which of the named shots this scene can hold. */
 export function shotsFor(set: Set3): ShotName[] {
   if (set.small) return ['close'];
-  const m = set.marks, room = !m.home && !m.shore && set.shade[2] < 10;
+  const m = set.marks, room = !m.home && !m.shore && set.shade < 10;
   return SHOTS.filter((n) => (n === 'close' ? false : n === 'aisle' || n === 'vow' ? m.vow : n === 'feast' || n === 'lights' ? m.feast : n === 'door' ? m.home : n === 'own' ? m.own : n === 'shore' ? m.shore : n === 'above' ? true : !room));
 }
 
@@ -61,7 +66,7 @@ export function shot(set: Set3, name: ShotName, seed = 1, wide = true): Shot {
     case 'shore': { const s = m.shore!; return make([s.x, s.y + .8, .6], side * 30 + j(8), 10, 12, 32, { fade: [4.5, 8, 18, 56], lens: .06 }); }
     case 'ridge': return make([home.x, home.y + 2, 3], side * 14 + j(8), 5.5, 52, 13, { fade: [36, 46, 56, 86], lens: .12 });
     case 'behind': return make([home.x * .4, -.6, 1], 180 + side * 34 + j(10), 27, 24, 30, { fade: [9, 15, 30, 46], lens: .05 });
-    case 'close': return make([m.mid.x, m.mid.y, m.mid.z], side * 16 + j(10), 15 + j(4), 7.6, 23, { pool: [0, 0, set.shade[2] * .74, set.shade[2] * 1.42], lens: .04 });
+    case 'close': return make([m.mid.x, m.mid.y, m.mid.z], side * 16 + j(10), 15 + j(4), 7.6, 23, { pool: [0, 0, set.shade * .74, set.shade * 1.42], lens: .04 });
   }
 }
 

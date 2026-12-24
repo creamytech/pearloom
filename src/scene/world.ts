@@ -6,7 +6,8 @@
  *
  *   <section data-shot="aisle" data-shift="0,-.2" data-edge="0,0,0,.1" data-hour="dusk">
  */
-import { compose, type Set3 } from './compose';
+import { compose, type Set3 } from './place';
+import { ready } from './wake';
 import { Stage } from './gl';
 import { between, shot, type Shot, type ShotName } from './shots';
 import type { Hour, Scene } from '../lib/scene';
@@ -45,7 +46,7 @@ export class World {
   async open(scene: Scene, stops: HTMLElement[]) { this.stops = stops.map(readStop); await this.place(scene); }
   /** Put up a different place, letting it grow. */
   async place(scene: Scene, grow = false) {
-    const set = compose(scene); this.scene = scene; this.set = set; this.fit(false);
+    await ready(); const set = compose(scene); this.scene = scene; this.set = set; this.fit(false);
     const at = this.now(); await this.stage.show(set, scene, at.shot); this.stage.hour(at.a, at.b, at.t); if (grow && !this.calm.matches) this.stage.rise(); this.nudge();
   }
   private fit(redraw = true) { this.stage.fit(); this.wide = this.canvas.width >= this.canvas.height; if (this.set) this.shots = this.stops.map((s) => (s.cover ? null! : frame(this.set, this.scene, s, this.wide))); this.shots.forEach((s, i) => { if (!s) this.shots[i] = this.shots[i - 1] ?? this.shots.find(Boolean)!; }); if (redraw) this.stage.touch(); }

@@ -47,6 +47,9 @@ const here = (p: string) => (Astro.url.pathname.startsWith(p) ? 'page' : undefin
         const r = b.getBoundingClientRect(); b.style.setProperty('--mx', `${e.clientX - r.left}px`); b.style.setProperty('--my', `${e.clientY - r.top}px`);
       }, { passive: true });
       lenses();
+      // Out of the way while you read down the page, back as soon as you look up.
+      const nav = document.querySelector<HTMLElement>('.nav'); let was = scrollY;
+      if (nav) addEventListener('scroll', () => { const y = scrollY; if (Math.abs(y - was) < 8) return; nav.toggleAttribute('data-away', y > was && y > 160 && !nav.contains(document.activeElement)); was = y; }, { passive: true });
     </script>
   </body>
 </html>

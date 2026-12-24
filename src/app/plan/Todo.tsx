@@ -3,15 +3,15 @@ import { newTask, type Task } from '../../lib/book';
 import { bucket, whenWords, type Bucket } from '../../lib/plan-math';
 import { hear } from '../../lib/sentence';
 import { add, change, mayEdit, remove, seed, useStore } from '../store';
-import { Field, Icon, Words, many } from '../ui';
+import { Day, Field, Icon, Words, many } from '../ui';
 
 const ORDER: Bucket[] = ['Late', 'This week', 'This month', 'Later', 'No date yet'];
 function Item({ t, open, toggle }: { t: Task; open: boolean; toggle: () => void }) {
   const edit = mayEdit(), [pop, setPop] = useState(false);
   return <li data-done={t.done || undefined} data-pop={pop || undefined} data-open={open || undefined}>
-    <div class="line"><button type="button" class="tick" role="checkbox" aria-checked={t.done} aria-label={t.title} disabled={!edit} onClick={() => { setPop(!t.done); change('tasks', t.id, { done: !t.done }); }}><Icon i="check" size={16} /></button>
+    <div class="line"><button type="button" class="tickit" role="checkbox" aria-checked={t.done} aria-label={t.title} disabled={!edit} onClick={() => { setPop(!t.done); change('tasks', t.id, { done: !t.done }); }}><Icon i="check" size={16} /></button>
       <button type="button" class="name" aria-expanded={open} onClick={toggle}>{t.title}{t.who && <small>{t.who}</small>}</button><small class={bucket(t.due) === 'Late' && !t.done ? 'late' : ''}>{whenWords(t.due)}</small></div>
-    {open && <div class="stack body"><Field label="What" value={t.title} set={(title) => title && change('tasks', t.id, { title })} maxLength={200} /><div class="two"><Field label="By" type="date" value={t.due} set={(due) => change('tasks', t.id, { due })} /><Field label="Who" value={t.who} set={(who) => change('tasks', t.id, { who })} placeholder="A name" /></div><Words label="Notes" value={t.note} set={(note) => change('tasks', t.id, { note })} max={1000} /><button type="button" class="linkish" onClick={() => remove('tasks', [t.id], 'To-do removed.')}>Remove</button></div>}
+    {open && <div class="stack body"><Field label="What" value={t.title} set={(title) => title && change('tasks', t.id, { title })} maxLength={200} /><div class="two"><Day label="By" value={t.due} set={(due) => change('tasks', t.id, { due })} /><Field label="Who" value={t.who} set={(who) => change('tasks', t.id, { who })} placeholder="A name" /></div><Words label="Notes" value={t.note} set={(note) => change('tasks', t.id, { note })} max={1000} /><button type="button" class="linkish" onClick={() => remove('tasks', [t.id], 'To-do removed.')}>Remove</button></div>}
   </li>;
 }
 export function Todo() {

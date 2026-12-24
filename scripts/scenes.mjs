@@ -5,8 +5,8 @@ import { chromium } from 'playwright';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 const base = process.env.BASE ?? 'http://127.0.0.1:4321', want = process.argv.slice(2), out = 'public/scenes', pinsAt = 'src/lib/pins.json';
 mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const open = async () => { const p = await browser.newPage(); p.on('pageerror', (e) => console.error(e.message)); await p.goto(`${base}/lab/`); await p.waitForFunction('window.jobs'); return p; };
+// A browser each: pages of one browser take turns drawing.
+const browsers = [], open = async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage(); browsers.push(b); p.on('pageerror', (e) => console.error(e.message)); await p.goto(`${base}/lab/`); await p.waitForFunction('window.jobs'); return p; };
 const pages = await Promise.all([open(), open(), open()]), jobs = (await pages[0].evaluate('window.jobs')).filter((j) => !want.length || want.some((w) => j.name.startsWith(w)));
 const pins = existsSync(pinsAt) ? JSON.parse(readFileSync(pinsAt, 'utf8')) : {};
 let i = 0;
@@ -20,4 +20,4 @@ await Promise.all(pages.map(async (page) => {
   }
 }));
 if (jobs.some((j) => j.marks)) writeFileSync(pinsAt, JSON.stringify(pins, null, 1) + '\n');
-await browser.close();
+await Promise.all(browsers.map((b) => b.close()));

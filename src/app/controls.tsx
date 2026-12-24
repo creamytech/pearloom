@@ -96,8 +96,8 @@ export function Time({ label, value, set, quiet }: { label: string; value: strin
   </div>;
 }
 
-export function Check({ label, on, set, children, class: cls }: { label?: string; on: boolean; set: (v: boolean) => void; children?: ComponentChildren; class?: string }) {
-  return <button type="button" role="checkbox" aria-checked={on} aria-label={children && label ? label : undefined} class={`check ${cls ?? ''}`} onClick={() => set(!on)}><i><Tick /></i>{(children ?? label) && <span>{children ?? label}</span>}</button>;
+export function Check({ label, on, set, children, bare, class: cls }: { label?: string; on: boolean; set: (v: boolean) => void; children?: ComponentChildren; bare?: boolean; class?: string }) {
+  return <button type="button" role="checkbox" aria-checked={on} aria-label={bare ? label : undefined} class={`check ${cls ?? ''}`} onClick={() => set(!on)}><i><Tick /></i>{!bare && <span>{children ?? label}</span>}</button>;
 }
 export function Switch({ label, on, set, hint }: { label: string; on: boolean; set: (v: boolean) => void; hint?: string }) {
   const id = useId(); return <button type="button" role="switch" aria-checked={on} aria-labelledby={`${id}l`} aria-describedby={hint ? `${id}h` : undefined} class="toggle" onClick={() => set(!on)}><span class="track"><i /></span><span><span id={`${id}l`}>{label}</span>{hint && <small id={`${id}h`}>{hint}</small>}</span></button>;
@@ -121,4 +121,26 @@ export function Files({ label, note, take, accept = 'image/*', many, busy, class
     {children ?? <><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 17V5M8.500 9 13 4.500 17.500 9M4.500 16v3.500a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V16" /></svg><span>{busy ? 'One moment' : label}{note && <small>{note}</small>}</span></>}
     <input ref={input} type="file" hidden tabIndex={-1} accept={accept} multiple={many} onClick={(e) => e.stopPropagation()} onChange={(e) => { const f = [...(e.currentTarget.files ?? [])]; e.currentTarget.value = ''; if (f.length) take(f); }} />
   </button>;
+}
+
+/** Text with a few likely answers underneath. */
+export function Suggest({ label, value, set, options, placeholder, hint }: { label: string; value: string; set: (v: string) => void; options: string[]; placeholder?: string; hint?: string }) {
+  const id = useId(), box = useRef<HTMLInputElement>(null), [open, setOpen] = useState(false), [at, setAt] = useState(-1), q = value.trim().toLowerCase(), shown = options.filter((o) => o.toLowerCase() !== q && (!q || o.toLowerCase().includes(q))).slice(0, 8), up = open && shown.length > 0;
+  const take = (v: string) => { set(v); setOpen(false); setAt(-1); };
+  return <div class="f"><label for={id} class="l">{label}</label><input id={id} ref={box} class="input" role="combobox" aria-expanded={up} aria-controls={`${id}p`} aria-activedescendant={up && at >= 0 ? `${id}-${at}` : undefined} aria-describedby={hint ? `${id}h` : undefined} autocomplete="off" value={value} placeholder={placeholder} onFocus={() => setOpen(true)} onInput={(e) => { set(e.currentTarget.value); setOpen(true); setAt(-1); }}
+    onKeyDown={(e) => { if (!up) return; if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setAt((at + (e.key === 'ArrowDown' ? 1 : -1) + shown.length) % shown.length); } else if (e.key === 'Enter' && at >= 0) { e.preventDefault(); take(shown[at]); } }} />
+    {hint && <small id={`${id}h`}>{hint}</small>}
+    {up && <Hang from={box} close={() => setOpen(false)} label={label} role="listbox" id={`${id}p`}><ul>{shown.map((o, i) => <li role="option" id={`${id}-${i}`} aria-selected={false} data-at={i === at ? '' : undefined} onPointerDown={(e) => e.preventDefault()} onClick={() => take(o)}>{o}</li>)}</ul></Hang>}
+  </div>;
+}
+/** Arrow keys move between the choices in a group, the way radio buttons do. */
+export const arrows = (e: KeyboardEvent) => {
+  const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!by) return;
+  const all = [...(e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[role=radio]')], i = all.indexOf(document.activeElement as HTMLElement); if (i < 0) return;
+  e.preventDefault(); const next = all[(i + by + all.length) % all.length]; next.focus(); next.click();
+};
+/** A few choices that each need a sentence. */
+export function Cards<T extends string>({ label, value, set, options }: { label: string; value: T; set: (v: T) => void; options: [T, string, string][] }) {
+  const id = useId();
+  return <div class="f"><span class="l" id={id}>{label}</span><div class="choices" role="radiogroup" aria-labelledby={id} onKeyDown={arrows}>{options.map(([v, l, d]) => <button type="button" role="radio" aria-checked={v === value} tabIndex={v === value ? 0 : -1} onClick={() => set(v)}><i /><span><strong>{l}</strong>{d}</span></button>)}</div></div>;
 }

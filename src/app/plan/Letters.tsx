@@ -5,7 +5,7 @@ import { fmt } from '../../lib/dates';
 import { occasion } from '../../lib/occasions';
 import type { LetterKind } from '../../server/letters';
 import { S, change, set, settle, signedIn, tell, trouble, useStore } from '../store';
-import { Pick, Sheet, Words, Writer, many } from '../ui';
+import { Check, Pick, Sheet, Words, Writer, many } from '../ui';
 
 const day = (iso: string | null | undefined) => (iso ? fmt(iso.slice(0, 10), { month: 'short', day: 'numeric' }) : '');
 /** Who each letter is usually for. */
@@ -35,9 +35,9 @@ export function Letters({ only, close }: { only: string[]; close: () => void }) 
     <div class="stack"><div class="scroll-x"><Pick small label="Which letter?" value={kind} set={setKind} options={names} /></div>
       <Words label={kind === 'update' ? 'Your news' : 'In your own words'} value={note} set={setNote} rows={5} placeholder={kind === 'update' ? 'The bus now leaves at 2:30.' : 'Leave empty to use ours'} />
       <Writer job="letter" ask={`What should this ${kind === 'save' ? 'save the date' : kind === 'invite' ? 'invitation' : 'letter'} say?`} take={setNote} />
-      <div class="to"><button type="button" class="linkish" aria-expanded={list} onClick={() => setList(!list)}>To {many(to.length, 'person', 'people')}</button>{list && <ul>{pool.map((g) => <li><label><input type="checkbox" checked={!off.has(g.id)} onChange={(e) => { const n = new Set(off); if (e.currentTarget.checked) n.delete(g.id); else n.add(g.id); setOff(n); }} /><span>{g.name}</span><small>{g.invitedAt ? `Last wrote ${day(g.invitedAt)}` : g.email}</small></label></li>)}</ul>}
+      <div class="to"><button type="button" class="linkish" aria-expanded={list} onClick={() => setList(!list)}>To {many(to.length, 'person', 'people')}</button>{list && <ul>{pool.map((g) => <li key={g.id}><Check on={!off.has(g.id)} set={(on) => { const n = new Set(off); if (on) n.delete(g.id); else n.add(g.id); setOff(n); }}>{g.name}<small>{g.invitedAt ? `Last wrote ${day(g.invitedAt)}` : g.email}</small></Check></li>)}</ul>}
         {bare > 0 && !only.length && <p class="fine">{many(bare, 'guest has', 'guests have')} no email address. Copy their own link from the list and send it however you talk.</p>}{!pool.length && <p class="fine">Nobody fits this one right now.</p>}</div>
-      <div class="row wrapit"><button type="button" class="btn big pear" disabled={!!busy || !to.length || (kind === 'update' && !note.trim())} onClick={go}>{busy ? `Sending ${busy}` : `Send ${to.length || ''}`}</button><button type="button" class="btn soft" disabled={!!busy} onClick={async () => { try { await settle(); await call(url, 'POST', { kind, note, test: true }); tell(`A copy is on its way to ${S.user!.email}.`); } catch (err) { fail(err); } }}>Send me one first</button></div></div>
+      <div class="row wrapit"><button type="button" class="btn big" disabled={!!busy || !to.length || (kind === 'update' && !note.trim())} onClick={go}>{busy ? `Sending ${busy}` : `Send ${to.length || ''}`}</button><button type="button" class="btn line" disabled={!!busy} onClick={async () => { try { await settle(); await call(url, 'POST', { kind, note, test: true }); tell(`A copy is on its way to ${S.user!.email}.`); } catch (err) { fail(err); } }}>Send me one first</button></div></div>
     <figure class="mail"><figcaption>{subject || ' '}</figcaption><iframe title="How the letter looks" srcdoc={html} sandbox="" /></figure>
   </div></Sheet>;
 }

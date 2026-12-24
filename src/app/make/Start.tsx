@@ -5,7 +5,7 @@ import { GROUPS, OCCASIONS, isPair, occasion } from '../../lib/occasions';
 import { LOOKS } from '../../lib/looks';
 import { blankSite, type Site } from '../../lib/site';
 import { begin } from '../store';
-import { Field, Icon, Pear, usd } from '../ui';
+import { Choose, Field, Icon, Pearl, usd } from '../ui';
 
 const SAY = [
   'Noor and Teddy are getting married on June 12 at the Glasshouse in Hudson, New York. About 120 people, $30k.',
@@ -30,7 +30,7 @@ export function Start({ preset, look, color, done }: { preset: string; look: str
   ];
   return <div class="start">
     <div class="bg" aria-hidden="true"><i /><i /><i /></div>
-    <a class="brand" href="/"><Pear />Pearloom</a>
+    <a class="brand" href="/"><Pearl />Pearloom</a>
     <form onSubmit={go}>
       <h1><label for="say">Tell us about it in one sentence</label></h1>
       <div class="say">
@@ -38,7 +38,7 @@ export function Start({ preset, look, color, done }: { preset: string; look: str
       </div>
       <ul class="heard" aria-live="polite" aria-label="What we understood">{chips.filter(([, v]) => v).map(([k, v]) => <li key={k}><small>{k}</small>{v}</li>)}</ul>
       {(boxes || (missing && text.length > 24)) && <div class="boxes">
-        <div class="f"><label for="kind">What is it?</label><select id="kind" class="input" value={o.id} onChange={(e) => setOwn({ ...own, occasion: e.currentTarget.value })}>{GROUPS.map((g) => <optgroup label={g}>{OCCASIONS.filter((x) => x.group === g && x.id !== 'story').map((x) => <option value={x.id}>{x.label}</option>)}</optgroup>)}</select></div>
+        <Choose label="What is it?" value={o.id} set={(v) => setOwn({ ...own, occasion: v })} options={GROUPS.flatMap((g) => OCCASIONS.filter((x) => x.group === g && x.id !== 'story').map((x) => ({ value: x.id, label: x.label, group: g })))} />
         <Field label={pair ? 'First name' : 'Who is it for?'} value={own.a ?? heard.a ?? ''} set={(a) => setOwn({ ...own, a })} maxLength={80} />
         {pair && <Field label="Second name" value={own.b ?? heard.b ?? ''} set={(b) => setOwn({ ...own, b })} maxLength={80} />}
       </div>}

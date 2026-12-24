@@ -6,7 +6,7 @@
  * photographed, then stops drawing, so a phone in someone's hand stays cool.
  */
 import type { Scene, Style, Hour } from '../lib/scene';
-import type { Set3 } from './compose';
+import type { Ground, Set3 } from './place';
 import { orbit, shot, type Shot } from './shots';
 import { SLOTS, palette, light, blend, lin, type Light } from './paint';
 
@@ -237,9 +237,9 @@ export class Stage {
     if (this.lost) return;
     const gl = this.gl;
     for (const d of this.drawn) { gl.deleteVertexArray(d.vao); d.bufs.forEach((b) => gl.deleteBuffer(b)); }
-    const [sx, sy, sr] = set.shade, off = (p: { x: number; y: number }) => Math.hypot(p.x - sx, p.y - sy);
+    const sr = set.shade, off = (p: { x: number; y: number }) => Math.hypot(p.x, p.y);
     this.drawn = names.map((n, i) => { const at = set.items.filter((p) => p.part === n).sort((a, b) => off(a) - off(b)); return this.upload(parts[i], at.flatMap((p) => [p.x, p.y, p.z, p.r, p.s]), at.filter((p) => off(p) < sr + 1).length); });
-    this.drawn.push(this.earth(set));
+    this.drawn.push(this.earth(set.ground(slot('ground'))));
     this.set = set; this.scene = scene; this.shot = look; this.shadows(); this.touch();
   }
   /** Stand somewhere else. */
@@ -263,23 +263,16 @@ export class Stage {
     this.buf(gl.ELEMENT_ARRAY_BUFFER, f.idx, bufs); this.inst(at, bufs); gl.bindVertexArray(null);
     return { vao, n: at.length / 5, near, count: f.idx.length, type: f.idx instanceof Uint16Array ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT, size: f.idx.BYTES_PER_ELEMENT, lo: f.lo, span: f.span, glass: f.glass, bufs };
   }
-  private raw(pos: Float32Array, nrm: Int8Array, idx: Uint32Array, col?: Uint8Array): Drawn {
+  private earth({ pos, nrm, col, idx }: Ground): Drawn {
     const gl = this.gl, vao = gl.createVertexArray()!, bufs: WebGLBuffer[] = []; gl.bindVertexArray(vao);
-    const p4 = new Float32Array((pos.length / 3) * 4); for (let i = 0; i < pos.length / 3; i++) p4.set([pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], .5], i * 4);
-    this.buf(gl.ARRAY_BUFFER, p4, bufs); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+    this.buf(gl.ARRAY_BUFFER, pos, bufs); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
     this.buf(gl.ARRAY_BUFFER, nrm, bufs); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.BYTE, true, 0, 0);
-    if (col) { this.buf(gl.ARRAY_BUFFER, col, bufs); gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 4, gl.UNSIGNED_BYTE, true, 0, 0); }
+    this.buf(gl.ARRAY_BUFFER, col, bufs); gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 4, gl.UNSIGNED_BYTE, true, 0, 0);
     this.buf(gl.ELEMENT_ARRAY_BUFFER, idx, bufs); this.inst([0, 0, 0, 0, 1], bufs); gl.bindVertexArray(null);
     return { vao, n: 1, near: 1, count: idx.length, type: gl.UNSIGNED_INT, size: 4, lo: [0, 0, 0], span: [1, 1, 1], glass: [0, 0], bufs };
   }
-  private earth(s: Set3): Drawn {
-    const { pos, idx, col } = s.ground, acc = new Float32Array(pos.length);
-    for (let i = 0; i < idx.length; i += 3) { const [a, b, c] = [idx[i] * 3, idx[i + 1] * 3, idx[i + 2] * 3], u: V3 = [pos[b] - pos[a], pos[b + 1] - pos[a + 1], pos[b + 2] - pos[a + 2]], w: V3 = [pos[c] - pos[a], pos[c + 1] - pos[a + 1], pos[c + 2] - pos[a + 2]], n = cross(u, w); for (const k of [a, b, c]) { acc[k] += n[0]; acc[k + 1] += n[1]; acc[k + 2] += n[2]; } }
-    const nrm = new Int8Array((pos.length / 3) * 4); for (let i = 0; i < pos.length / 3; i++) { const n = norm([acc[i * 3], acc[i * 3 + 1], acc[i * 3 + 2]]); nrm.set([n[0] * 127, n[1] * 127, n[2] * 127, slot('ground')], i * 4); }
-    return this.raw(pos, nrm, idx, col);
-  }
   private shadows() {
-    const gl = this.gl, L = this.lit = this.sky ? blend(light({ ...this.scene!, hour: this.sky[0] }), light({ ...this.scene!, hour: this.sky[1] }), this.sky[2]) : light(this.scene!), [sx, sy, sr] = this.set!.shade, R = sr * 1.06 + .4, mid: V3 = [sx, sy, 1], dirs: V3[] = [], cols: number[] = [], K = this.K, S = 8, up = L.dir, x = norm(cross(up, [0, 0, 1])), y = cross(up, x);
+    const gl = this.gl, L = this.lit = this.sky ? blend(light({ ...this.scene!, hour: this.sky[0] }), light({ ...this.scene!, hour: this.sky[1] }), this.sky[2]) : light(this.scene!), R = this.set!.shade * 1.06 + .4, mid: V3 = [0, 0, 1], dirs: V3[] = [], cols: number[] = [], K = this.K, S = 8, up = L.dir, x = norm(cross(up, [0, 0, 1])), y = cross(up, x);
     for (let i = 0; i < S; i++) { const a = i * 2.4, r = Math.tan((L.spread * Math.PI) / 180) * Math.sqrt((i + .5) / S); dirs.push(norm([up[0] + (x[0] * Math.cos(a) + y[0] * Math.sin(a)) * r, up[1] + (x[1] * Math.cos(a) + y[1] * Math.sin(a)) * r, up[2] + (x[2] * Math.cos(a) + y[2] * Math.sin(a)) * r])); cols.push(...L.sun.map((c) => (c * L.sunK) / S)); }
     const n = K - S; for (let i = 0; i < n; i++) { const z = 1 - ((i + .5) / n) * .94, a = i * 2.39996 + .6, r = Math.sqrt(1 - z * z); dirs.push([Math.cos(a) * r, Math.sin(a) * r, z]); cols.push(...[0, 1, 2].map((c) => ((L.low[c] * (1 - z) + L.sky[c] * z) * L.skyK * 5.2) / n)); }
     gl.useProgram(this.pDepth); gl.uniform1i(this.pDepth.u('uAll'), 1); gl.uniform1f(this.pDepth.u('uGrow'), this.grow); gl.bindFramebuffer(gl.FRAMEBUFFER, this.shFb); gl.viewport(0, 0, this.SM, this.SM); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); gl.drawBuffers([gl.NONE]);
@@ -293,7 +286,7 @@ export class Stage {
     const p = this.pMain, lm = new Float32Array(K * 16); this.lm.forEach((m, i) => lm.set(m, i * 16)); gl.useProgram(p);
     gl.uniformMatrix4fv(p.u('uLM[0]'), false, lm); gl.uniform3fv(p.u('uLD[0]'), dirs.flat()); gl.uniform3fv(p.u('uLC[0]'), cols); gl.uniform4fv(p.u('uPal[0]'), palette(this.scene!));
     gl.uniform3fv(p.u('uSunD'), L.dir); gl.uniform3fv(p.u('uSunC'), L.sun.map((c) => c * L.sunK)); gl.uniform3fv(p.u('uSky'), L.sky.map((c) => c * L.skyK)); gl.uniform3fv(p.u('uBounce'), L.low.map((c) => c * (L.skyK * .55 + L.sunK * .12)));
-    gl.uniform1f(p.u('uSnow'), this.scene!.season === 'winter' && this.scene!.setting !== 'room' && this.scene!.setting !== 'beach' ? 1 : 0); gl.uniform1f(p.u('uLamps'), L.lamps); gl.uniform1i(p.u('uStyle'), STYLE_ID[this.scene!.style]); gl.uniform3f(p.u('uShade'), sx, sy, sr);
+    gl.uniform1f(p.u('uSnow'), this.scene!.season === 'winter' && this.scene!.setting !== 'room' && this.scene!.setting !== 'beach' ? 1 : 0); gl.uniform1f(p.u('uLamps'), L.lamps); gl.uniform1i(p.u('uStyle'), STYLE_ID[this.scene!.style]); gl.uniform3f(p.u('uShade'), 0, 0, this.set!.shade);
     const pts: number[] = []; for (const i of this.set!.items) { const c = Math.cos(i.r), s = Math.sin(i.r), add = (dx: number, dy: number, dz: number, r: number) => { if (pts.length < 40) pts.push(i.x + (dx * c - dy * s) * i.s, i.y + (dx * s + dy * c) * i.s, i.z + dz * i.s, r); }; if (i.part === 'lights') { add(-1.2, 0, 1.35, 4.6); add(1.2, 0, 1.35, 4.6); } else if (i.part === 'campfire') add(0, 0, .5, 3.4); else if (['lamp', 'cafe', 'kitchen', 'books'].includes(i.part)) add(0, -.4, 1.5, 3); else if (['villa', 'manor', 'barn', 'palace', 'cottage', 'lodge', 'tent', 'glasshouse'].includes(i.part)) add(0, i.part === 'tent' || i.part === 'glasshouse' ? 0 : -2, .9, 4.2); else if (i.part === 'ring' || i.part === 'canopy' || i.part === 'mandap') add(0, -.6, 1, 2.6); }
     if (pts.length) gl.uniform4fv(p.u('uPt[0]'), pts); gl.uniform1i(p.u('uPn'), pts.length / 4); gl.uniform3fv(p.u('uPc'), lin('#ffbe7a'));
   }

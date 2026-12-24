@@ -93,13 +93,13 @@ textarea.input{min-height:6rem;resize:none;field-sizing:content;line-height:1.5}
 /* Page furniture */
 .nav{position:sticky;top:0;z-index:40;padding:.8rem 0;pointer-events:none}
 .nav .wrap{display:flex;align-items:center;gap:.5rem;justify-content:space-between;width:min(100% - 1.6rem,86rem)}
-.nav .brand,.nav nav,.nav .do{pointer-events:auto}
+.nav .brand,.nav nav,.nav .do{pointer-events:auto;transition:transform .5s var(--ease),opacity .3s}.nav[data-away] :is(.brand,.do,nav){transform:translateY(-5rem);opacity:0;pointer-events:none}
 .brand{display:inline-flex;align-items:center;gap:.55rem;font:350 1.5rem/1 var(--display);letter-spacing:-.01em;text-decoration:none;white-space:nowrap}
 .brand svg{width:1.7rem;height:1.7rem;overflow:visible}
 .nav .links{display:flex;gap:.1rem;padding:.28rem;border-radius:99px}.nav .links a{padding:.5rem 1.05rem;border-radius:99px;text-decoration:none;font-weight:500;transition:background .2s}.nav .links a:hover{background:#1b2a3a0f}.nav .links a[aria-current]{background:#ffffffd9;box-shadow:0 1px 3px #1b2a3a29}
 .dark .nav .links a:hover{background:#ffffff1f}.dark .nav .links a[aria-current]{background:#ffffff2e}
 .nav .do{display:flex;align-items:center;gap:.3rem}.nav .do a:not(.btn){text-decoration:none;font-weight:500;padding:.5rem .9rem}
-@media (max-width:52rem){.nav .links{position:fixed;left:50%;translate:-50%;bottom:max(.8rem,env(safe-area-inset-bottom));z-index:41}.nav .links a{padding:.65rem 1.05rem;white-space:nowrap}.nav .do a:not(.btn){display:none}}
+@media (max-width:52rem){.nav[data-away] nav.links{transform:translateY(6rem)}.nav .links{position:fixed;left:50%;translate:-50%;bottom:max(.8rem,env(safe-area-inset-bottom));z-index:41}.nav .links a{padding:.65rem 1.05rem;white-space:nowrap}.nav .do a:not(.btn){display:none}}
 .foot{position:relative;padding:5rem 0 7rem;background:#111d30;color:#e9eff7}
 .foot .cols{display:grid;grid-template-columns:2fr repeat(3,1fr);gap:2.5rem}.foot a{display:block;padding:.4rem 0;text-decoration:none}.foot a.brand{display:inline-flex}.foot a:hover{text-decoration:underline}.foot h2{font:350 1.15rem var(--display);margin-bottom:.6rem}.foot p{max-width:22rem;margin-top:.8rem;color:#c3cfdd}
 @media (max-width:50rem){.foot .cols{grid-template-columns:1fr 1fr}.foot .cols>:first-child{grid-column:1/-1}}

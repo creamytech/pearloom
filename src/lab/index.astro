@@ -3,7 +3,8 @@
 ---
 <canvas id="c"></canvas>
 <script>
-  import { compose, moment } from '../scene/compose';
+  import { compose } from '../scene/place';
+  import { ready } from '../scene/wake';
   import { Stage } from '../scene/gl';
   import { shot, between, type Shot } from '../scene/shots';
   import { frame } from '../scene/world';
@@ -12,7 +13,8 @@
   import { STOPS, SHOWS, BAND, HOME_SAYS } from '../lib/showcase';
   import { STYLES } from '../lib/scene';
   (window as any).shoot = async (j: any) => {
-    const st = ((window as any).st ??= new Stage(document.querySelector('canvas')!, { quality: j.quality })), s = cleanScene({ ...(j.say ? readPlace(j.say, j.about).scene : SCENE), ...j.scene })!, set = j.moment ? moment(j.moment, s) : compose(s), wide = j.w >= j.h;
+    await ready();
+    const st = ((window as any).st ??= new Stage(document.querySelector('canvas')!, { quality: j.quality })), s = cleanScene({ ...(j.say ? readPlace(j.say, j.about).scene : SCENE), ...j.scene })!, set = compose(s, j.moment), wide = j.w >= j.h;
     let look: Shot = j.shift || j.edge ? frame(set, s, { shot: j.shot, zoom: 1, shift: [0, 0], edge: [0, 0, 0, 0], tallShift: j.shift ?? [0, 0], tallEdge: j.edge ?? [0, 0, 0, 0], ...j }, wide) : shot(set, j.shot ?? (j.moment ? 'close' : 'arrive'), j.seed ?? s.seed, wide); if (j.fly) look = between(look, shot(set, j.fly, s.seed), j.t ?? .5);
     await st.show(set, s, look); Object.assign(st.view, { yaw: 0, pitch: 0, zoom: 1 }, j.view); console.log(j.name, JSON.stringify({ setting: s.setting, building: s.building, trees: s.trees, style: s.style, seed: s.seed, extras: s.extras, season: s.season, hour: s.hour, n: set.items.length }));
     if (j.marks) (window as any).pins = Object.fromEntries(Object.entries(set.marks).filter(([, m]) => m).map(([k, m]) => { st.resize(j.w, j.h); return [k, st.spot(m!.x, m!.y, m!.z + .2).map((v: number) => Math.round(v * 1000) / 1000)]; }));

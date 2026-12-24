@@ -3,7 +3,7 @@ import { LOOKS, look as lookOf } from '../../lib/looks';
 import { title } from '../../lib/site';
 import type { Phase } from '../../looks/phase';
 import { S, at, begin, mayEdit, open, set, site as put, useStore } from '../store';
-import { Icon, Overlays, Pear, Pick, Saved } from '../ui';
+import { Icon, Overlays, Pearl, Pick, Saved } from '../ui';
 import { Live, type LiveApi } from './Live';
 import { PARTS, Part, asksFor, partOf, type PartId } from './Parts';
 import { Publish } from './Publish';
@@ -50,18 +50,18 @@ export default function Maker() {
     if (!S.book.id) history.replaceState(null, '', q.has('new') ? '/make?new' : '/make');
     set({});
   })(); }, []);
-  if (missing) return <div class="lost"><Pear /><h1>{missing}</h1><a class="btn" href="/plan">Go to your events</a></div>;
-  if (!ready) return <div class="lost" aria-busy="true"><Pear /></div>;
+  if (missing) return <div class="lost"><Pearl /><h1>{missing}</h1><a class="btn" href="/plan">Go to your events</a></div>;
+  if (!ready) return <div class="lost" aria-busy="true"><Pearl /></div>;
   if (!begun) return <><Start preset={q.get('for') ?? ''} look={q.get('look') ?? ''} color={q.get('color') ?? ''} done={() => setBegun(true)} /><Overlays /></>;
   const go = (p: PartId | '') => { setPart(p); setTab('words'); if (p) api.current?.go(p === 'photos' ? (s.cover && !s.gallery.length ? 'names' : 'gallery') : p === 'when' ? 'names' : p); };
   const live = book.visibility !== 'draft', edit = mayEdit();
   return <div class="maker" data-up={up || undefined}>
     <header class="bar">
-      <a class="brand" href={at('/plan')} aria-label="Your planner"><Pear /></a>
+      <a class="brand" href={at('/plan')} aria-label="Your planner"><Pearl /></a>
       <strong class="who">{title(s)}</strong><Saved />
       <div class="mid-bar"><Pick small label="See the page" value={phase} set={setPhase} options={[['before', 'Before'], ['day', 'The day'], ['after', 'After']]} /><button type="button" class="round" aria-pressed={phone} aria-label={phone ? 'See it on a computer' : 'See it on a phone'} onClick={() => setPhone(!phone)}><Icon i={phone ? 'wide' : 'phone'} size={20} /></button></div>
       <a class="btn small soft plan-link" href={at('/plan')}>Plan</a>
-      {edit && <button type="button" class="btn small pear" onClick={() => setSheet(true)}>{live ? (book.unpublished ? 'Update the site' : 'Share') : 'Put it online'}</button>}
+      {edit && <button type="button" class="btn small" onClick={() => setSheet(true)}>{live ? (book.unpublished ? 'Update the site' : 'Share') : 'Put it online'}</button>}
     </header>
     {edit ? <aside class="panel" aria-label="Edit">
       <button type="button" class="grab" aria-label={up ? 'Make the panel smaller' : 'Make the panel bigger'} aria-expanded={up} onClick={() => setUp(!up)}><i /></button>

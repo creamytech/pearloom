@@ -2,7 +2,7 @@ import type { FunctionComponent } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { title } from '../../lib/site';
 import { at, open, useStore } from '../store';
-import { Icon, Overlays, Pear, Saved } from '../ui';
+import { Icon, Overlays, Pearl, Saved } from '../ui';
 import { Event } from './Event';
 import { Guests } from './Guests';
 import { Money } from './Money';
@@ -25,14 +25,14 @@ export default function Planner() {
   }, [b.id]);
   const now = TABS.find(([k]) => k === tab) ?? TABS[0], allowed = b.role === 'guest-manager' ? ['guests', 'tables', 'event'] : TABS.map(([k]) => k), Screen = allowed.includes(now[0]) ? now[3] : Guests;
   useEffect(() => { document.title = `${now[1]} | ${title(b.site)}`; }, [tab, b.site.a, b.site.b]);
-  if (missing) return <div class="lost"><Pear /><h1>{missing}</h1><a class="btn" href="/make?new">Start something new</a></div>;
-  if (!ready) return <div class="lost" aria-busy="true"><Pear /></div>;
-  if (!b.site.a) return <div class="lost"><Pear /><h1>Every plan starts with a name</h1><a class="btn big" href="/make">Tell us about it</a><p><a href="/login?next=/plan">Sign in</a> if you’ve been here before.</p></div>;
+  if (missing) return <div class="lost"><Pearl /><h1>{missing}</h1><a class="btn" href="/make?new">Start something new</a></div>;
+  if (!ready) return <div class="lost" aria-busy="true"><Pearl /></div>;
+  if (!b.site.a) return <div class="lost"><Pearl /><h1>Every plan starts with a name</h1><a class="btn big" href="/make">Tell us about it</a><p><a href="/login?next=/plan">Sign in</a> if you’ve been here before.</p></div>;
   const link = ([k, label, icon]: (typeof TABS)[number]) => allowed.includes(k) && <a key={k} href={at(`/plan${k ? `/${k}` : ''}`)} aria-current={now[0] === k ? 'page' : undefined}><Icon i={icon} size={22} /><span>{label}</span></a>;
   return <div class="planner">
-    <aside class="side"><a class="brand" href="/" aria-label="Pearloom"><Pear /></a><div class="whose"><strong>{title(b.site)}</strong><Saved /></div>
+    <aside class="side"><a class="brand" href="/" aria-label="Pearloom"><Pearl /></a><div class="whose"><strong>{title(b.site)}</strong><Saved /></div>
       <nav aria-label="Planner">{TABS.map(link)}</nav>
-      <a class="btn small pear" href={at('/make')}>The site<Icon i="next" size={18} /></a></aside>
+      <a class="btn small" href={at('/make')}>The site<Icon i="next" size={18} /></a></aside>
     <div class="screen"><Screen /></div>
     <nav class="tabbar" aria-label="Planner">{TABS.slice(0, 4).map(link)}<button type="button" aria-expanded={all} onClick={() => setAll(!all)}><Icon i="event" /><span>More</span></button></nav>
     {all && <div class="more-sheet" onClick={() => setAll(false)}><nav aria-label="More">{TABS.slice(4).map(link)}<a href={at('/make')}><Icon i="look" /><span>The site</span></a></nav></div>}

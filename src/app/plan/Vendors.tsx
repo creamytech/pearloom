@@ -3,19 +3,19 @@ import { newVendor, type Vendor } from '../../lib/book';
 import { payments, whenWords, bucket } from '../../lib/plan-math';
 import { safeUrl } from '../../lib/site';
 import { add, change, mayEdit, remove, useStore } from '../store';
-import { Cash, Clock, Field, Icon, Pick, Sheet, Toggle, Words, usd } from '../ui';
+import { Cash, Choose, Day, Field, Icon, Pick, Sheet, Switch, Time, Words, usd } from '../ui';
 
 function Edit({ v, close }: { v: Vendor; close: () => void }) {
   const { book: b } = useStore(), put = (p: Partial<Vendor>) => change('vendors', v.id, p), kinds = [...new Set([...b.costs.map((c) => c.label), v.kind, 'Other'])].filter(Boolean);
   return <Sheet title={v.name} close={close} wide><div class="vendor-form">
     <div class="stack"><Field label="Name" value={v.name} set={(name) => name && put({ name })} />
-      <div class="f"><label for="v-kind">Comes out of</label><select id="v-kind" class="input" value={v.kind} onChange={(e) => put({ kind: e.currentTarget.value })}>{kinds.map((k) => <option>{k}</option>)}</select></div>
-      <Field label="Who you talk to" value={v.contact} set={(contact) => put({ contact })} /><div class="two"><Field label="Phone" type="tel" value={v.phone} set={(phone) => put({ phone })} /><Clock label="Arrives at" value={v.arrives} set={(arrives) => put({ arrives })} /></div>
+      <Choose label="Comes out of" value={v.kind} set={(kind) => put({ kind })} options={kinds.map((k) => ({ value: k, label: k }))} />
+      <Field label="Who you talk to" value={v.contact} set={(contact) => put({ contact })} /><div class="two"><Field label="Phone" type="tel" value={v.phone} set={(phone) => put({ phone })} /><Time label="Arrives at" value={v.arrives} set={(arrives) => put({ arrives })} /></div>
       <Field label="Email" type="email" value={v.email} set={(email) => { if (!email || /^\S+@\S+\.\S{2,}$/.test(email)) put({ email }); }} /><Field label="Website" value={v.website} set={(website) => put({ website })} /></div>
     <div class="stack"><Pick label="Where are you with them?" value={v.status} set={(status) => put({ status, ...(status === 'paid' ? { depositPaid: !!v.deposit || v.depositPaid, balancePaid: true } : {}) })} options={[['considering', 'Thinking'], ['booked', 'Booked'], ['paid', 'Paid']]} />
       <div class="two"><Cash label="Price" value={v.cost} set={(cost) => put({ cost })} /><Cash label="Deposit" value={v.deposit} set={(deposit) => put({ deposit })} /></div>
-      <div class="two"><Field label="Deposit due" type="date" value={v.depositDue} set={(depositDue) => put({ depositDue })} /><Field label="Rest due" type="date" value={v.balanceDue} set={(balanceDue) => put({ balanceDue })} /></div>
-      <Toggle label="Deposit paid" on={v.depositPaid} set={(depositPaid) => put({ depositPaid })} /><Toggle label="Rest paid" on={v.balancePaid} set={(balancePaid) => put({ balancePaid, ...(balancePaid ? { status: 'paid' as const } : v.status === 'paid' ? { status: 'booked' as const } : {}) })} />
+      <div class="two"><Day label="Deposit due" value={v.depositDue} set={(depositDue) => put({ depositDue })} /><Day label="Rest due" value={v.balanceDue} set={(balanceDue) => put({ balanceDue })} /></div>
+      <Switch label="Deposit paid" on={v.depositPaid} set={(depositPaid) => put({ depositPaid })} /><Switch label="Rest paid" on={v.balancePaid} set={(balancePaid) => put({ balancePaid, ...(balancePaid ? { status: 'paid' as const } : v.status === 'paid' ? { status: 'booked' as const } : {}) })} />
       <Words label="Notes" value={v.notes} set={(notes) => put({ notes })} rows={4} /></div>
     <div class="row"><button type="button" class="btn" onClick={close}>Done</button><button type="button" class="linkish" onClick={() => { close(); remove('vendors', [v.id], `${v.name} removed.`); }}>Remove</button></div>
   </div></Sheet>;

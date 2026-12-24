@@ -5,7 +5,7 @@ import { title } from '../../lib/site';
 import { bucket, money, payments, tally, whenWords, whereTo } from '../../lib/plan-math';
 import { minutes, phaseOf, rowsNow } from '../../looks/phase';
 import { at, change, setTotal, site as put, useStore } from '../store';
-import { Cash, Field, Icon, many, usd } from '../ui';
+import { Cash, Day, Icon, many, usd } from '../ui';
 import { linkTo } from '../make/Publish';
 
 const Drop = ({ n, label, tone, href }: { n: string; label: string; tone: string; href: string }) => <a class={`stat ${tone}`} href={href}><strong>{n}</strong><span>{label}</span></a>;
@@ -32,11 +32,11 @@ export function Today() {
   return <div class="today">
     <header class="hello"><div class="count" aria-hidden="true"><i /><i /><b>{n !== null && n >= 0 ? n : n !== null ? '' : '?'}</b></div>
       <div><h1>{n === null ? 'When is it?' : n > 1 ? <><span class="sr">{n}</span> days to go</> : n === 1 ? 'It’s tomorrow' : 'It happened'}</h1>
-        {n === null ? <Field quiet label="Date" type="date" value={s.date} set={(date) => put({ date })} /> : <p>{title(s)}, {fmt(s.date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}{s.venue && `, ${s.venue}`}</p>}</div></header>
+        {n === null ? <Day quiet label="Date" value={s.date} set={(date) => put({ date })} /> : <p>{title(s)}, {fmt(s.date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}{s.venue && `, ${s.venue}`}</p>}</div></header>
     <div class="stats"><Drop tone="a" href={at('/plan/guests')} n={String(t.coming)} label="coming" /><Drop tone="b" href={at('/plan/guests')} n={String(t.waiting)} label="yet to say" /><Drop tone="c" href={at('/plan/money')} n={b.total ? usd(m.left) : '$'} label={b.total ? (m.left < 0 ? 'over budget' : 'not spoken for') : 'set a budget'} /><Drop tone="d" href={at('/plan/todo')} n={String(b.tasks.filter((x) => !x.done).length)} label="to do" /></div>
     <div class="cols">
       <section class="box pearly"><h2>{phase === 'after' ? 'Still open' : 'Next up'}</h2>
-        {next.length ? <ul class="nexts">{next.map((x) => <li key={x.text + x.sort}>{x.done ? <button type="button" class="tick" aria-label={`Done: ${x.text}`} onClick={x.done}><Icon i="check" size={16} /></button> : <a class="tick pay" href={x.href} aria-label="Open vendors"><Icon i="money" size={16} /></a>}<span>{x.href ? <a href={x.href}>{x.text}</a> : x.text}</span><small class={x.late ? 'late' : ''}>{x.when}</small></li>)}</ul> : <p>{b.tasks.length ? 'Nothing for the next month. Go outside.' : 'Your to-dos will show up here as their days come round.'}</p>}
+        {next.length ? <ul class="nexts">{next.map((x) => <li key={x.text + x.sort}>{x.done ? <button type="button" class="tickit" aria-label={`Done: ${x.text}`} onClick={x.done}><Icon i="check" size={16} /></button> : <a class="tickit pay" href={x.href} aria-label="Open vendors"><Icon i="money" size={16} /></a>}<span>{x.href ? <a href={x.href}>{x.text}</a> : x.text}</span><small class={x.late ? 'late' : ''}>{x.when}</small></li>)}</ul> : <p>{b.tasks.length ? 'Nothing for the next month. Go outside.' : 'Your to-dos will show up here as their days come round.'}</p>}
         <a class="more" href={at('/plan/todo')}>All to-dos</a></section>
       <section class="box"><h2>Latest replies</h2>
         {fresh.length ? <ul class="nexts">{fresh.map((g) => <li key={g.id}><i class={`dot ${g.status}`} /><span>{g.name}{g.plusName && ` and ${g.plusName}`}{g.message && <small class="say">“{g.message}”</small>}</span><small>{g.status === 'attending' ? 'Coming' : 'Can’t come'}</small></li>)}</ul> : <p>{b.visibility === 'draft' ? 'Replies land here once your site is online.' : 'None yet. They land here by themselves.'}</p>}

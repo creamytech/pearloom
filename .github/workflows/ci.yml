@@ -19,6 +19,7 @@ jobs:
       - run: npm ci
       - run: npx astro check
       - run: npm test
+      - run: cargo test --release --manifest-path engine/Cargo.toml
   whole:
     runs-on: ubuntu-latest
     timeout-minutes: 15
