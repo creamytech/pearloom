@@ -8,3 +8,4 @@
 .send{background:var(--gold);color:#22180a}.send:hover{background:linear-gradient(115deg,#f3dc9f,#f8e8bb 50%,#e6c57e)}
 .links li{border-color:color-mix(in srgb,var(--a) 55%,transparent)!important}.qa details{border-color:color-mix(in srgb,var(--a) 55%,transparent)!important}
 .on .glass{fill:#ffe6ae;stroke:#ffd27d}.glow{opacity:.5}
+html:not([data-draw]) .f-walk .day .card,.f-list .day .card{padding:1.9rem 2.2rem}

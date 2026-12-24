@@ -34,12 +34,12 @@ const light = () => { const now = stops.filter((s) => s.getBoundingClientRect().
 function pinned() {
   const map = $('.details'); if (!world || !map || !pins.length) return;
   const r = map.getBoundingClientRect(); if (r.bottom < -200 || r.top > innerHeight * 1.4) return;
-  const tall = innerWidth < innerHeight, words = map.querySelector('.col')!.getBoundingClientRect();
+  const tall = innerWidth < innerHeight, words = map.querySelector('.col')!.getBoundingClientRect(), left = words.left < innerWidth - words.right, there = r.top < innerHeight * .3 && r.bottom > innerHeight * .6;
   for (const p of pins) {
     const m = world.set.marks[p.dataset.pin as 'vow']; if (!m) { p.hidden = true; continue; }
-    const s = world.stage.spot(m.x, m.y, m.z + .2), x = s[0] * innerWidth, y = s[1] * world.height - r.top, half = p.offsetWidth / 2 + 10, tip = Math.min(innerWidth - half, Math.max(half, x));
+    const s = world.stage.spot(m.x, m.y, m.z + .2), x = s[0] * innerWidth, y = s[1] * world.height - r.top, half = p.offsetWidth / 2 + 10, from = tall || !left ? half : words.right + half, to = tall || left ? innerWidth - half : words.left - half, tip = Math.min(to, Math.max(from, x));
     p.style.setProperty('--tip', `${(x - tip).toFixed(1)}px`); p.style.transform = `translate(${tip.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,calc(-100% - 1.1rem))`;
-    p.style.opacity = (tall ? r.top + y > words.top - 30 : x > words.left - half && x < words.right + half) ? '0' : '1';
+    p.style.opacity = !there || Math.abs(x - tip) > half - 22 || (tall && r.top + y > words.top - 30) ? '0' : '1';
   }
 }
 async function draw() {

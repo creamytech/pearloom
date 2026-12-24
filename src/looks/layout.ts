@@ -46,7 +46,7 @@ export function layout(s: Site, scene: Scene, set: Set3): Plan {
 
   const opening: Opening = s.open === 'photo' && !s.cover ? 'low' : s.open || (s.cover && roll('photo') < .3 ? 'photo' : pick<Opening>('open', gentle ? ['low', 'wide', 'side'] : ['sky', 'sky', 'low', 'side', 'wide']));
   const far = mixed<ShotName>('far', ['arrive', 'valley']), hero = stand('hero', ({ sky: far, low: ['arrive', ...far], side: far, wide: ['ridge', 'valley'], photo: ['valley', 'arrive'] } as Record<Opening, ShotName[]>)[opening], scene.hour === 'dusk' || scene.hour === 'night' ? scene.hour : base, {
-    sky: { shift: [0, -.17] as Two, edge: [0, 0, 0, .2] as Four, tallShift: [0, -.09] as Two, tallEdge: [0, 0, 0, .3] as Four },
+    sky: { shift: [0, -.17] as Two, edge: [0, 0, 0, .2] as Four, tallShift: [0, -.12] as Two, tallEdge: [0, 0, 0, .3] as Four },
     low: { shift: [0, .17] as Two, edge: [0, 0, 0, .56] as Four, tallShift: [0, .17] as Two, tallEdge: [0, 0, 0, .52] as Four },
     side: { shift: [.21, -.05] as Two, edge: [.52, 0, 0, .1] as Four, tallShift: [0, -.09] as Two, tallEdge: [0, 0, 0, .3] as Four },
     wide: { shift: [0, -.1] as Two, edge: [0, 0, 0, .14] as Four, tallShift: [0, -.09] as Two, tallEdge: [0, 0, 0, .3] as Four, zoom: 1.16 },
@@ -66,7 +66,7 @@ export function layout(s: Site, scene: Scene, set: Set3): Plan {
   const turn = () => (side = other(side));
   const parts: Record<SectionId, () => Part> = {
     story: () => ({ id: 'story', side: 'middle', form: pick('story', ['stagger', 'river', 'margin']) }),
-    schedule: () => ({ id: 'schedule', side: rows[0]?.side ?? 'left', form: rows.length ? 'walk' : 'list', stand: { ...stand('schedule', ['vow', 'aisle', 'door', 'valley'], base, beside(rows[0]?.side ?? 'left')) } }),
+    schedule: () => ({ id: 'schedule', side: rows[0]?.side ?? 'left', form: rows.length ? 'walk' : 'list', stand: { ...stand('schedule', ['vow', 'aisle', 'door', 'valley'], base, beside(rows[0]?.side ?? 'left', { shift: [(rows[0]?.side ?? 'left') === 'left' ? .24 : -.24, -.04], edge: (rows[0]?.side ?? 'left') === 'left' ? [.7, 0, 0, .1] : [0, 0, .7, .1] })) } }),
     details: () => { const x = turn(); return { id: 'details', side: x, form: 'map', stand: stand('details', ['above'], own ?? 'golden', { shift: [x === 'left' ? .17 : -.17, 0], edge: [0, 0, 0, 0], tallShift: [0, .19], tallEdge: [0, 0, 0, .2] }) }; },
     gallery: () => ({ id: 'gallery', side: 'middle', form: s.gallery.length < 3 ? 'scatter' : pick('gallery', s.gallery.length > 9 ? ['wall', 'strip'] : ['scatter', 'strip', 'wall']) }),
     travel: () => { const x = turn(); return { id: 'travel', side: x, form: 'beside', stand: stand('travel', mixed('travel', ['ridge', 'valley', 'behind', 'shore', 'arrive']), base, beside(x)) }; },
