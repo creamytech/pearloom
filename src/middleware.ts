@@ -2,8 +2,10 @@ import { defineMiddleware } from 'astro:middleware';
 import { env, isProd } from './server/env';
 import { GATE_COOKIE, gateOpen, gateToken } from './server/gate';
 
+// Photos come from our own storage. On a laptop or in CI that is plain http, which has to be named.
+const STORE = /^http:\/\/[^/]+/.exec(env('NEXT_PUBLIC_SUPABASE_URL'))?.[0] ?? '';
 const CSP = [
-  "default-src 'self'", "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob: https:", "font-src 'self' data:",
+  "default-src 'self'", "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'", "style-src 'self' 'unsafe-inline'", `img-src 'self' data: blob: https: ${STORE}`.trim(), "font-src 'self' data:",
   "connect-src 'self'", "frame-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self' https://checkout.stripe.com", "frame-ancestors 'self'",
 ].join('; ');
 

@@ -1,5 +1,6 @@
 import type { FunctionComponent } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
+import { finishPictures } from '../make/Publish';
 import { title } from '../../lib/site';
 import { at, open, useStore } from '../store';
 import { Icon, Overlays, Pearl, Saved } from '../ui';
@@ -24,6 +25,7 @@ export default function Planner() {
     document.addEventListener('click', go); return () => document.removeEventListener('click', go);
   }, [b.id]);
   const now = TABS.find(([k]) => k === tab) ?? TABS[0], allowed = b.role === 'guest-manager' ? ['guests', 'tables', 'event'] : TABS.map(([k]) => k), Screen = allowed.includes(now[0]) ? now[3] : Guests;
+  useEffect(() => { if (!ready) return; const t = setTimeout(finishPictures, 2500); return () => clearTimeout(t); }, [ready, b.id]);
   useEffect(() => { document.title = `${now[1]} | ${title(b.site)}`; }, [tab, b.site.a, b.site.b]);
   if (missing) return <div class="lost"><Pearl /><h1>{missing}</h1><a class="btn" href="/make?new">Start something new</a></div>;
   if (!ready) return <div class="lost" aria-busy="true"><Pearl /></div>;

@@ -95,6 +95,12 @@ const HUES: [RegExp, [string, string, string], string][] = [
   [re('yellow|mustard|sunflowers?|gold(?:en(?! retriever| hour| doodle| lab))?|lemon'), ['#f4cf6a', '#fff8e1', '#e2a93c'], '#9a6d17'], [re('lavender|lilac|purple|violet|plum|mauve'), ['#cdbbe3', '#fbf6ff', '#a58bcb'], '#684b92'], [re('teal|turquoise|aqua|seafoam|mint'), ['#bfe3dc', '#ffffff', '#83c4bb'], '#256a68'],
   [re('white|ivory|cream|all white|champagne'), ['#fffdf8', '#f7efe2', '#efe2cc'], '#8a744f'], [re('black and white|black tie|monochrome'), ['#ffffff', '#f3f1ed', '#dcd8d1'], '#26282c'],
 ];
+/** What a building can be made of or painted. “A red barn” is a red barn, even in Vermont where most of ours are white. */
+const PAINT: [string, string][] = [
+  ['brick', BRICK], ['red|crimson|burgundy', '#a5453a'], ['white', '#fbf9f4'], ['cream|ivory', '#f3e8d2'], ['yellow|golden', '#efd189'], ['navy', '#40516d'], ['blue', '#93adc6'], ['sage|green', '#93a78c'], ['pink|coral', '#efc0b6'],
+  ['black|charcoal', '#3d3e42'], ['gr[ae]y|silver', '#a9abaa'], ['purple|lavender|lilac', '#b3a3cb'], ['terracotta|adobe|orange', '#d49a73'], ['stone|limestone|fieldstone|cobblestone', '#cfc5b1'], ['brown|cedar|log|wood(?:en)?|timber|shingled?', '#94704f'],
+];
+const PAINTED = re(`(${PAINT.map(([w]) => w).join('|')})(?:[\\s-]+(?:brick|stone|wood(?:en)?|clapboard|shingled?|painted|old|little|small|big|tiny|historic|rustic|restored|family|country|dairy|horse))*[\\s-]+(?:barn|farm ?house|farm|house|home|cottage|church|chapel|cathedral|villa|manor|mansion|estate|castle|palace|temple|synagogue|lodge|cabin|chalet|a-?frame|brownstone|townhouse|warehouse)s?`);
 const MOOD: [RegExp, Style][] = [
   [re('gatsby|art deco|glam\\w*|black.?tie|gala|opulent|jewel tones?|maharaja|royal|luxur\\w+'), 'gilded'], [re('candle\\w*|moody|romantic night|midnight|new year\\w*|by candlelight'), 'candlelit'],
   [re('watercolou?r|painterly|whimsical|storybook|wildflowers?|cottagecore|boho|bohemian'), 'watercolor'], [re('literary|vintage|old.?world|antique|engraved|letterpress|heritage|academia|bookish|books?'), 'ink'],
@@ -135,6 +141,7 @@ export function readPlace(text: string, about: About = {}): { scene: Scene; hear
   if (land) { s.setting = land; placed = true; }
   if (placed && !at) { const T: Partial<Record<Setting, Tree[]>> = { beach: ['palm'], lake: ['pine', 'birch'], mountain: ['pine'], forest: ['pine', 'birch'], desert: ['cactus'], city: ['birch'], farm: ['oak'], vineyard: ['olive', 'cypress'] }; s.trees = T[s.setting] ?? s.trees; if (!built) s.building = ({ beach: 'cottage', lake: 'lodge', mountain: 'lodge', forest: 'lodge', desert: 'villa', city: 'city', farm: 'barn', vineyard: 'villa' } as Partial<Record<Setting, Building>>)[s.setting] ?? s.building; }
   if (!at) { const own: Partial<Record<Building, [string, string]>> = { barn: ['#a9604d', '#666d72'], cottage: ['#f3ece0', '#75808a'], chapel: ['#fbf9f4', '#5d6872'], manor: [WHITE, SLATE], lodge: ['#a07b58', '#56605f'], city: [BRICK, '#5d6771'], palace: ['#f3e2cb', '#c98a5b'], tent: ['#fcf9f2', '#fcf9f2'], glasshouse: ['#fbfaf6', '#fbfaf6'] }; const c = own[s.building]; if (c) [s.wall, s.roof] = c; }
+  const coat = PAINTED.exec(text)?.[0] ?? ''; if (hit(PAINTED)) s.wall = PAINT.find(([w]) => re(w).test(coat))![1];
   if (s.building === 'city' && s.setting !== 'city') s.setting = 'city'; if (s.building === 'tent' || s.building === 'glasshouse') { s.wall = '#fcf9f2'; s.roof = '#fcf9f2'; }
   if (/mitzvah/.test(o.id) && s.building === 'palace') s.building = 'manor';
   const T = GROWS.filter(([r]) => hit(r)).map(([, t]) => t); if (T.length) s.trees = T.slice(0, 2);
@@ -147,11 +154,12 @@ export function readPlace(text: string, about: About = {}): { scene: Scene; hear
   if (hour) s.hour = hour;
   // How, and with whom.
   if (hit(re('chupp?ah|jewish|huppah')) && evBit.ceremony !== 'none') s.ceremony = 'canopy'; if (hit(re('mandap|hindu|sikh|sangeet|baraat'))) s.ceremony = 'mandap'; if (hit(re('elop\\w*|just the two of us|courthouse'))) s.dining = 'none'; if (hit(re('round tables?'))) s.dining = 'round'; if (hit(re('long tables?|family.style'))) s.dining = 'long';
-  const hues = HUES.filter(([r]) => hit(r)); if (hues[0]) { s.flowers = [...hues[0][1]]; s.accent = hues[0][2]; if (hues[1]) { s.flowers[2] = hues[1][1][2]; } }
+  // The color of the barn isn't the color of the flowers.
+  const rest = coat ? text.replace(coat, ' ') : text, hues = HUES.filter(([r]) => r.test(rest) && hit(r)); if (hues[0]) { s.flowers = [...hues[0][1]]; s.accent = hues[0][2]; if (hues[1]) { s.flowers[2] = hues[1][1][2]; } }
   const own = THINGS.filter(([r]) => hit(r)).map(([, t]) => t); if (own.includes('hotairballoon')) own.splice(own.indexOf('balloons') >>> 0, own.includes('balloons') ? 1 : 0); s.extras = [...new Set([...own, ...evExtras])].slice(0, 5); if (o.tone === 'gentle') s.extras = s.extras.filter((e) => !['balloons', 'dancefloor', 'cake', 'bar', 'stage'].includes(e));
   if (own.includes('dog') || own.includes('cat')) s.fur = FUR.find(([r]) => r.test(text))?.[1] ?? s.fur;
   const mood = MOOD.find(([r]) => hit(r))?.[1]; s.style = about.look ?? (mood && !(o.tone === 'gentle' && (mood === 'clay' || mood === 'gilded')) ? mood : at?.[1].building === 'palace' && o.tone !== 'gentle' ? 'gilded' : s.hour === 'night' ? 'candlelit' : styles[seed % styles.length]);
-  return { scene: s, heard: [...new Set(heard.map((h) => h.toLowerCase()))].filter(Boolean), hued: hues.length > 0 };
+  return { scene: s, heard: [...new Set(heard.map((h) => h.toLowerCase()))].filter((h, _, all) => h && !all.some((o) => o !== h && o.split(' ').includes(h))), hued: hues.length > 0 };
 }
 
 /** Which small scene can stand in for a photo of this story. */

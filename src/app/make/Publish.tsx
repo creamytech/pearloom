@@ -12,15 +12,19 @@ const WHO: [Exclude<Visibility, 'draft'>, string, string][] = [['public', 'Anyon
 export const linkTo = () => `${location.origin}/${S.book.site.occasion}/${S.book.slug || siteSlug(S.book.site)}`;
 
 /** After it goes online: photograph the place from every spot the page stops at, so guests never wait for it. */
+const OWED = 'pl-owed', owed = () => { try { return (localStorage.getItem(OWED) ?? '').split(':'); } catch { return ['']; } }, owe = (v: string) => { try { if (v) localStorage.setItem(OWED, v); else localStorage.removeItem(OWED); } catch { /* private window */ } };
+/** If the page was closed halfway through, finish the job next time. Twice at most, in case it was the drawing that closed it. */
+export function finishPictures() { const [id, tries] = owed(), b = S.book; if (id && id === b.id && b.visibility !== 'draft' && !b.unpublished && Number(tries) < 3) void picture(b.site, () => {}).catch(() => {}); }
 async function picture(s: Site, say: (p: { n: number; of: number; first?: string } | null) => void) {
   if (s.plain || !able()) return;
   // Let the good news land first: taking pictures keeps a slow computer busy.
   await new Promise((r) => setTimeout(r, 900));
-  const { pictureKey, takePictures } = await import('../../scene/stills'), key = pictureKey(s), id = S.book.id; if (s.stills.key === key) return;
+  const { pictureKey, takePictures } = await import('../../scene/stills'), key = pictureKey(s), id = S.book.id; if (s.stills.key === key) return owe('');
+  const [was, tries] = owed(); owe(`${id}:${was === id ? Number(tries) + 1 : 1}`);
   const stills: Record<string, string> = { key }; let first = '';
-  await takePictures(s, async ({ slot, blob }, n, of) => { if (S.book.id !== id) throw new Error('moved on'); if (slot === 'hero') first = URL.createObjectURL(blob); stills[slot] = (await call<{ url: string }>(`/api/book/${id}/photo`, 'POST', blob)).url; say({ n, of, first }); });
+  await takePictures(s, async ({ slot, blob }, n, of) => { if (S.book.id !== id) throw new Error('moved on'); if (slot === 'card') first = URL.createObjectURL(blob); stills[slot] = (await call<{ url: string }>(`/api/book/${id}/photo`, 'POST', blob)).url; say({ n, of, first }); });
   await settle(); const r = await call<{ updatedAt: string }>(`/api/book/${id}`, 'POST', { action: 'stills', stills });
-  set({ book: { ...S.book, updatedAt: r.updatedAt, site: { ...S.book.site, stills } } });
+  set({ book: { ...S.book, updatedAt: r.updatedAt, site: { ...S.book.site, stills } } }); owe('');
 }
 
 export function Publish({ close }: { close: () => void }) {
@@ -38,7 +42,7 @@ export function Publish({ close }: { close: () => void }) {
     } catch (err) { trouble(err, go); } finally { setBusy(false); }
   });
   // Their own place or nothing: a stand-in here would be somebody else's.
-  const first = shots?.first || book.site.stills.hero;
+  const first = shots?.first || book.site.stills.card;
   const qr = useMemo(() => (live || done ? renderSVG(linkTo(), { border: 1, whiteColor: 'transparent', blackColor: '#1b2a3a' }) : ''), [live, done, book.slug, book.site.occasion]);
   if (done) return <Sheet title="You’re online" close={close}>
     {(first || (!book.site.plain && able())) && <div class="cheer" aria-hidden="true" style={colorVars(colorway(look(book.site.look), book.site.colorway))}>{first && <img key={first} src={first} alt="" />}</div>}

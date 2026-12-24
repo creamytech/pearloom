@@ -2,7 +2,7 @@
 // this browser; signed in, to the account. The screens never need to know.
 import { useEffect, useReducer } from 'preact/hooks';
 import type { Book, Cost, Guest, Kind, Rows, Table, Task, Vendor } from '../lib/book';
-import { call, CallError } from '../lib/call';
+import { call, CallError, carries } from '../lib/call';
 import { blankSite, title, type Site } from '../lib/site';
 import { matches, merge, moveTasks, proven, spread, starterCosts, starterTasks } from '../lib/plan-math';
 import { fetchKept, forget, keep } from './drafts';
@@ -15,6 +15,7 @@ export interface State {
 }
 export const blankBook = (site: Site = blankSite()): Book => ({ id: '', slug: '', role: 'owner', site, tables: [], total: 0, guests: [], tasks: [], costs: [], vendors: [], visibility: 'draft', password: '', unpublished: false, updatedAt: '' });
 export const S: State = { book: blankBook(), ready: false, missing: '', user: null, google: false, events: [], save: 'idle', note: null, sign: null, upgrade: null };
+const KINDS: Kind[] = ['guests', 'tasks', 'costs', 'vendors'];
 const subs = new Set<() => void>();
 export const set = (patch: Partial<State>) => { Object.assign(S, patch); subs.forEach((f) => f()); };
 export function useStore(): State { const [, redraw] = useReducer((n: number) => n + 1, 0); useEffect(() => { const f = () => redraw(undefined as never); subs.add(f); return () => { subs.delete(f); }; }, []); return S; }
@@ -86,8 +87,24 @@ async function push(): Promise<void> {
   }
 }
 addEventListener('online', () => later(10));
-addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { push(); flush(); } });
-addEventListener('beforeunload', (e) => { if (S.book.id && (dirty || busy || extra || waiting())) { push(); flush(); e.preventDefault(); } });
+/** The page may be going for good, so everything unsaved leaves now, side by
+ *  side, in requests that finish without it. Nothing is crossed off: if the
+ *  page comes back, sending the same thing twice does no harm. */
+function parting() {
+  push(); if (!S.book.id) return;
+  for (const k of KINDS) for (const q of [sending[k], queue[k]]) {
+    if (!q) continue; const send = (method: string, body: unknown) => void call(`/api/book/${S.book.id}/${k}`, method, body).catch(() => {});
+    if (q.put.size) send('POST', { rows: [...q.put.values()] });
+    q.patch.forEach((p, id) => send('PATCH', { id, ...p.now }));
+    if (q.drop.size) send('DELETE', { ids: [...q.drop] });
+  }
+}
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') parting(); });
+// Leaving is also the end of the line for anything that could still be undone.
+addEventListener('pagehide', () => { clearTimeout(noteTimer); noteDone?.(); noteDone = undefined; parting(); });
+// The one time the browser itself asks: a photo or a very long list that would
+// not survive the page closing, or words typed while the last ones were in the air.
+addEventListener('beforeunload', (e) => { if (S.book.id && ((busy && (dirty || extra)) || ((dirty || busy) && JSON.stringify(S.book.site).includes('"data:')) || !carries(JSON.stringify(KINDS.map((k) => [...queue[k].put.values()]))))) e.preventDefault(); });
 
 export function site(patch: Partial<Site>) {
   const was = S.book.site, now = { ...was, ...patch };
@@ -120,6 +137,8 @@ type Any = Guest | Task | Cost | Vendor;
 interface Queue { put: Map<string, Any>; patch: Map<string, { now: Partial<Any>; was: Any }>; drop: Set<string> }
 const queue: Record<Kind, Queue> = { guests: fresh(), tasks: fresh(), costs: fresh(), vendors: fresh() };
 function fresh(): Queue { return { put: new Map(), patch: new Map(), drop: new Set() }; }
+/** What is on its way to the server right now. */
+const sending: Partial<Record<Kind, Queue>> = {};
 const waiting = () => (Object.values(queue) as Queue[]).some((q) => q.put.size || q.patch.size || q.drop.size);
 let rowTimer = 0, flushing = false;
 const soon = () => { if (!S.book.id) { touch(); return; } set({ save: 'saving' }); clearTimeout(rowTimer); rowTimer = window.setTimeout(flush, 450); };
@@ -142,8 +161,8 @@ export function remove<K extends Kind>(k: K, ids: string[], text: string) {
 async function flush(): Promise<void> {
   if (flushing || !S.book.id || !waiting()) return;
   flushing = true; const url = `/api/book/${S.book.id}`;
-  for (const k of ['guests', 'tasks', 'costs', 'vendors'] as Kind[]) {
-    const q = queue[k]; queue[k] = fresh();
+  for (const k of KINDS) {
+    const q = sending[k] = queue[k]; queue[k] = fresh();
     const back = (rows: Any[]) => write(k, list(k).map((r) => { const s = rows.find((x) => x.id === r.id); return s && !queue[k].patch.has(r.id) && !queue[k].put.has(r.id) ? s : r; }));
     try {
       const puts = [...q.put.values()];
@@ -155,7 +174,7 @@ async function flush(): Promise<void> {
       if (e.status === 0 || e.status >= 500 || e.status === 401) {
         // Not refused, only not delivered: put it back in the queue, newest wins.
         const n = queue[k]; q.put.forEach((v, id) => { if (!n.put.has(id)) n.put.set(id, v); }); q.patch.forEach((v, id) => { const have = n.patch.get(id); n.patch.set(id, { now: { ...v.now, ...have?.now } as Partial<Any>, was: v.was }); }); q.drop.forEach((id) => n.drop.add(id));
-        set({ save: 'offline' }); flushing = false;
+        set({ save: 'offline' }); flushing = false; delete sending[k];
         if (e.status === 401) trouble(err, soon); else rowTimer = window.setTimeout(flush, 5000);
         return;
       }
@@ -164,6 +183,7 @@ async function flush(): Promise<void> {
       write(k, list(k).filter((r) => !q.put.has(r.id)).map((r) => (r.id === first ? q.patch.get(first)!.was : r)));
       q.patch.delete(first); q.patch.forEach((v, id) => queue[k].patch.set(id, v)); trouble(err);
     }
+    delete sending[k];
   }
   flushing = false;
   if (waiting()) soon(); else set({ save: dirty || busy ? 'saving' : 'saved' });

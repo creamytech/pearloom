@@ -28,6 +28,10 @@ for (const [name, opt] of [['laptop', { viewport: { width: 1440, height: 900 } }
     // It already knew the budget and the place, and publishing ticked the third.
     await to('todo'); await p.waitForSelector('.tasks'); await p.waitForSelector('text=3 done');
 
+    // Change something and leave in the same breath: it is still there when they come back.
+    const first = p.locator('.tasks .tickit').first(), what = await first.getAttribute('aria-label'); await first.click(); await to('money'); await to('todo'); await p.waitForSelector('text=4 done');
+    await p.click('text=Show 4 done'); await p.locator(`.tickit[aria-label="${what}"]`).click(); await p.waitForSelector('text=3 done'); await p.waitForSelector('.saved:has-text("Saved")', { state: 'attached' });
+
     // Two guests, one letter each.
     await to('guests'); await p.click('text=Paste a list'); await p.fill('.sheet textarea', `Rosa Lind +1, ${rosa}\nTheo Park`); await p.click('.sheet .btn.big'); await p.waitForSelector('.who-row:has-text("Theo Park")');
     await p.waitForSelector('.saved:has-text("Saved")', { state: 'attached' });

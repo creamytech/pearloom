@@ -114,7 +114,9 @@ describe('the place', () => {
   const cases: [string, Partial<Scene>][] = [
     ['A villa in Tuscany, in June, with our dog', { building: 'villa', setting: 'vineyard', season: 'summer' }],
     ['On the beach in Tulum at sunset', { setting: 'beach' }],
-    ['A red barn in Vermont in October', { building: 'barn', season: 'autumn' }],
+    ['A red barn in Vermont in October', { building: 'barn', season: 'autumn', wall: '#a5453a' }],
+    ['An old stone barn in Vermont', { building: 'barn', wall: '#cfc5b1' }],
+    ['A white wooden chapel with red roses', { building: 'chapel', wall: '#fbf9f4', accent: '#a3231f' }],
     ['A chalet in Zermatt, in December', { setting: 'mountain', season: 'winter' }],
     ['In our back garden', { building: 'cottage' }],
   ];
