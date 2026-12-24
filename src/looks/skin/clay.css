@@ -1,8 +1,10 @@
-/* Pressed, rounded, a bit too big. */
-:root{--card:var(--bg);--card-r:2.6rem;--field-r:1.3rem;--photo-r:1.8rem;--dent:inset 0 -.55rem 1rem -.45rem color-mix(in srgb,var(--ink) 20%,transparent),inset 0 .5rem .8rem -.3rem #fffffff2;--edge:var(--dent),0 22px 34px -20px color-mix(in srgb,var(--ink) 45%,transparent);--lift:inset 0 -.4rem .7rem -.3rem #0003,inset 0 .35rem .6rem -.2rem #ffffff80,0 12px 18px -10px color-mix(in srgb,var(--ink) 55%,transparent)}
-.night{--card:#22345a;--dent:inset 0 -.55rem 1rem -.45rem #0006,inset 0 .5rem .8rem -.3rem #ffffff33}
-.card{-webkit-backdrop-filter:none;backdrop-filter:none}.field input,.field textarea{background:color-mix(in srgb,var(--bg) 60%,#fff);box-shadow:inset 0 .3rem .7rem -.2rem color-mix(in srgb,var(--ink) 24%,transparent),inset 0 0 0 1px var(--hair)}.night .field input{background:#0002}
-.picks span{box-shadow:var(--dent),inset 0 0 0 1px var(--hair)}.picks input:checked+span{box-shadow:var(--lift)}.jump .cta{box-shadow:var(--lift)}
-.on-page{background:none}.on-page::before{content:"";position:absolute;z-index:-1;inset:5rem clamp(.6rem,2vw,2rem);border-radius:clamp(2.6rem,6vw,5.5rem);background:var(--bg);box-shadow:var(--edge)}
-.f-wall .photo,.f-strip .photo{box-shadow:0 14px 24px -14px color-mix(in srgb,var(--ink) 50%,transparent)}
-.on .glass{fill:var(--a);stroke:none}.crowd .g:nth-of-type(3n+2).on .glass{fill:var(--b)}.crowd .glass{stroke:none;fill:color-mix(in srgb,var(--bg) 78%,var(--ink))}.glow{opacity:.22}
+/* Round, bright and a bit too big. Every photo has a thick slab of color behind it. */
+:root{--btn-r:99px;--field-r:1.1rem;--card-r:2rem;--photo-r:clamp(1.4rem,2.6vw,2.4rem);--gap:.9rem;--tint:var(--c)}
+.on-page>.tint{margin-inline:clamp(.5rem,1.4vw,1.4rem);border-radius:clamp(2rem,4.4vw,4.4rem)}.on-page>.part:not(.tint,.break,.band)+.tint,.break+.tint{margin-top:0}
+.tale .pic,.schedule .aside,.open-masthead .frames{box-shadow:clamp(.6rem,1.2vw,1.1rem) clamp(.6rem,1.2vw,1.1rem) 0 var(--b)}.tale:nth-child(even) .pic{box-shadow:clamp(-1.1rem,-1.2vw,-.6rem) clamp(.6rem,1.2vw,1.1rem) 0 var(--a)}.open-masthead .frames{border-radius:var(--photo-r)}.tale .pic,.aside{animation:none!important}
+.break .pic{margin-inline:clamp(.5rem,1.4vw,1.4rem);border-radius:clamp(2rem,4.4vw,4.4rem)}.open-full .frames{inset:3.9rem clamp(.5rem,1.4vw,1.4rem) clamp(.5rem,1.4vw,1.4rem);border-radius:clamp(2rem,4.4vw,4.4rem);overflow:hidden}.open-full .in{padding-bottom:3.4rem}.jump[data-over]:not([data-solid]){color:var(--ink)}.jump[data-over]:not([data-solid]) .cta{background:var(--a);color:var(--on-a)}
+.open-photo .frames{-webkit-mask:none;mask:none;height:min(72svh,46rem);margin:3.9rem clamp(.5rem,1.4vw,1.4rem) 0;border-radius:clamp(2rem,4.4vw,4.4rem);overflow:hidden}.open-photo .pic::after{display:none}.open-photo .in{margin-top:1.4rem}
+.open-split .frames{border-radius:clamp(2rem,4.4vw,4.4rem) 0 0 clamp(2rem,4.4vw,4.4rem);overflow:hidden}.open-split.at-left .frames{border-radius:0 clamp(2rem,4.4vw,4.4rem) clamp(2rem,4.4vw,4.4rem) 0}
+.on-page>.band{border-radius:clamp(2rem,4.4vw,4.4rem) clamp(2rem,4.4vw,4.4rem) 0 0;overflow:hidden}
+.on .glass{fill:var(--a);stroke:none}.crowd .g:nth-of-type(3n+2).on .glass{fill:var(--c)}.crowd .g:nth-of-type(3n).on .glass{fill:color-mix(in srgb,var(--b) 70%,#fff)}.crowd .glass{stroke:none;fill:color-mix(in srgb,var(--on) 78%,var(--fg))}.glow{opacity:.12}
+@media (max-width:56rem),(max-aspect-ratio:1/1){.tale .pic,.f-stagger .tale .pic,.f-stagger .tale .pic.tall,.f-river .tale .pic{margin-inline:0 .7rem!important;width:auto!important}.schedule.f-beside .aside,.schedule.f-beside.at-right .aside{margin:0 .7rem 0 0}.open-split .frames,.open-split.at-left .frames{border-radius:0 0 2rem 2rem}}

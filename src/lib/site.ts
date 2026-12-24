@@ -41,14 +41,21 @@ export interface Site {
   face: string;
   /** How the page opens. Empty lets the page decide. */
   open: '' | Opening;
-  /** No drawn place at all. */
-  plain: boolean;
+  /** How much of the page is a drawing of the place. Empty is one, where the page says where it is. */
+  draw: '' | 'all' | 'none';
+  /** The part of the big photo to keep in view, as percentages: "50 38". */
+  focus: string;
   /** Pictures of the place taken when it was published, by slot. `key` says which place they show. */
   stills: Record<string, string>;
 }
-export const OPENINGS = ['sky', 'low', 'side', 'wide', 'photo'] as const;
+/** Five ways to open on a photo, then four to open on the place. */
+export const PHOTO_OPENINGS = ['full', 'photo', 'split', 'masthead', 'trio'] as const;
+export const OPENINGS = [...PHOTO_OPENINGS, 'sky', 'low', 'side', 'wide'] as const;
 export type Opening = (typeof OPENINGS)[number];
-const opening = (v: unknown): Site['open'] => (OPENINGS.includes(v as Opening) ? (v as Opening) : '');
+export const onPhoto = (o: string) => (PHOTO_OPENINGS as readonly string[]).includes(o);
+export const drawing = (v: unknown): Site['draw'] => (v === 'all' || v === 'none' ? v : '');
+export const focal = (v: unknown) => (typeof v === 'string' && /^\d{1,3} \d{1,3}$/.test(v) ? v.split(' ').map((n) => Math.min(100, +n)).join(' ') : '');
+export const opening = (v: unknown): Site['open'] => (OPENINGS.includes(v as Opening) ? (v as Opening) : '');
 
 type Dict = Record<string, unknown>;
 const obj = (v: unknown): Dict => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Dict) : {});
@@ -83,7 +90,7 @@ export function blankSite(occasionId = 'wedding', a = '', b = ''): Site {
     story: [], events: o.schedule.map(([time, name], i) => ({ id: `e${i + 1}`, time: clock(time), name, note: '', place: '' })),
     dress: '', hotels: [], travelNote: '', registryNote: '', gifts: [], faqs: [], cover: '', gallery: [],
     rsvpBy: '', meals: [], plusOnes: o.id === 'wedding', songs: o.tone !== 'gentle' && o.group !== 'Faith & tradition',
-    look: l.id, colorway: l.colorways[0].id, hidden: [], say: '', place: {}, face: '', open: '', plain: false, stills: {},
+    look: l.id, colorway: l.colorways[0].id, hidden: [], say: '', place: {}, face: '', open: '', draw: '', focus: '', stills: {},
   };
 }
 
@@ -113,7 +120,7 @@ export function fromManifest(manifest: unknown, names?: unknown): Site {
     songs: typeof rsvp.songRequests === 'boolean' ? rsvp.songRequests : o.tone !== 'gentle',
     look: l.id, colorway: colorway(l, str(v2.colorway)).id,
     hidden: strings(v2.hidden).filter((s): s is SectionId => (SECTIONS as readonly string[]).includes(s)),
-    say: str(v2.say).slice(0, 300), place: cleanPart(v2.place), face: str(v2.face) in FACES && str(v2.face) !== l.face ? str(v2.face) : '', open: opening(v2.open), plain: v2.plain === true,
+    say: str(v2.say).slice(0, 300), place: cleanPart(v2.place), face: str(v2.face) in FACES && str(v2.face) !== l.face ? str(v2.face) : '', open: opening(v2.open), draw: v2.plain === true ? 'none' : drawing(v2.draw), focus: focal(v2.focus),
     stills: Object.fromEntries(Object.entries(obj(v2.stills)).filter(([k]) => /^[a-z][a-z0-9-]{0,30}$/.test(k)).slice(0, 40).map(([k, v]) => [k, k === 'key' ? str(v).slice(0, 40) : safePhoto(str(v))]).filter(([, v]) => v)),
   };
 }
@@ -152,7 +159,7 @@ export function toManifest(s: Site, base: unknown = {}): Dict {
     coverPhoto: s.cover, galleryImages: s.gallery,
     // Emails and share cards read the site's colors and type from here.
     theme: { ...obj(m.theme), name: `${l.name} ${c.name}`, fonts: { heading: f.heading, body: f.body }, colors: { background: c.bg, foreground: c.ink, accent: c.a, accentLight: c.c, muted: c.ink, cardBg: c.bg } },
-    v2: { ...obj(m.v2), look: l.id, colorway: c.id, city: s.city, kicker: s.kicker, hidden: s.hidden, say: s.say, place: s.place, face: s.face, open: s.open, plain: s.plain, stills: s.stills },
+    v2: { ...obj(m.v2), look: l.id, colorway: c.id, city: s.city, kicker: s.kicker, hidden: s.hidden, say: s.say, place: s.place, face: s.face, open: s.open, draw: s.draw, focus: s.focus, stills: s.stills },
   };
 }
 
@@ -172,14 +179,24 @@ export function visible(s: Site): SectionId[] {
 
 /** A filled-in example. Clearly invented people; used on the gallery only. */
 const EXAMPLES: Record<string, [a: string, b: string, occasion: string, date: string, venue: string, city: string, say: string, open: Site['open'], line: string]> = {
-  natural: ['Noor', 'Teddy', 'wedding', '2027-06-19', 'Podere Lucciola', 'Val d’Orcia, Tuscany', 'a villa in Tuscany, in June, with our dog', 'sky', 'Come hungry, wear good shoes, stay for the last song.'],
-  porcelain: ['Eleni', 'Marcus', 'wedding', '2027-09-04', 'Agia Thalassa', 'Santorini, Greece', 'a white chapel in Santorini', 'side', 'Bring a hat. The church is small and the hill is not.'],
-  watercolor: ['Clementine', 'Jude', 'wedding', '2027-05-22', 'Fernhill Farm', 'Asheville, North Carolina', 'a barn in the Blue Ridge mountains, wildflowers, a picnic', 'low', 'There will be mud. There will also be pie.'],
-  ink: ['Ingrid', 'Matthias', 'anniversary', '2027-10-09', 'The Boathouse', 'Camden, Maine', 'a cottage on the coast of Maine, a rowboat, old books', 'wide', 'Forty years, one very long dinner table.'],
-  papercut: ['Dolores', '', 'milestone-birthday', '2027-04-24', 'The back garden', 'Evanston, Illinois', 'our house in spring, cherry blossoms, piano and cake', 'low', 'Seventy looks good on her. Come and see.'],
-  candlelit: ['Wren', 'Ambrose', 'wedding', '2027-12-31', 'Hollis Mountain Lodge', 'Stowe, Vermont', 'a lodge in the mountains in the snow, a camp fire', 'sky', 'Midnight is part of the plan.'],
-  clay: ['Otis', '', 'first-birthday', '2027-04-17', 'Our back garden', 'Austin, Texas', 'our house, yellow, balloons, picnic and a dog', 'side', 'Otis will not remember it. We will.'],
+  natural: ['Noor', 'Teddy', 'wedding', '2027-06-19', 'Podere Lucciola', 'Val d’Orcia, Tuscany', 'a villa in Tuscany, in June, with our dog', 'full', 'Come hungry, wear good shoes, stay for the last song.'],
+  porcelain: ['Eleni', 'Marcus', 'wedding', '2027-09-04', 'Agia Thalassa', 'Santorini, Greece', 'a white chapel in Santorini', 'masthead', 'Bring a hat. The church is small and the hill is not.'],
+  watercolor: ['Clementine', 'Jude', 'wedding', '2027-05-22', 'Fernhill Farm', 'Asheville, North Carolina', 'a barn in the Blue Ridge mountains, wildflowers, a picnic', 'photo', 'There will be mud. There will also be pie.'],
+  ink: ['Denise', 'Walter', 'anniversary', '2027-10-09', 'The Boathouse', 'Camden, Maine', 'a cottage on the coast of Maine, a rowboat, old books', 'split', 'Forty years, one very long dinner table.'],
+  papercut: ['Dolores', '', 'milestone-birthday', '2027-04-24', 'The back garden', 'Evanston, Illinois', 'our house in spring, cherry blossoms, piano and cake', 'masthead', 'Sixty looks good on her. Come and see.'],
+  candlelit: ['Wren', 'Ambrose', 'wedding', '2027-12-31', 'Hollis Mountain Lodge', 'Stowe, Vermont', 'a lodge in the mountains in the snow, a camp fire', 'full', 'Midnight is part of the plan.'],
+  clay: ['Otis', '', 'first-birthday', '2027-04-17', 'Our back garden', 'Austin, Texas', 'our house, yellow, balloons, picnic and a dog', 'trio', 'Otis will not remember it. We will.'],
   gilded: ['Asha', 'Dev', 'wedding', '2027-02-13', 'Chandra Mahal', 'Udaipur, India', 'a palace on the lake in Udaipur, a mandap, marigold', 'sky', 'Three days, two families, one very patient horse.'],
+};
+/** The big photo, what to keep in view of it, the album, and one for each part of the story. The last example has none, to show a page that opens on its place. */
+const ALBUM: Record<string, [cover: string, focus: string, album: string, told?: string]> = {
+  natural: ['hands', '50 40', 'vest feast tent roses centerpiece plate cake-figs flowergirl'],
+  porcelain: ['veil', '50 30', 'window setting roses centerpiece plate vine'],
+  watercolor: ['shore', '50 64', 'rocks roses setting cake magnolia vine', 'rocks - magnolia'],
+  ink: ['smile', '62 34', 'park bench stroll sofa harbor magnolia', 'park harbor sofa'],
+  papercut: ['grandma', '56 34', 'cake confetti magnolia cake-figs', 'magnolia grandma'],
+  candlelit: ['kiss', '50 40', 'bouquet balcony chapel window feast'],
+  clay: ['three', '52 46', 'newborn parents cake-figs', 'newborn parents'],
 };
 const TALES: Record<string, [title: string, when: string, body: string][]> = {
   wedding: [['The wrong table', '2019', '# sat down at @’s table by mistake, ordered a coffee, and stayed for three hours.'], ['The long drive', '2022', 'Eleven hours, one working speaker, and the same four songs. Neither of us minded.'], ['The kitchen', '2026', 'No speech, no photographer. A Tuesday, a pot of rice, and a very quick yes.']],
@@ -188,10 +205,11 @@ const TALES: Record<string, [title: string, when: string, body: string][]> = {
 };
 export function sampleSite(lookId?: string, over: Partial<Site> = {}): Site {
   const l = lookOf(lookId ?? 'natural'), [a, b, occ, date, venue, city, say, open, line] = EXAMPLES[l.id], s = blankSite(occ, a, b), wedding = occ === 'wedding';
+  const pic = (n: string) => `/photos/${n}.webp`, [cover = '', focus = '', album = '', t = ''] = ALBUM[l.id] ?? [], told = t.split(' ');
   const days: Partial<Site['events']> = l.id === 'gilded' ? [['Fri 7:00 PM', 'Sangeet', 'Four aunts, one dance, zero rehearsals.'], ['Sat 10:00 AM', 'Haldi', 'Wear something you don’t love.'], ['Sun 4:30 PM', 'Ceremony', 'Under the mandap, by the water.'], ['Sun 8:00 PM', 'Dinner and dancing', 'Until the horse goes home.']].map(([time, name, note], i) => ({ id: `e${i + 1}`, time, name, note, place: '' })) : s.events.map((e, i) => ({ ...e, note: !wedding ? '' : ['Seats fill from the front, so be kind and shuffle in.', 'Outside if the weather behaves.', 'Long tables. Sit next to someone new.', 'Until the neighbors call.'][i] ?? '' }));
   return {
-    ...s, date, time: l.id === 'gilded' ? '4:30 PM' : clock(s.events[0]?.time) || '4 PM', venue, address: city, city, look: l.id, colorway: l.colorways[0].id, rsvpBy: shiftDays(date, -35), say, open, tagline: line,
-    story: (TALES[occ] ?? TALES.other).map(([title, when, body], i) => ({ id: `s${i + 1}`, title, when, body: body.replace('#', a).replace('@', b), photo: '' })),
+    ...s, date, time: l.id === 'gilded' ? '4:30 PM' : clock(s.events[0]?.time) || '4 PM', venue, address: city, city, look: l.id, colorway: l.colorways[0].id, rsvpBy: shiftDays(date, -35), say, open, tagline: line, cover: cover && pic(cover), focus, gallery: album ? album.split(' ').map(pic) : [],
+    story: (TALES[occ] ?? TALES.other).map(([title, when, body], i) => ({ id: `s${i + 1}`, title, when, body: body.replace('#', a).replace('@', b), photo: told[i] && told[i] !== '-' ? pic(told[i]) : '' })),
     events: days as Site['events'],
     dress: wedding ? 'Summer formal. Color is welcome.' : 'Whatever you feel good in',
     hotels: wedding ? [{ id: 'h1', name: 'The Maker House', note: 'Ten minutes on foot. Ask for our rate.', url: 'https://example.com/' }, { id: 'h2', name: 'Harbor Rooms', note: 'Simple, clean, right by the train.', url: 'https://example.com/' }] : [],

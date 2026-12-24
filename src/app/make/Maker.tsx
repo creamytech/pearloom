@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { LOOKS } from '../../lib/looks';
 import { title } from '../../lib/site';
+import { arrows } from '../../lib/keys';
 import type { Phase } from '../../looks/phase';
 import { S, at, mayEdit, open, set, site as put, useStore } from '../store';
-import { Icon, Overlays, Pearl, Pick, Saved } from '../ui';
+import { Icon, Mark, Overlays, Pick, Saved } from '../ui';
 import { Live, type LiveApi } from './Live';
 import { Design, Place } from './Place';
 import { PARTS, Part, asksFor, partOf, type PartId } from './Parts';
@@ -23,11 +24,12 @@ function Content({ part, setPart, publish }: { part: PartId | ''; setPart: (p: P
         : <><h2>{book.visibility === 'draft' ? 'It’s ready when you are' : 'That’s the lot'}</h2><p>{book.visibility === 'draft' ? 'Put it online now and keep changing it later. Nothing is ever final.' : 'Change anything below, or press on the page itself and type.'}</p>{book.visibility === 'draft' && <button type="button" class="btn" onClick={publish}>Put it online</button>}</>}
       <div class="beads" role="img" aria-label={`${done} of ${asks.length} answered`}>{asks.map((a) => <i data-on={a.done(s) || undefined} data-now={a.id === now || undefined} />)}</div>
     </section>
-    <ul class="parts">{PARTS.map((p) => { const say = p.say(s), hidden = p.section && s.hidden.includes(p.section); return <li><button type="button" onClick={() => setPart(p.id)}><strong>{p.label}</strong><span>{hidden ? 'Hidden' : say || 'Empty'}</span></button></li>; })}</ul>
+    <ul class="parts">{PARTS.filter((p) => p.id !== 'photos').map((p) => { const say = p.say(s), hidden = p.section && s.hidden.includes(p.section); return <li><button type="button" onClick={() => setPart(p.id)}><strong>{p.label}</strong><span>{hidden ? 'Hidden' : say || 'Empty'}</span></button></li>; })}</ul>
   </>;
 }
 
-type Tab = 'place' | 'design' | 'words';
+type Tab = 'words' | 'photos' | 'place' | 'design';
+const TABS: [Tab, string][] = [['words', 'Words'], ['photos', 'Photos'], ['place', 'Place'], ['design', 'Design']];
 export default function Maker() {
   const { book, ready, missing } = useStore(), s = book.site, q = useRef(new URLSearchParams(location.search)).current;
   const [begun, setBegun] = useState(false), [tab, setTab] = useState<Tab>('words'), [part, setPart] = useState<PartId | ''>(''), [phase, setPhase] = useState<Phase>('before'), [phone, setPhone] = useState(false), [sheet, setSheet] = useState(false), [up, setUp] = useState(false);
@@ -41,25 +43,26 @@ export default function Maker() {
     if (!S.book.id) history.replaceState(null, '', q.has('new') ? '/make?new' : '/make');
     set({});
   })(); }, []);
-  if (missing) return <div class="lost"><Pearl /><h1>{missing}</h1><a class="btn" href="/plan">Go to your events</a></div>;
-  if (!ready) return <div class="lost" aria-busy="true"><Pearl /></div>;
+  if (missing) return <div class="lost"><Mark /><h1>{missing}</h1><a class="btn" href="/plan">Go to your events</a></div>;
+  if (!ready) return <div class="lost" aria-busy="true"><Mark /></div>;
   if (!begun) return <><Start q={q} done={() => setBegun(true)} /><Overlays /></>;
-  const go = (p: PartId | '') => { setPart(p); setTab('words'); if (p) api.current?.go(p === 'photos' ? (s.cover && !s.gallery.length ? 'names' : 'gallery') : p === 'when' ? 'names' : p); };
+  const show = (p: PartId | '') => { if (p === 'photos') { setPart(''); setTab('photos'); } else { setPart(p); setTab('words'); } };
+  const go = (p: PartId | '') => { show(p); if (p) api.current?.go(p === 'photos' ? (s.cover && !s.gallery.length ? 'names' : 'gallery') : p === 'when' ? 'names' : p); };
   const live = book.visibility !== 'draft', edit = mayEdit();
   return <div class="maker" data-up={up || undefined}>
     <header class="bar">
-      <a class="brand" href={at('/plan')} aria-label="Your planner"><Pearl /></a>
+      <a class="brand" href={at('/plan')} aria-label="Your planner"><Mark /></a>
       <strong class="who">{title(s)}</strong><Saved />
       <div class="mid-bar"><Pick small label="See the page" value={phase} set={setPhase} options={[['before', 'Before'], ['day', 'The day'], ['after', 'After']]} /><button type="button" class="round" aria-pressed={phone} aria-label={phone ? 'See it on a computer' : 'See it on a phone'} onClick={() => setPhone(!phone)}><Icon i={phone ? 'wide' : 'phone'} size={20} /></button></div>
       <a class="btn small line plan-link" href={at('/plan')}>Plan</a>
       {edit && <button type="button" class="btn small" onClick={() => setSheet(true)}>{live ? (book.unpublished ? 'Update the site' : 'Share') : 'Put it online'}</button>}
     </header>
-    {edit ? <aside class="panel glass" aria-label="Edit">
+    {edit ? <aside class="panel" aria-label="Edit">
       <button type="button" class="grab" aria-label={up ? 'Make the panel smaller' : 'Make the panel bigger'} aria-expanded={up} onClick={() => setUp(!up)}><i /></button>
-      <Pick label="What to change" value={tab} set={(t: Tab) => { setTab(t); setPart(''); }} options={[['words', 'Words'], ['place', 'Place'], ['design', 'Design']]} />
-      <div class="scroll" ref={scroll}>{tab === 'place' ? <Place /> : tab === 'design' ? <Design /> : <Content part={part} setPart={go} publish={() => setSheet(true)} />}</div>
-    </aside> : <aside class="panel glass"><p class="pad">You can look at this site but not change it. Ask the host for more access.</p></aside>}
-    <Live site={s} phase={phase} phone={phone} api={api} openPart={(id) => { const p = partOf(id); if (p && edit) { setPart(p); setTab('words'); setUp(true); } }} />
+      <div class="tabs" role="tablist" aria-label="What to change" onKeyDown={arrows}>{TABS.map(([t, name]) => <button type="button" role="tab" key={t} aria-selected={tab === t} tabIndex={tab === t ? 0 : -1} onClick={() => { setTab(t); setPart(''); if (t === 'photos') api.current?.go('names'); }}>{name}</button>)}</div>
+      <div class="scroll" ref={scroll}>{tab === 'photos' ? <Part id="photos" /> : tab === 'place' ? <Place /> : tab === 'design' ? <Design /> : <Content part={part} setPart={go} publish={() => setSheet(true)} />}</div>
+    </aside> : <aside class="panel"><p class="pad">You can look at this site but not change it. Ask the host for more access.</p></aside>}
+    <Live site={s} phase={phase} phone={phone} api={api} openPart={(id) => { const p = partOf(id); if (p && edit) { show(p); setUp(true); } }} />
     {sheet && <Publish close={() => setSheet(false)} />}<Overlays />
   </div>;
 }

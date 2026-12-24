@@ -15,7 +15,7 @@ import type { Site } from '../lib/site';
 
 export interface Picture { slot: string; blob: Blob }
 /** Which pictures this site should have. The same key means the ones it has still fit. */
-export const pictureKey = (s: Site) => stillKey(s, sceneOf(s));
+export async function pictureKey(s: Site) { await ready(); const scene = sceneOf(s); return stillKey(scene, layout(s, scene, compose(scene))); }
 
 /** Not every browser can write WebP. Those get a JPEG on the page's own color, since a JPEG can't be see-through. */
 async function pack(canvas: HTMLCanvasElement, fill: string[], type = 'image/webp', q = .86): Promise<Blob> {

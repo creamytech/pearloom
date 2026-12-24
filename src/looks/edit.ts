@@ -17,7 +17,7 @@ function words() {
     let was = '';
     el.addEventListener('focus', () => { was = read(); tell({ t: 'busy', on: true }); });
     el.addEventListener('blur', () => tell({ t: 'busy', on: false }));
-    el.addEventListener('input', () => { if (!read()) el.textContent = ''; tell({ t: 'edit', path, value: read() }); });
+    el.addEventListener('input', () => { if (!read()) el.textContent = ''; document.querySelectorAll(`[data-twin="${path}"]`).forEach((x) => { x.textContent = read(); }); tell({ t: 'edit', path, value: read() }); });
     el.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !(LONG.test(path) && e.shiftKey)) { e.preventDefault(); el.blur(); }
       if (e.key === 'Escape') { el.textContent = was; tell({ t: 'edit', path, value: was }); el.blur(); }
@@ -35,13 +35,13 @@ document.addEventListener('click', (e) => {
   const under = document.elementsFromPoint(e.clientX, e.clientY).find((x) => x.closest('[data-e]'))?.closest<HTMLElement>('[data-e]') ?? [...document.querySelectorAll<HTMLElement>('.hero [data-e]')].find((x) => { const r = x.getBoundingClientRect(); return e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom; });
   if (under && !document.querySelector('.hero[data-turned]')) under.focus();
   const s = t.closest('section[id]');
-  tell({ t: 'part', id: s ? s.id : t.closest('.hero') ? 'names' : t.closest('.cover') ? 'photos' : '', words: !!under });
+  tell({ t: 'part', id: s ? s.id : t.closest('.hero') ? 'names' : t.closest('.break,.end.shown') ? 'photos' : '', words: !!under });
 }, true);
 
 /** Put a newer version of the page in place of this one. */
 async function swap(html: string) {
   const next = new DOMParser().parseFromString(html, 'text/html'), root = document.documentElement, from = next.documentElement;
-  for (const a of ['data-look', 'data-face', 'data-plain', 'data-date', 'data-past', 'class', 'style']) { const v = from.getAttribute(a); if (v === null) root.removeAttribute(a); else root.setAttribute(a, v); }
+  for (const a of ['data-look', 'data-face', 'data-led', 'data-draws', 'data-date', 'data-past', 'class', 'style']) { const v = from.getAttribute(a); if (v === null) root.removeAttribute(a); else root.setAttribute(a, v); }
   // New type or a new skin: load it first, then let the old one go.
   await Promise.all(['data-face', 'data-skin'].map((k) => new Promise<void>((ok) => {
     const was = document.head.querySelector<HTMLLinkElement>(`link[${k}]`)!, now = next.head.querySelector<HTMLLinkElement>(`link[${k}]`)!, href = now.getAttribute('href')!; if (was.getAttribute('href') === href) return ok();
@@ -49,7 +49,7 @@ async function swap(html: string) {
   })));
   document.body.className = next.body.className;
   const y = scrollY, keep = new Map([...document.querySelectorAll<HTMLElement>('[data-tale]')].map((x) => [x.dataset.tale, x.querySelector('img')])), same = document.getElementById('place')?.textContent === next.getElementById('place')?.textContent;
-  for (const q of ['.jump', '.hero', 'main', '.end', '#place']) { const a = document.querySelector(q), b = next.querySelector(q); if (a && b) a.replaceWith(b); else if (a) a.remove(); else if (b) document.querySelector('.world')!.after(b); }
+  for (const q of ['.world', '.jump', '.hero', 'main', '.end', '.menu', '#place']) { const a = document.querySelector(q), b = next.querySelector(q); if (a && b) { if (q !== '.world') a.replaceWith(b); } else if (a) { if (q === '.world') return void location.reload(); a.remove(); } else if (b) document.querySelector(q === '#place' ? '.end' : '.sky')!.after(b); }
   if (same) document.querySelectorAll<HTMLElement>('[data-tale]').forEach((x) => { const i = keep.get(x.dataset.tale); if (i && !x.querySelector('img')) x.append(i); });
   document.title = next.title; scrollTo({ top: y, behavior: 'instant' }); mount(); words();
 }

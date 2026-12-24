@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { call } from '../lib/call';
 import { PLANS, type PlanId } from '../lib/plans';
 import { set, tell, trouble, useStore } from './store';
-import { Field, Form, Icon, Overlays, Pearl, buy } from './ui';
+import { Field, Form, Icon, Logo, Mark, Overlays, buy } from './ui';
 
 interface Me { user: { email: string; name: string }; plan: PlanId; password: boolean; confirmed: boolean }
 const say = (n: number, what: string) => (n === Infinity ? `as many ${what} as you like` : `${n} ${what}`);
@@ -21,10 +21,10 @@ export default function Account() {
       } catch (err) { if ((err as { status?: number }).status === 401) location.replace(`/login?next=${encodeURIComponent(location.pathname + location.search)}`); else trouble(err); }
     })();
   }, []);
-  if (!me) return <div class="lost" aria-busy="true"><Pearl /><Overlays /></div>;
+  if (!me) return <div class="lost" aria-busy="true"><Mark /><Overlays /></div>;
   const plan = PLANS[me.plan], up = (['pro', 'premium'] as const).filter((id) => PLANS[id].price > plan.price);
   return <div class="account">
-    <header class="bar"><a class="brand" href="/"><Pearl />Pearloom</a><a class="btn small line" href="/plan">Back to planning</a></header>
+    <header class="bar"><a class="brand" href="/"><Logo /></a><a class="btn small line" href="/plan">Back to planning</a></header>
     <main>
       <header class="page"><h1>{thanks ? `${plan.name} is yours` : 'Your account'}</h1><p>{thanks ? 'One payment, and that was it. A receipt is on its way to your inbox.' : me.user.email}</p>{thanks && <p><a class="btn" href={thanks}>Carry on</a></p>}</header>
       {!me.confirmed && <p class="nudge"><span>Confirm your address so guests get your letters.</span><button type="button" class="btn small" onClick={() => call('/api/auth/confirm', 'POST', {}).then(() => tell(`Sent to ${me.user.email}.`), trouble)}>Send me the link</button></p>}

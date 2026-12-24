@@ -14,7 +14,7 @@ const Chevron = () => <svg class="chev" width="14" height="14" viewBox="0 0 14 1
 const Tick = () => <svg class="tick" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8.5 3.2 3.2L13 5" /></svg>;
 const Arrow = ({ back }: { back?: boolean }) => <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={back ? 'm11 4-5 5 5 5' : 'm7 4 5 5-5 5'} /></svg>;
 
-/** A glass panel that hangs off a control. It sits above everything, so nothing can cut it off; on a phone it rises from the bottom. */
+/** A panel that hangs off a control. It sits above everything, so nothing can cut it off; on a phone it rises from the bottom. */
 export function Hang({ from, close, children, label, role = 'dialog', wide, id }: { from: RefObject<HTMLElement | null>; close: () => void; children: ComponentChildren; label: string; role?: 'dialog' | 'listbox'; wide?: number; id?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -28,7 +28,7 @@ export function Hang({ from, close, children, label, role = 'dialog', wide, id }
     document.addEventListener('pointerdown', out, true); document.addEventListener('focusin', out); document.addEventListener('keydown', key, true); addEventListener('scroll', place, true); addEventListener('resize', place);
     return () => { document.removeEventListener('pointerdown', out, true); document.removeEventListener('focusin', out); document.removeEventListener('keydown', key, true); removeEventListener('scroll', place, true); removeEventListener('resize', place); };
   }, []);
-  return <div class="hang glass" popover="manual" ref={ref} role={role} aria-label={label} id={id}>{children}</div>;
+  return <div class="hang plate" popover="manual" ref={ref} role={role} aria-label={label} id={id}>{children}</div>;
 }
 
 export interface Option<T extends string> { value: T; label: string; note?: string; group?: string }

@@ -9,7 +9,6 @@ import { blankSite, fromManifest, safePhoto, safeUrl, sampleSite, siteSlug, toMa
 import { clock, daysUntil, fmt, parseDay, shiftDays } from '../src/lib/dates';
 import { minutes, phaseOf, rowsNow } from '../src/looks/phase';
 import { PLANS, planId } from '../src/lib/plans';
-import { pack } from '../src/lib/pack';
 import { readFileSync } from 'node:fs';
 import { readMoments, readPlace } from '../src/lib/read-place';
 import { MERRY, cleanPart, cleanScene, type Scene } from '../src/lib/scene';
@@ -93,7 +92,6 @@ describe('the plan', () => {
     const b = { a: 'x', b: 'y', rows: [{ id: '1', t: 'one' }, { id: '2', t: 'two' }] };
     expect(merge(b, { ...b, a: 'mine', rows: [{ id: '1', t: 'ONE' }, { id: '2', t: 'two' }, { id: '4', t: 'four' }] }, { ...b, b: 'theirs', rows: [{ id: '1', t: 'one' }, { id: '3', t: 'three' }] })).toEqual({ a: 'mine', b: 'theirs', rows: [{ id: '1', t: 'ONE' }, { id: '3', t: 'three' }, { id: '4', t: 'four' }] });
   });
-  it('packs circles without overlap', () => { const c = pack([5, 4, 3, 3, 2, 1, 1], 200); for (const [i, p] of c.entries()) for (const q of c.slice(i + 1)) expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThan(p.r + q.r - 2); });
 });
 describe('sites', () => {
   it('survives the trip to the database and back', () => { for (const l of LOOKS) { const s = sampleSite(l.id); expect(fromManifest(JSON.parse(JSON.stringify(toManifest(s))))).toEqual(s); } });

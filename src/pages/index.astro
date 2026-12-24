@@ -1,122 +1,78 @@
 ---
+import '@fontsource/italiana/latin.css';
+import '@fontsource-variable/bodoni-moda/opsz.css';
+import '@fontsource/pinyon-script/latin.css';
+import '@fontsource-variable/jost';
+import '@fontsource/cormorant-upright/latin-400.css';
 import Page from '../layouts/Page.astro';
 import Plans from '../components/Plans.astro';
-import Builder from '../app/home/Builder';
-import { OCCASIONS } from '../lib/occasions';
-import { STOPS, SHOWS } from '../lib/showcase';
-import { STYLES, STYLE_NAME } from '../lib/scene';
-import pins from '../lib/pins.json';
-const stop = (id: string) => { const s = STOPS.find((x) => x.id === id)!; return { 'data-stop': id, 'data-shot': s.shot, 'data-shift': s.shift.join(), 'data-edge': s.edge.join(), 'data-tall-shift': s.tallShift.join(), 'data-tall-edge': s.tallEdge.join(), 'data-hour': s.hour, 'data-zoom': s.zoom ?? 1 }; };
-const book: [string, string, number, string][] = [['photo', 'Photographer', 3200, 'Book a photographer'], ['flowers', 'Flowers', 2400, 'Choose the flowers'], ['band', 'Band', 2900, 'Find music for the dancing'], ['cake', 'Cake', 650, 'Taste the cake']];
+import Place from '../components/Place.astro';
+import { GROUPS, OCCASIONS } from '../lib/occasions';
+/** The wall at the top: finished sites as they open, one for each sort of day. */
+const covers = [
+  { id: 'stay', a: 'Iris & Tom', b: 'June 12, 2027', pic: 'hands', to: '/looks/natural', face: 'italiana', at: '58% 50%', h: 100 },
+  { id: 'rosa', a: 'Rosa turns seventy', b: 'Saturday, March 20', pic: 'confetti', to: '/events/milestone-birthday', face: 'jost', at: '78% 50%', h: 84 },
+  { id: 'for', a: 'For Eleanor', b: '1938 to 2026', pic: 'magnolia', to: '/events/memorial', face: 'upright', at: '50% 40%', h: 92 },
+  { id: 'nia', a: 'Nia’s last weekend', b: 'Lisbon, May 7 to 9', pic: 'beach', to: '/events/bachelorette-party', face: 'bodoni', at: '62% 50%', h: 100 },
+  { id: 'forty', a: 'Gloria & Walt', b: 'Forty years in October', pic: 'smile', to: '/events/anniversary', face: 'script', at: '38% 50%', h: 86 },
+  { id: 'baby', a: 'Hello, Amara', b: 'Come and meet her', pic: 'newborn', to: '/events/sip-and-see', face: 'italiana', at: '50% 40%', h: 96 },
+  { id: 'leap', a: 'Dana did it', b: 'Class of 2027', pic: 'leap', to: '/events/graduation', face: 'jost', at: '56% 50%', h: 88 },
+];
+const book: [string, string, number, string][] = [['photo', 'Photographer', 3200, 'Book a photographer'], ['flowers', 'Flowers', 2400, 'Choose the flowers'], ['band', 'Band', 2900, 'Find the music'], ['cake', 'Cake', 650, 'Taste the cake']];
 const usd = (n: number) => `$${n.toLocaleString('en-US')}`;
 ---
-<Page title="Pearloom: a wedding website built around your place" description="Say where the wedding is and watch the place appear. Pearloom turns it into your website, your guest list and your plan. For weddings and every other event. Free to start.">
-  <link slot="head" rel="preload" as="image" href="/scenes/home-hill.webp" media="(min-aspect-ratio:1/1)" fetchpriority="high" />
-  <link slot="head" rel="preload" as="image" href="/scenes/home-hill-tall.webp" media="(max-aspect-ratio:1/1)" fetchpriority="high" />
-  <div class="sky" aria-hidden="true"></div>
-  <canvas class="world" aria-hidden="true"></canvas>
-
-  <section class="stop hero" {...stop('hill')}>
-    <picture class="still"><source media="(max-aspect-ratio:1/1)" srcset="/scenes/home-hill-tall.webp" /><img src="/scenes/home-hill.webp" alt="A villa in the hills with a wedding set out in its garden" width="1440" height="900" /></picture>
-    <div class="wrap"><Builder client:load /></div>
+<Page title="Pearloom: websites and planning for weddings and every other day" description="A website led by your photos, a drawing of your venue made from its address, and one plan for guests, budget and the day itself. For weddings, birthdays, reunions and memorials. Free to start.">
+  <link slot="head" rel="preload" as="image" href="/photos/hands.webp" fetchpriority="high" />
+  <section class="hero">
+    <div class="wrap top">
+      <h1>Plan the day.<br />Invite everyone.</h1>
+      <div><p class="lead">A website full of your own photos, and one plan behind it for the guests, the budget and the day itself. For weddings, and for every other day you gather people.</p>
+        <p class="go"><a class="btn big" href="/make" data-astro-prefetch="false">Start free</a><a class="btn big line" href="/looks">See the designs</a></p></div>
+    </div>
+    <div class="wall"><ul>{covers.map((c, i) => (
+      <li style={`--h:${c.h}%;--n:${i}`}><a class={`cover ${c.face} ${c.id}`} href={c.to}><img src={`/photos/${c.pic}${i ? '-s' : ''}.webp`} alt="" style={`object-position:${c.at}`} loading={i > 4 ? 'lazy' : 'eager'} /><span><b>{c.a}</b><small>{c.b}</small></span></a></li>
+    ))}</ul></div>
   </section>
 
-  <section class="stop site" {...stop('aisle')}>
-    <picture class="still"><source media="(max-aspect-ratio:1/1)" srcset="/scenes/home-aisle-tall.webp" /><img src="/scenes/home-aisle.webp" alt="" loading="lazy" width="1440" height="900" /></picture>
-    <div class="wrap">
-      <div class="names" aria-label="An example of a finished site"><p class="who">Noor <span>&amp;</span> Teddy</p><p class="when">Saturday, June 19, 2027. Val d’Orcia, Tuscany</p></div>
-      <div class="card glass lens"><h2>Then it’s your website</h2><p>Guests scroll and walk through it: up the path, down the aisle, to the table, into the evening. Your names, your words, your photos.</p><a class="btn" href="/looks">See finished sites</a></div>
+  <Place />
+
+  <section class="site wrap">
+    <figure><img src="/photos/vest.webp" alt="A couple holding each other in a garden" loading="lazy" width="1398" height="2100" /></figure>
+    <div class="say">
+      <h2>The website is mostly you</h2>
+      <p class="lead">Put in a few photos and your names. Every design is built to be looked at, reads well on a phone, and is free.</p>
+      <dl>
+        <div><dt>Replies</dt><dd>Each guest gets their own link. They answer in two taps, plus-ones and dinner included.</dd></div>
+        <div><dt>The day itself</dt><dd>That morning, the site turns into a running order that knows what time it is.</dd></div>
+        <div><dt>Gifts</dt><dd>Links go straight to your own registry. We never touch the money.</dd></div>
+        <div><dt>Afterwards</dt><dd>Same address, now with everyone’s photos on it.</dd></div>
+      </dl>
+      <div class="ask plate"><p class="q">Will you be there, Priya?</p><div class="row"><button type="button" class="btn" data-yes>With pleasure</button><button type="button" class="btn line" data-no>Sadly, no</button></div><p class="a" role="status">83 people have said yes</p></div>
     </div>
   </section>
 
-  <section class="stop plan" {...stop('table')}>
-    <picture class="still"><source media="(max-aspect-ratio:1/1)" srcset="/scenes/home-table-tall.webp" /><img src="/scenes/home-table.webp" alt="" loading="lazy" width="1440" height="900" /></picture>
-    <div class="wrap"><div class="side">
-      <h2>One yes moves everything</h2>
-      <p class="lead">Book someone and the budget, the to-do list and the day all know. Try it.</p>
-      <ul class="book glass">{book.map(([id, name, cost, todo], i) => <li><span><b>{name}</b><small>{usd(cost)}</small></span><button type="button" class="btn small line" aria-pressed={i === 0 ? 'true' : 'false'} data-book={id} data-cost={cost} data-todo={todo}>{i === 0 ? 'Booked' : 'Book'}</button></li>)}</ul>
-      <div class="sum glass"><p><span class="left">$26,800</span> left of $30,000</p><div class="bar" aria-hidden="true">{book.map(([id, , cost], i) => <i data-bar={id} style={`--w:${cost / 300}%`} class={i === 0 ? 'on' : ''}></i>)}</div>
-        <ul class="ticks">{book.map(([id, , , todo], i) => <li data-tick={id} class={i === 0 ? 'on' : ''}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8.5 3.2 3.2L13 5" /></svg>{todo}</li>)}</ul></div>
-    </div></div>
+  <section class="plan"><div class="wrap">
+    <div class="head"><h2>One yes moves everything</h2><p class="lead">Book someone and the budget, the to-do list and the day all know. Try it.</p></div>
+    <div class="desk">
+      <ul class="book">{book.map(([id, name, cost, todo], i) => <li><span><b>{name}</b><small>{usd(cost)}</small></span><button type="button" class="btn small line" aria-pressed={i === 0 ? 'true' : 'false'} data-book={id} data-cost={cost} data-todo={todo}>{i === 0 ? 'Booked' : 'Book'}</button></li>)}</ul>
+      <div class="sum"><p class="left">$26,800</p><p>left of $30,000</p><div class="bar" aria-hidden="true">{book.map(([id, , cost], i) => <i data-bar={id} style={`--w:${cost / 300}%`} class={i === 0 ? 'on' : ''}></i>)}</div></div>
+      <ul class="ticks">{book.map(([id, , , todo], i) => <li data-tick={id} class={i === 0 ? 'on' : ''}><i><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8.5 3.2 3.2L13 5" /></svg></i>{todo}</li>)}</ul>
+    </div>
+    <img class="table" src="/photos/feast.webp" alt="A long table laid for dinner, with candles and roses" loading="lazy" width="1700" height="1133" />
+  </div></section>
+
+  <section class="kinds wrap">
+    <h2>Whatever you’re gathering for</h2>
+    <div class="groups">{GROUPS.map((g) => <div><h3>{g}</h3><ul>{OCCASIONS.filter((o) => o.group === g && o.id !== 'story').map((o) => <li><a href={`/events/${o.id}`}>{o.label}</a></li>)}</ul></div>)}</div>
   </section>
 
-  <section class="stop day" {...stop('above')}>
-    <picture class="still"><source media="(max-aspect-ratio:1/1)" srcset="/scenes/home-above-tall.webp" /><img src="/scenes/home-above.webp" alt="" loading="lazy" width="1440" height="900" /></picture>
-    <ul class="pins" aria-label="The day, laid out on the place">
-      <li class="glass" data-pin="vow"><b>4:00</b>Vows under the arch</li><li class="glass" data-pin="feast"><b>6:30</b>Dinner, long tables</li><li class="glass" data-pin="home"><b>9:00</b>Dancing in the loggia</li>
-    </ul>
-    <div class="wrap"><div class="side">
-      <h2>Everyone knows where to be</h2>
-      <p class="lead">Your guests get a map of the actual place, the time for each part of it, and one button to answer.</p>
-      <div class="ask glass"><p class="q">Will you be there, Priya?</p><div class="row"><button type="button" class="btn" data-yes>With pleasure</button><button type="button" class="btn line" data-no>Sadly, no</button></div><p class="a" role="status">83 people have said yes</p></div>
-    </div></div>
-  </section>
+  <section class="price wrap"><div class="head"><h2>Pay once, or not at all</h2><p class="lead">Every design, every color and every reply is free. You pay when the party gets bigger.</p></div><Plans /></section>
 
-  <div class="over">
-    <section class="shows" data-shot="none" data-hour="day">
-      <div class="wrap">
-        <div class="head"><h2>Not only weddings</h2><p class="lead">Birthdays, reunions, showers, bar mitzvahs, and the days you’d rather not have to plan. Each gets its own place, in its own hand.</p></div>
-        <div class="scatter">{SHOWS.map((s) => <a class={`show ${s.id}`} href={`/events/${s.to}`}><img src={`/scenes/show-${s.id}.webp`} alt="" loading="lazy" width={s.w} height={s.h} /><span><b>{s.name}</b>{s.line}</span></a>)}</div>
-        <details class="all"><summary>All {OCCASIONS.length - 1} kinds of event</summary><ul>{OCCASIONS.filter((o) => o.id !== 'story').map((o) => <li><a href={`/events/${o.id}`}>{o.label}</a></li>)}</ul></details>
-      </div>
-    </section>
-
-    <section class="ways" data-shot="none" data-hour="day">
-      <div class="wrap head"><h2>One place, eight ways to draw it</h2><p class="lead">We pick the one that suits your day. You can change it whenever you like, and all of them are free.</p></div>
-      <div class="bands">{STYLES.map((s, i) => <button type="button" class={`band ${s}`} aria-pressed={i === 2 ? 'true' : 'false'} style={`--i:${i}`}><img src={`/scenes/style-${s}.webp`} alt="" loading="lazy" width="1280" height="620" /><span>{STYLE_NAME[s][0]}<small>{STYLE_NAME[s][1]}</small></span></button>)}</div>
-    </section>
-
-    <section class="price" data-shot="none" data-hour="day"><div class="wrap"><div class="head"><h2>Pay once, or not at all</h2><p class="lead">Every design, every color and every reply is free. You pay when the party gets bigger.</p></div><Plans /></div></section>
-  </div>
-
-  <section class="stop last dark" {...stop('night')}>
-    <picture class="still"><source media="(max-aspect-ratio:1/1)" srcset="/scenes/home-night-tall.webp" /><img src="/scenes/home-night.webp" alt="" loading="lazy" width="1440" height="900" /></picture>
-    <div class="wrap"><h2>So, where is it?</h2><a class="btn white big" href="/make" data-astro-prefetch="false">Start with a sentence</a></div>
-  </section>
-  <script is:inline type="application/json" id="pins" set:html={JSON.stringify(pins)}></script>
+  <section class="last"><div class="wrap"><div><h2>So, what’s the day?</h2><a class="btn big" href="/make" data-astro-prefetch="false">Start free</a></div><img src="/brand/pear-green.svg" alt="" width="440" height="610" loading="lazy" /></div></section>
 </Page>
 
 <script>
-  import type { Scene } from '../lib/scene';
-  import type { World } from '../scene/world';
   const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!, $$ = (s: string) => [...document.querySelectorAll<HTMLElement>(s)];
-  const stops = $$('[data-shot]'), pinAt = JSON.parse($('#pins').textContent!) as Record<string, Record<string, [number, number]>>, pins = $$('[data-pin]'), day = $('.day');
-  const hour = (h: string) => { document.body.dataset.hour = h; $('.nav').classList.toggle('dark', h === 'night'); };
-
-  // The light on the page follows whichever part you are reading.
-  const watch = () => { const now = stops.filter((s) => s.getBoundingClientRect().top < innerHeight * (s.dataset.hour === 'night' ? .92 : .5)).at(-1) ?? stops[0]; hour(now.dataset.hour!); };
-  addEventListener('scroll', watch, { passive: true }); watch();
-
-  let world: World | null = null, first: Promise<World | null> | null = null;
-  const place = () => { const w = (window as { wanted?: { scene: Scene; grow: boolean } }).wanted; if (w) start(true).then(async (x) => { if (!x) return tellStill(w.scene); await x.place(w.scene, w.grow); pinned(); dispatchEvent(new Event('placed')); }); };
-  /** No way to draw it here: show the nearest picture we have, honestly. */
-  function tellStill(s: Scene) { const i = $<HTMLImageElement>('.hero .still img'); document.querySelectorAll('.hero source').forEach((x) => x.remove()); i.src = `/scenes/style-${s.style}.webp`; dispatchEvent(new Event('placed')); }
-  function start(asked = false) {
-    return (first ??= (async () => {
-      const { World, able } = await import('../scene/world'); if (!able()) return null;
-      const [{ readPlace }, { HOME_SAYS }] = await Promise.all([import('../lib/read-place'), import('../lib/showcase')]);
-      try {
-        const w = new World($<HTMLCanvasElement>('.world')); await w.open(readPlace(HOME_SAYS, { occasion: 'wedding' }).scene, stops); world = w; w.handle($('.hero')); w.onMove = pinned;
-        // Hand over from the pictures once the live one has settled in the same spot.
-        const go = () => { document.documentElement.dataset.live = ''; pinned(); w.stage.onSettled = undefined; }; if (asked) go(); else w.stage.onSettled = go; return w;
-      } catch (err) { console.warn(err); return null; }
-    })());
-  }
-  function pinned() {
-    if (!day.getBoundingClientRect || day.getBoundingClientRect().bottom < -200 || day.getBoundingClientRect().top > innerHeight * 1.4) return;
-    const r = day.getBoundingClientRect(), live = 'live' in document.documentElement.dataset && world, tall = innerWidth < innerHeight, words = day.querySelector('.side')!.getBoundingClientRect();
-    for (const p of pins) {
-      const m = live ? world!.set.marks[p.dataset.pin as 'vow'] : null; let x: number, y: number;
-      if (live) { if (!m) { p.hidden = true; continue; } p.hidden = false; const s = world!.stage.spot(m.x, m.y, m.z + .2); x = s[0] * innerWidth; y = s[1] * innerHeight - r.top; }
-      else { p.hidden = false; const at = pinAt[tall ? 'home-above-tall' : 'home-above']?.[p.dataset.pin!]; if (!at) continue; const img = [tall ? 780 : 1440, tall ? 1300 : 900], box = day.querySelector('.still')!.getBoundingClientRect(), k = Math.max(box.width / img[0], box.height / img[1]); x = box.width / 2 + (at[0] - .5) * img[0] * k; y = box.height / 2 + (at[1] - .5) * img[1] * k; }
-      const half = p.offsetWidth / 2 + 10, tip = Math.min(innerWidth - half, Math.max(half, x)); p.style.setProperty('--tip', `${(x - tip).toFixed(1)}px`);
-      p.style.transform = `translate(${tip.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,calc(-100% - 1.1rem))`; p.style.opacity = tall && r.top + y > words.top - 40 ? '0' : '1';
-    }
-  }
-  addEventListener('resize', pinned); addEventListener('scroll', pinned, { passive: true }); pinned();
-  addEventListener('place', place); if ((window as { wanted?: unknown }).wanted) place();
-  const idle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 2500 }) : setTimeout(f, 900)); addEventListener('load', () => idle(() => start()), { once: true }); if (document.readyState === 'complete') idle(() => start());
-
   // Booking someone moves the money and ticks the list.
   const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`; let left = 26800, roll = 0;
   $$('[data-book]').forEach((b) => b.addEventListener('click', () => {
@@ -125,76 +81,45 @@ const usd = (n: number) => `$${n.toLocaleString('en-US')}`;
     const step = (t: number) => { const k = Math.min(1, (t - t0) / 700), e = 1 - (1 - k) ** 3; out.textContent = money(from + (left - from) * e); if (k < 1) roll = requestAnimationFrame(step); }; roll = requestAnimationFrame(step);
   }));
   const said = $('.ask .a'); $('[data-yes]').addEventListener('click', () => { said.textContent = 'Lovely. That makes 84 for dinner, and the caterer’s number just changed.'; }); $('[data-no]').addEventListener('click', () => { said.textContent = 'Thank you for telling us. Priya’s seat opens up for someone else.'; });
-  $$('.band').forEach((b) => { const open = () => $$('.band').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); b.addEventListener('click', open); b.addEventListener('pointerenter', (e) => { if ((e as PointerEvent).pointerType === 'mouse') open(); }); b.addEventListener('focus', open); });
 </script>
 
 <style>
-  .sky{position:fixed;inset:0;height:100lvh;z-index:-4;background:linear-gradient(var(--s1),var(--s2) 46%,var(--s3) 78%,#fff);transition:--s1 1.4s,--s2 1.4s,--s3 1.4s}
-  :global(body[data-hour=dusk]) .sky{--s1:#a3b3dc;--s2:#dcccd9;--s3:#f5dcc8}
-  :global(body[data-hour=night]) .sky{--s1:#0c1730;--s2:#24345b;--s3:#3b4468;background:linear-gradient(var(--s1),var(--s2) 50%,var(--s3) 74%,#111d30)}
-  .world{position:fixed;inset:0;width:100%;height:100lvh;z-index:-2;opacity:0;pointer-events:none;transition:opacity .5s}:global([data-live]) .world{opacity:1}:global([data-live]) .still{opacity:0;transition:opacity .4s .25s}
-  .stop{position:relative;min-height:100svh;overflow-x:clip}
-  .still{display:block;position:absolute;inset:0;z-index:-1;-webkit-mask:linear-gradient(#0000,#000 18vh,#000 calc(100% - 22vh),#0000);mask:linear-gradient(#0000,#000 18vh,#000 calc(100% - 22vh),#0000)}.still img{position:sticky;top:0;width:100%;height:100svh;object-fit:cover}
-  .hero .still{-webkit-mask-image:linear-gradient(#000 calc(100% - 22vh),#0000);mask-image:linear-gradient(#000 calc(100% - 22vh),#0000)}.last .still{-webkit-mask-image:linear-gradient(#0000,#000 18vh);mask-image:linear-gradient(#0000,#000 18vh)}
-  .lead{font-size:clamp(1.1rem,1.45vw,1.3rem);line-height:1.5;max-width:31rem}
-  :global(.nav){margin-bottom:-5rem}
+  .hero{overflow:clip}
+  .top{display:grid;grid-template-columns:1.35fr 1fr;gap:2rem 4rem;align-items:end;padding:clamp(2.2rem,5.5vh,4rem) 0 clamp(2.2rem,5vh,3.4rem)}
+  .top .lead{max-width:31rem}.go{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.6rem}
+  .wall ul{display:flex;align-items:flex-start;gap:clamp(.7rem,1.1vw,1.1rem);height:clamp(23rem,calc(100svh - 25.5rem),40rem);width:max-content;padding-left:max(1.25rem,calc((100vw - 84rem)/2))}
+  .wall li{height:var(--h);aspect-ratio:3/4.3;flex:none;animation:up .9s calc(var(--n)*70ms) var(--ease) backwards}.wall li:first-child{aspect-ratio:4/4.6}@keyframes up{from{opacity:0;transform:translateY(3rem)}}
+  .cover{position:relative;display:block;height:100%;overflow:hidden;border-radius:.3rem;color:#fff;text-decoration:none;background:var(--green)}.cover img{width:100%;height:100%;object-fit:cover;transition:scale 1.2s var(--ease)}.cover:hover img{scale:1.03}
+  .cover::after{content:"";position:absolute;inset:0;background:linear-gradient(#0a140e00 48%,#0a140eb8)}
+  .cover span{position:absolute;z-index:1;inset:auto 1.2rem 1.2rem}.cover b{display:block;font-weight:400;font-size:2.5rem;line-height:1;text-wrap:balance}.cover small{display:block;font-size:.98rem;margin-top:.6rem}
+  .italiana b{font-family:Italiana;font-size:3rem}.stay b{font-size:4rem}.jost b{font:300 2.4rem/1.02 "Jost Variable";letter-spacing:-.02em}.script b{font:400 3.2rem/.95 "Pinyon Script"}.bodoni b{font:400 2.5rem/1 "Bodoni Moda Variable"}.upright b{font:400 3rem/1 "Cormorant Upright"}
+  .for::after{background:linear-gradient(#0a140e33,#0a140e99)}
+  @supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){.wall ul{animation:slide linear both;animation-timeline:scroll();animation-range:0 120vh}@keyframes slide{to{transform:translateX(-24vw)}}}}
 
-  .hero{min-height:100svh;touch-action:pan-y;cursor:grab}.hero[data-held]{cursor:grabbing}
-  .hero .wrap{padding:clamp(6.5rem,14vh,9.5rem) 0 2rem;min-height:100svh;display:flex;flex-direction:column;align-items:flex-start}
-  .hero :global(h1){max-width:12ch}
-  .hero :global(.noun .f){display:inline}.hero :global(.face){font:inherit;letter-spacing:inherit;line-height:inherit;position:relative;white-space:nowrap;text-align:left}.hero :global(.face>span){text-decoration:underline;text-decoration-color:var(--gilt);text-decoration-thickness:1.5px;text-underline-offset:.13em}.hero :global(.face .chev){position:absolute;right:-.28em;top:.62em;width:.2em;height:.2em;stroke-width:1}
-  .hero :global(.face .q){margin-left:.02em}
-  .hero :global(.lead){margin:1.9rem 0 1.7rem;font-size:clamp(1.1rem,1.45vw,1.3rem);line-height:1.5;max-width:31rem}
-  .hero :global(.say){display:flex;align-items:center;gap:.4rem;width:min(100%,35rem);padding:.45rem;border-radius:99px}.hero :global(.say input){flex:1;min-width:0;height:3.1rem;padding:0 .4rem 0 1.3rem;outline:0;font-size:1.08rem;text-overflow:ellipsis}.hero :global(.say input::placeholder){color:#3c4b5a;opacity:1}.hero :global(.say:focus-within){outline:2px solid var(--ink);outline-offset:3px}
-  .hero :global(.heard){display:flex;flex-wrap:wrap;gap:.3rem .45rem;margin-top:1rem;max-width:35rem;min-height:2.6rem;align-items:center}
-  .hero :global(.heard>button),.hero :global(.heard>span:not(.sr)){padding:.42rem .95rem;border-radius:99px;background:#ffffff73;box-shadow:inset 0 0 0 1px #ffffff8c,inset 0 1px .5px #fff;font-size:.98rem;transition:background .2s}.hero :global(.heard>button:hover){background:#ffffffd9}
-  .hero :global(.heard>span:not(.sr)){animation:pop .5s var(--drop) backwards}@keyframes pop{from{opacity:0;scale:.7}}
-  .hero :global(.next){display:flex;align-items:center;gap:1.2rem;margin-top:.9rem}
-  .hero :global(.dock){display:flex;gap:.15rem;margin:auto 0 0 auto;padding:.45rem;border-radius:1.5rem;max-width:100%;overflow-x:auto;scrollbar-width:none}
-  .hero :global(.dock button){display:grid;justify-items:center;gap:.3rem;padding:.35rem .4rem .3rem;border-radius:1.1rem;font-size:.86rem;font-weight:500;transition:background .25s}.hero :global(.dock img){width:3.5rem;height:3.5rem;border-radius:.85rem;object-fit:cover;background:#fff;box-shadow:0 0 0 1px #1b2a3a1f;transition:scale .4s var(--drop)}.hero :global(.dock button:hover img){scale:1.06}.hero :global(.dock [aria-checked=true]){background:#fffc}.hero :global(.dock [aria-checked=true] img){box-shadow:0 0 0 2px var(--gilt)}
+  .site{display:grid;grid-template-columns:1fr 1fr;gap:clamp(2.5rem,7vw,7rem);align-items:center;padding:clamp(5rem,11vw,10rem) 0}
+  .site figure img{width:100%;height:auto;aspect-ratio:4/5.2;object-fit:cover;object-position:50% 30%;border-radius:.3rem}
+  .say .lead{margin:1.2rem 0 2rem;max-width:32rem}dl div{display:grid;grid-template-columns:8.5rem 1fr;gap:1rem;padding:1rem 0;border-top:1px solid var(--line)}dt{font-weight:560}dd{color:var(--ink-2)}
+  .ask{margin-top:1.6rem;padding:1.5rem 1.6rem 1.3rem;background:var(--pear-2);box-shadow:none}.ask .q{font:400 1.6rem/1.2 var(--display);letter-spacing:-.02em}.ask .row{display:flex;gap:.6rem;margin:1rem 0 .8rem;flex-wrap:wrap}.ask .a{color:var(--ink-2)}
 
-  .site .wrap{min-height:150svh;padding:12vh 0 12vh;display:flex;flex-direction:column;justify-content:space-between}
-  .names{position:relative;z-index:-3;text-align:center}.who{font:300 clamp(3.6rem,10.4vw,11rem)/1 var(--display);letter-spacing:-.03em}.who span{color:var(--gilt);font-size:.72em}.when{margin-top:1.2rem;font-size:clamp(1.05rem,1.5vw,1.3rem)}
-  .card{width:min(100%,29rem);padding:1.9rem 2rem 2rem;border-radius:1.8rem}.card h2,.side h2{font-size:clamp(2.1rem,3.5vw,3.3rem)}.card p{margin:.8rem 0 1.4rem}
-  .site,.plan,.day{margin-top:18vh}
+  .plan{background:var(--mist);padding:clamp(5rem,9vw,8.5rem) 0 0}.head{display:grid;grid-template-columns:1.35fr 1fr;gap:1.2rem 4rem;align-items:end;margin-bottom:clamp(2.2rem,4vw,3.6rem)}.head .lead{max-width:31rem}
+  .desk{position:relative;z-index:1;display:grid;grid-template-columns:1.25fr 1fr 1fr;background:#fff;border-radius:.5rem;box-shadow:0 0 0 1px var(--line)}.desk>*{padding:1.8rem 2rem}.desk>*+*{border-left:1px solid var(--line)}
+  .book li{display:flex;align-items:center;justify-content:space-between;padding:.7rem 0}.book{padding-block:1.1rem!important}.book li+li{border-top:1px solid var(--line)}.book b{font-weight:560;display:block}.book small{color:var(--ink-2);font-size:.95rem}.book .btn{min-width:6.4rem}.book [aria-pressed=true]{background:var(--green);--on:#fff;box-shadow:none}
+  .left{font:400 3.6rem/1 var(--display);letter-spacing:-.04em;font-variant-numeric:tabular-nums lining-nums}.left+p{color:var(--ink-2);margin-top:.4rem}
+  .bar{display:flex;gap:2px;height:.9rem;margin-top:2.2rem;background:var(--mist-2);overflow:hidden}.bar i{width:0;background:var(--green);transition:width .8s var(--ease)}.bar i.on{width:var(--w)}.bar i:nth-child(2){background:#5e8a4c}.bar i:nth-child(3){background:var(--rind)}.bar i:nth-child(4){background:var(--pear)}
+  .ticks{display:grid;align-content:center;gap:1rem}.ticks li{display:flex;gap:.8rem;align-items:center;color:var(--ink-2);transition:color .3s}.ticks i{flex:none;display:grid;place-items:center;width:1.4rem;height:1.4rem;border-radius:.25rem;box-shadow:inset 0 0 0 1.5px var(--line-2);color:#fff;transition:background .2s}.ticks path{stroke-dasharray:16;stroke-dashoffset:16;transition:stroke-dashoffset .4s .15s var(--ease)}.ticks .on{color:var(--ink)}.ticks .on i{background:var(--green);box-shadow:none}.ticks .on path{stroke-dashoffset:0}
+  .table{width:100%;height:min(40rem,70vh);object-fit:cover;margin-top:-4rem;border-radius:.3rem .3rem 0 0}
 
-  .plan .wrap,.day .wrap{min-height:120svh;display:flex;align-items:center;padding:12vh 0}.plan .side{margin-left:auto}.side{width:min(100%,29rem)}.side .lead{margin:1rem 0 1.6rem}
-  .book{padding:.5rem 1.1rem;border-radius:1.5rem}.book li{display:flex;align-items:center;justify-content:space-between;padding:.62rem 0}.book li+li{border-top:1px solid var(--line)}.book b{font-weight:540;display:block}.book small{color:var(--ink-2);font-size:.95rem}.book .btn{min-width:6.4rem}.book [aria-pressed=true]{background:var(--ink);--on:#fff}
-  .sum{margin-top:.8rem;padding:1.2rem 1.3rem;border-radius:1.5rem}.left{font:300 2.1rem/1 var(--display);font-variant-numeric:tabular-nums;margin-right:.3rem}
-  .bar{display:flex;gap:3px;height:.55rem;margin:1rem 0 1.1rem;border-radius:9px;background:#1b2a3a1c;overflow:hidden}.bar i{width:0;background:var(--ink);transition:width .8s var(--ease)}.bar i.on{width:var(--w)}.bar i:nth-child(2){background:#5d7da0}.bar i:nth-child(3){background:var(--gilt)}.bar i:nth-child(4){background:#c98f86}
-  .ticks{display:grid;grid-template-columns:1fr 1fr;gap:.4rem 1rem;font-size:.98rem}.ticks li{display:flex;gap:.45rem;align-items:flex-start;color:var(--ink-2);transition:color .3s}.ticks svg{flex:none;margin-top:.25rem}.ticks path{stroke-dasharray:16;stroke-dashoffset:16;transition:stroke-dashoffset .4s .15s var(--ease)}.ticks li::before{content:"";flex:none;width:1.05rem;height:1.05rem;margin:.22rem -1.5rem 0 0;border-radius:.34rem;box-shadow:inset 0 0 0 1.3px var(--line-2)}.ticks .on{color:var(--ink)}.ticks .on path{stroke-dashoffset:0}
-  .side{position:relative}
-  .pins{position:absolute;inset:0;pointer-events:none}.pins li{position:absolute;left:0;top:0;padding:.5rem .95rem;border-radius:99px;font-weight:500;white-space:nowrap;will-change:transform;transition:opacity .3s}.pins li::after{content:"";position:absolute;left:calc(50% + var(--tip,0px));top:100%;width:1.5px;height:1.05rem;background:linear-gradient(#fff,var(--gilt))}.pins b{font-weight:640;margin-right:.45rem;font-variant-numeric:tabular-nums}
-  .ask{padding:1.4rem 1.5rem 1.2rem;border-radius:1.6rem}.ask .q{font:350 1.5rem/1.2 var(--display)}.ask .row{display:flex;gap:.6rem;margin:1rem 0 .8rem;flex-wrap:wrap}.ask .a{color:var(--ink-2)}
+  .kinds{padding:clamp(5rem,10vw,9rem) 0}.kinds h2{max-width:14ch}.groups{columns:3 16rem;column-gap:3rem;margin-top:3rem}.groups>div{break-inside:avoid;margin-bottom:2.6rem}.groups h3{font:560 1rem/1.4 var(--text);letter-spacing:0;color:var(--moss);padding-bottom:.6rem;border-bottom:1px solid var(--line);margin-bottom:.7rem}
+  .kinds li a{display:block;width:fit-content;font:400 1.75rem/1.32 var(--display);letter-spacing:-.02em;text-decoration:none;background:linear-gradient(var(--pear),var(--pear)) 0 88%/0 .38em no-repeat;transition:background-size .35s var(--ease)}.kinds li a:is(:hover,:focus-visible){background-size:100% .38em}
+  .price{padding-bottom:clamp(5rem,10vw,9rem)}
 
-  .over{position:relative;background:linear-gradient(#fff0,#fff 9rem,#fff calc(100% - 16rem),#fff0);padding-top:12rem;margin-top:10vh}
-  .head{max-width:46rem}.wrap.head{max-width:80rem}.head .lead{margin-top:1.1rem;max-width:36rem}
-  .scatter{position:relative;display:grid;grid-template-columns:repeat(24,1fr);margin-top:1rem}
-  .show{position:relative;display:block;text-decoration:none}.show img{width:100%;height:auto;transition:scale 1.4s var(--ease);-webkit-mask:var(--fade) center/100% 100%;mask:var(--fade) center/100% 100%}.show:hover img{scale:1.03}.show span{position:absolute;left:8%;bottom:0;font-size:1.02rem;color:var(--ink-2)}.show b{display:block;font:350 clamp(1.35rem,2vw,1.9rem)/1.15 var(--display);color:var(--ink);margin-bottom:.15rem}.show:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
-  .asha{grid-column:9/25;grid-row:1;margin-top:-4rem}.walter{grid-column:1/10;grid-row:1;align-self:end;margin-bottom:-5rem}
-  .rose{grid-column:3/15;grid-row:2;margin-top:6rem}.sofia{grid-column:16/25;grid-row:2;margin-top:3rem}
-  .june{grid-column:1/17;grid-row:3;margin-top:2rem}.baby{grid-column:16/25;grid-row:3;align-self:center;margin-top:7rem}
-  .eli{grid-column:12/25;grid-row:4;margin-top:1rem}.reunion{grid-column:1/13;grid-row:4;align-self:end;margin-bottom:-6rem}
-  .cape{grid-column:10/23;grid-row:5;margin-top:2rem}
-  .show{--fade:url(/fade/all-1.webp)}.walter,.sofia,.eli{--fade:url(/fade/all-2.webp)}.rose,.baby,.reunion{--fade:url(/fade/all-3.webp)}
-  .show span{padding-top:.4rem}.show{padding-bottom:4.4rem}
-  .all{margin-top:4rem}.all summary{list-style:none;cursor:pointer;display:inline-flex;font-weight:540;text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:.24em}.all summary::-webkit-details-marker{display:none}.all ul{columns:4 12rem;margin-top:1.2rem}.all li a{display:block;padding:.35rem 0;text-decoration:none}.all li a:hover{text-decoration:underline}
+  .last{background:var(--pear);overflow:clip}.last .wrap{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2rem;min-height:30rem}.last h2{font-size:clamp(3rem,7.4vw,7rem);letter-spacing:-.032em;line-height:.99;color:var(--green);max-width:8ch;margin-bottom:2rem}.last img{height:36rem;width:auto;margin-block:-1rem -5rem;rotate:8deg}
 
-  .ways{padding-top:11rem}.bands{display:flex;height:min(37rem,72vh);margin-top:2.6rem;overflow:hidden}
-  .band{position:relative;flex:1 1 0;min-width:0;overflow:hidden;transition:flex-grow .9s var(--ease);text-align:left;background:#fff}.band[aria-pressed=true]{flex-grow:7}.band img{position:absolute;left:50%;top:0;width:auto;max-width:none;height:100%;min-width:62vw;object-fit:cover;translate:-50%}.band+.band{box-shadow:-1px 0 #fff}
-  .band.candlelit{background:#16203a}.band.gilded{background:#2a1a22}.band.natural,.band.clay{background:linear-gradient(#cfe0ee,#f2f6f9)}.band.watercolor,.band.ink{background:#fbfaf6}.band.papercut{background:#e9eef1}.band.porcelain{background:linear-gradient(#dfe7ee,#fff)}
-  .band span{position:absolute;left:1.2rem;bottom:1.1rem;font:350 1.5rem/1.15 var(--display);white-space:nowrap;padding:.6rem 1rem;border-radius:1rem;background:#ffffffd9;opacity:0;translate:0 .6rem;transition:opacity .3s,translate .5s var(--ease)}.band small{display:block;font:400 .98rem var(--text);color:var(--ink-2);margin-top:.15rem}.band[aria-pressed=true] span{opacity:1;translate:0;transition-delay:.35s}.band:focus-visible{outline-offset:-5px;outline-width:3px}
-  .price{padding:10rem 0 18rem}.price .head{margin-bottom:3.4rem}
-
-  .last .wrap{min-height:110svh;padding-top:17vh;text-align:center;color:#fff}.last h2{font-size:clamp(3rem,8vw,7.6rem);margin-bottom:2rem}.last::after{content:"";position:absolute;inset:auto 0 0;height:9rem;background:linear-gradient(#111d3000,#111d30);z-index:-1}
-
+  @media (max-width:60rem){.desk{grid-template-columns:1fr 1fr}.desk>.ticks{grid-column:1/-1;grid-template-columns:1fr 1fr;border:0;border-top:1px solid var(--line)}}
   @media (max-width:52rem){
-    .hero :global(h1){font-size:clamp(3rem,14.5vw,4.6rem)}.hero .wrap{padding-top:6rem;padding-bottom:6.4rem}.hero :global(.lead){margin:1rem 0 1.2rem}.hero :global(.heard){flex-wrap:nowrap;overflow-x:auto;max-width:none;width:calc(100% + 2.5rem);margin-inline:-1.25rem;padding-inline:1.25rem;scrollbar-width:none}.hero :global(.heard>*){flex:none}
-    .hero :global(.dock){margin-inline:auto}.hero :global(.dock img){width:3.1rem;height:3.1rem}
-    .site .wrap{padding:13vh 0 14vh}.plan .wrap{align-items:flex-end;min-height:160svh;padding-bottom:16vh}.day .wrap{align-items:flex-end;min-height:165svh;padding-bottom:16vh}.pins li{font-size:.95rem}
-    .plan .side,.day .side{padding:1.6rem 0 0}.side::before{content:"";position:absolute;z-index:-1;inset:-5.5rem -1.25rem -7rem;background:var(--veil);-webkit-mask:linear-gradient(#0000,#000 7rem,#000 calc(100% - 7rem),#0000);mask:linear-gradient(#0000,#000 7rem,#000 calc(100% - 7rem),#0000)}.plan{--veil:#f0d9cfeb}.day{--veil:#eef3f6e8}.ticks{grid-template-columns:1fr}
-    .scatter{display:flex;flex-direction:column}.show,.show.walter,.show.reunion{margin:0 -1.25rem;align-self:stretch}.show.sofia,.show.baby,.show.walter{width:86%}.show.sofia,.show.baby{margin-left:auto}.show+.show{margin-top:1.6rem}
-    .bands{flex-direction:column;height:84svh}.band img{width:100%;height:auto;min-width:0;top:50%;translate:-50% -50%}.band.band[aria-pressed=true]{flex-grow:6}.band span{padding:.45rem .8rem;font-size:1.25rem}
-    .price{padding-bottom:14rem}
+    .top,.head,.site{grid-template-columns:1fr}.top{gap:1.4rem;padding-top:1.4rem}.wall ul{height:25rem;overflow-x:auto;width:auto;scroll-snap-type:x proximity;padding-inline:1.25rem;scrollbar-width:none;animation:none}.wall li{scroll-snap-align:center}.stay b{font-size:3.4rem}.go .btn{flex:1}
+    .site figure{margin-inline:-1.25rem}.site figure img{border-radius:0;aspect-ratio:1}dl div{grid-template-columns:1fr;gap:.15rem}
+    .desk{grid-template-columns:1fr}.desk>*{padding:1.3rem 1.3rem}.desk>*+*{border-left:0;border-top:1px solid var(--line)}.desk>.ticks{grid-template-columns:1fr}.table{margin-inline:-1.25rem;width:calc(100% + 2.5rem);max-width:none;height:22rem;border-radius:0}
+    .last .wrap{grid-template-columns:1fr;min-height:0;padding-top:4rem}.last img{height:24rem;margin:0 -2rem -6rem auto}
   }
 </style>

@@ -11,7 +11,7 @@ const first = 'reunion', of = (id: string) => { const l = look(occasion(id).look
       <header><h1>What are you planning?</h1><p class="lead">Each one opens with its own running order, its own list of things to do, and a place drawn to suit it. Change any of it.</p></header>
       <div class="groups">{GROUPS.map((g) => <section><h2>{g}</h2><ul>{OCCASIONS.filter((o) => o.group === g && o.id !== 'story').map((o) => { const c = of(o.id); return <li style={`--p:${c.bg};--q:${c.to}`}><a href={`/events/${o.id}`} data-id={o.id} data-p={c.bg} data-q={c.to} data-where={`${EVENTS[o.id][3]}, ${EVENTS[o.id][4]}`}><img src={`/scenes/event-${o.id}-tall.webp`} alt="" width="780" height="1300" loading="lazy" />{o.label}</a></li>; })}</ul></section>)}</div>
     </div>
-    <div class="view" aria-hidden="true"><figure><img src={`/scenes/event-${first}-tall.webp`} alt="" width="780" height="1300" /><figcaption class="glass">{EVENTS[first][3]}, {EVENTS[first][4]}</figcaption></figure></div>
+    <div class="view" aria-hidden="true"><figure><img src={`/scenes/event-${first}-tall.webp`} alt="" width="780" height="1300" /><figcaption class="plate">{EVENTS[first][3]}, {EVENTS[first][4]}</figcaption></figure></div>
   </div>
 </Page>
 <script>

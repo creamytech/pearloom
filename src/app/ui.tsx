@@ -6,6 +6,7 @@ import { PLANS, type PlanId } from '../lib/plans';
 import type { Job } from '../server/write';
 import { check } from '../lib/forms';
 import { arrows } from '../lib/keys';
+import { NAME, NAME_WIDTH, PEAR } from '../lib/pear';
 import { S, set, signedIn, tell, trouble, useStore } from './store';
 
 export { Cards, Check, Choose, Count, Day, Files, Slide, Suggest, Switch, Time } from './controls';
@@ -18,7 +19,8 @@ const D: Record<string, string> = {
   again: 'M19.5 12a7.5 7.5 0 1 1-2.3-5.4M19.5 3.500v4h-4', plus: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6 6 18', check: 'M5 12.5l4.5 4.5L19 7', trash: 'M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7', up: 'M12 19V5M6 11l6-6 6 6', down: 'M12 5v14M6 13l6 6 6-6', back: 'M19 12H5M11 6l-6 6 6 6', next: 'M5 12h14M13 6l6 6-6 6', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', pen: 'M5 19l1-4L16 5l3 3L9 18l-4 1Z', look: 'M12 4a8 8 0 1 0 0 16c1.5 0 2-1 1.5-2.2-.6-1.5.3-2.8 2-2.8H18c1.2 0 2-1 2-2.5C20 7.5 16.5 4 12 4ZM8 11h.01M11 8h.01M15 8.5h.01', phone: 'M8 3h8v18H8zM11 18h2', call: 'M6.5 4 9 4.5 10 8.5 8 10c1 2.5 3.500 5 6 6l1.5-2 4 1 .5 2.5c0 1.5-1.5 2.5-3 2.5C10 19.5 4.5 14 4 7c0-1.5 1-3 2.5-3Z', wide: 'M3 5h18v11H3zM9 20h6', send: 'M4 12 20 5l-5 15-3.5-6L4 12Z', search: 'M10.5 4.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12ZM15 15l5 5', gift: 'M4 9h16v4H4zM5.5 13v7h13v-7M12 9v11M12 9C9 9 7.5 7.5 8 6s3-1.5 4 3c1-4.5 3.5-4.5 4-3s-1 3-4 3',
 };
 export const Icon = ({ i, size = 22 }: { i: string; size?: number }) => <svg class="i" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={D[i]} /></svg>;
-export const Pearl = () => <svg viewBox="0 0 40 40" aria-hidden="true" class="mark"><defs><radialGradient id="pearl" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#fff" /><stop offset=".45" stop-color="#e8eff6" /><stop offset=".8" stop-color="#b9cee0" /><stop offset="1" stop-color="#d9c3a0" /></radialGradient></defs><circle cx="20" cy="20" r="18" fill="url(#pearl)" /><circle cx="20" cy="20" r="18.2" fill="none" stroke="#b58d52" stroke-width="1.6" /><ellipse cx="14.5" cy="12" rx="5.4" ry="3.4" fill="#fff" transform="rotate(-32 14.5 12)" /></svg>;
+export const Mark = () => <svg class="mark" viewBox="8 -2 88 122" fill="currentColor" aria-hidden="true"><path d={PEAR} /></svg>;
+export const Logo = () => <svg class="logo" viewBox={`0 0 ${Math.round(80 + NAME_WIDTH * .92)} 96`} fill="currentColor" role="img" aria-label="Pearloom"><path transform="translate(-9 2) scale(.76)" d={PEAR} /><path transform="translate(76 78) scale(.92)" d={NAME} /></svg>;
 export const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 export const many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : more}`;
 
@@ -41,7 +43,7 @@ export function Cash({ label, value, set: put, quiet }: { label: string; value: 
   const [text, setText] = useState<string | null>(null), shown = value === null ? '' : value.toLocaleString('en-US', { maximumFractionDigits: 2 });
   return <Field class="cash" label={label} quiet={quiet} inputMode="decimal" placeholder="0" value={text ?? shown} onFocus={(e) => { setText(shown); const t = e.currentTarget; requestAnimationFrame(() => t.select()); }} onBlur={() => setText(null)} set={(v) => { setText(v); const n = parseFloat(v.replace(/[^\d.]/g, '')); put(v.trim() && Number.isFinite(n) ? n : null); }} />;
 }
-/** A row of choices under one piece of glass that slides to the one you pick. */
+/** A row of choices. A solid block slides to the one you pick. */
 export function Pick<T extends string>({ label, value, set: put, options, small }: { label: string; value: T; set: (v: T) => void; options: [T, ComponentChildren][]; small?: boolean }) {
   const box = useRef<HTMLDivElement>(null), n = options.findIndex(([v]) => v === value);
   useEffect(() => { const el = box.current, b = el?.querySelectorAll<HTMLElement>('button')[n]; if (!el || !b) return; const fit = () => { el.style.setProperty('--x', `${b.offsetLeft}px`); el.style.setProperty('--w', `${b.offsetWidth}px`); }; fit(); const o = new ResizeObserver(fit); o.observe(el); return () => o.disconnect(); }, [n, options.length]);

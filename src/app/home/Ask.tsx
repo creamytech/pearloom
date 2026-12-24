@@ -17,7 +17,7 @@ export default function Ask({ id }: { id: string }) {
       <h1 class={o.headline.length > 32 ? 'long' : ''}>{o.headline}</h1>
       {gentle && <p class="note">Free, whatever the size. There is nothing to pay at any point.</p>}
       <label class="ask" for="say">{gentle ? 'Where will it be?' : 'Where is it?'}</label>
-      <form class="say glass" onSubmit={(e) => { e.preventDefault(); if (text.trim()) setBuilt(text.trim()); else box.current?.focus(); }}>
+      <form class="say plate" onSubmit={(e) => { e.preventDefault(); if (text.trim()) setBuilt(text.trim()); else box.current?.focus(); }}>
         <input id="say" ref={box} value={text} maxLength={300} autocomplete="off" enterkeyhint="go" placeholder={`${example[0].toUpperCase()}${example.slice(1)}`} onInput={(e) => setText(e.currentTarget.value)} />
         <button class="btn">{gentle ? 'Show it' : 'Build it'}</button>
       </form>

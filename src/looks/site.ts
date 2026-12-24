@@ -27,7 +27,7 @@ export function setPhase(p: Phase, at?: number) {
 }
 
 // ── The place, drawn behind the page ──────────────────────────────────
-let world: World | null = null, stops: HTMLElement[] = [], pins: HTMLElement[] = [], waking: Promise<void> | null = null, shown = '';
+let world: World | null = null, stops: HTMLElement[] = [], pins: HTMLElement[] = [], waking: Promise<void> | null = null, shown = '', near = false;
 const told = () => JSON.parse($('#place')?.textContent || 'null') as { scene: Scene; tales: Moment[] } | null;
 /** The light follows whatever is being read. Night comes on a little early, so white words never land on a pale sky. */
 const light = () => { const now = stops.filter((s) => s.getBoundingClientRect().top < innerHeight * (s.dataset.hour === 'night' ? .8 : .5)).at(-1) ?? stops[0]; if (now) document.body.dataset.hour = now.dataset.hour; };
@@ -43,7 +43,9 @@ function pinned() {
   }
 }
 async function draw() {
-  const p = told(); if (!p || !('draw' in root.dataset)) return;
+  const p = told(); if (!p || !('draw' in root.dataset) || !stops.length) return;
+  // Nothing is fetched or drawn until the first place to see it is a screen or so away.
+  if (!world && !waking && !near) { await new Promise<void>((ok) => { const o = new IntersectionObserver((x) => { if (x.some((y) => y.isIntersecting)) { o.disconnect(); ok(); } }, { rootMargin: '140% 0px' }); stops.forEach((x) => o.observe(x)); setTimeout(ok, 6e5); }); if (near) return; near = true; }
   const key = JSON.stringify(p.scene);
   if (world) { world.again(stops); if (key !== shown) { shown = key; await world.place(p.scene, true); } pinned(); return void tales(); }
   return (waking ??= (async () => {
@@ -124,6 +126,17 @@ function giving(give: HTMLFormElement) {
   });
 }
 
+// ── Looking through the photos ────────────────────────────────────────
+const box = $<HTMLDialogElement>('.lightbox')!, big = box.querySelector('img')!; let shots: string[] = [], n = 0;
+const show = (i: number) => { n = (i + shots.length) % shots.length; big.src = shots[n]; box.querySelector('span')!.textContent = `${n + 1} of ${shots.length}`; if (shots.length > 1) new Image().src = shots[(n + 1) % shots.length]; };
+function album(all: string[], i: number) { shots = all; box.toggleAttribute('data-one', all.length < 2); show(i); box.showModal(); }
+box.addEventListener('click', (ev) => { const by = (ev.target as HTMLElement).dataset.by; if (by) show(n + +by); else if (ev.target !== big && !(ev.target as Element).matches('span')) box.close(); });
+box.addEventListener('keydown', (ev) => { if (ev.key === 'ArrowRight') show(n + 1); if (ev.key === 'ArrowLeft') show(n - 1); });
+{ let x = 0; box.addEventListener('pointerdown', (ev) => { x = ev.clientX; }); box.addEventListener('pointerup', (ev) => { const by = ev.clientX - x; if (Math.abs(by) > 50 && shots.length > 1) show(n + (by < 0 ? 1 : -1)); }); box.addEventListener('dragstart', (ev) => ev.preventDefault()); }
+
+/** The line across the top turns solid once the opening has gone past. */
+const top = () => $('.jump')?.toggleAttribute('data-solid', scrollY > ($('.hero')?.offsetHeight ?? 0) - 60);
+
 /** Wire up whatever is on the page now. The maker calls this again after every change. */
 export function mount() {
   kicker = $('.kicker'); wasKicker = kicker?.textContent ?? ''; head = $('#rsvp h2'); wasHead = head?.textContent ?? ''; rows = $$('.day li');
@@ -131,18 +144,18 @@ export function mount() {
   const pool = $('.crowd'); if (pool) new IntersectionObserver(([x], o) => { if (x.isIntersecting) { pool.dataset.in = ''; o.disconnect(); } }, { threshold: .3 }).observe(pool);
   if (root.dataset.date) { const away = $('.away'), n = daysUntil(root.dataset.date); if (away && n !== null && n > 0) away.textContent = `, ${daysAway(n).toLowerCase()}`; }
   const form = $<HTMLFormElement>('form.reply'); if (form) replying(form); const give = $<HTMLFormElement>('.give'); if (give) giving(give);
-  const box = $<HTMLDialogElement>('.lightbox')!; $$('[data-full]').forEach((b) => b.addEventListener('click', () => { box.querySelector('img')!.src = b.dataset.full!; box.showModal(); }));
+  const all = $$('[data-full]'); all.forEach((b, i) => b.addEventListener('click', () => album(all.map((x) => x.dataset.full!), i)));
+  const menu = $<HTMLDialogElement>('.menu'); $('.more-open')?.addEventListener('click', () => menu!.showModal()); menu?.addEventListener('click', (ev) => { if ((ev.target as Element).closest('a,.shut')) menu.close(); }); top();
   if (phase !== 'before') setPhase(phase, 18 * 60 + 40);
   void draw();
 }
 mount();
-$<HTMLDialogElement>('.lightbox')!.addEventListener('click', (ev) => { const box = ev.currentTarget as HTMLDialogElement; if (ev.target !== box.querySelector('img')) box.close(); });
 if (root.dataset.date && root.dataset.mode === 'live') { const tick = () => setPhase(phaseOf(root.dataset.date!, new Date())); tick(); setInterval(tick, 60000); }
 
 // Out of the way while you read down the page, back as soon as you look up.
 let was = scrollY, queued = false;
 addEventListener('scroll', () => { if (queued) return; queued = true; requestAnimationFrame(() => {
-  queued = false; light(); pinned(); const y = scrollY, nav = $('.jump'); if (!nav || Math.abs(y - was) < 8) return; nav.toggleAttribute('data-away', y > was && y > 160 && !nav.contains(document.activeElement)); was = y;
+  queued = false; light(); pinned(); top(); const y = scrollY, nav = $('.jump'); if (!nav || Math.abs(y - was) < 8) return; nav.toggleAttribute('data-away', y > was && y > 160 && !nav.contains(document.activeElement)); was = y;
 }); }, { passive: true });
 addEventListener('resize', pinned);
 

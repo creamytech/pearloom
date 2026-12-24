@@ -1,7 +1,8 @@
-/* The page is the dark, and the light comes from whatever is lit. */
-:root{color-scheme:dark;--card:linear-gradient(160deg,color-mix(in srgb,var(--c) 84%,transparent),color-mix(in srgb,var(--bg) 70%,transparent));--edge:inset 0 0 0 1px color-mix(in srgb,var(--a) 26%,transparent),inset 0 1.5px .5px -.5px color-mix(in srgb,var(--a) 75%,#fff),0 30px 80px -30px #000c,0 0 70px -30px color-mix(in srgb,var(--a) 60%,transparent);--s1:var(--bg);--s2:color-mix(in srgb,var(--c) 70%,var(--bg));--s3:color-mix(in srgb,var(--c) 60%,color-mix(in srgb,var(--a) 14%,var(--bg)))}
-.hero h1,.sign{text-shadow:0 0 .5em color-mix(in srgb,var(--a) 42%,transparent)}
-.on-page>.part{isolation:isolate}.on-page>.part::before{content:"";position:absolute;z-index:-1;left:-18vw;top:-14rem;width:70vw;height:44rem;background:radial-gradient(closest-side,color-mix(in srgb,var(--a) 15%,transparent),transparent)}.on-page>.part:nth-child(even)::before{left:auto;right:-20vw}.on-page{overflow-x:clip}
-.photo img,.pic>img,.cover img{filter:brightness(.92)}.on .glass{fill:#ffe6ae;stroke:#ffd27d}.glow{opacity:.5}
+/* The page is the dark, and the light comes from whatever is lit. Photos fall away into it at the edges. */
+:root{color-scheme:dark;--btn-r:99px;--field-r:.6rem;--card-r:.6rem;--photo-r:.25rem;--s1:var(--bg);--s2:color-mix(in srgb,var(--c) 70%,var(--bg));--s3:color-mix(in srgb,var(--c) 60%,color-mix(in srgb,var(--a) 14%,var(--bg)));--card:var(--c)}
+.names:not(.twin),.sign{text-shadow:0 0 .5em color-mix(in srgb,var(--a) 42%,transparent)}
+.pic>img{filter:brightness(.92) sepia(.14) saturate(1.06)}
+.break{margin-block:-3rem;z-index:1}.break .pic,.end.shown .pic{-webkit-mask:linear-gradient(#0000,#000 24%,#000 76%,#0000);mask:linear-gradient(#0000,#000 24%,#000 76%,#0000);background:none}.end.shown .pic{-webkit-mask:linear-gradient(#0000,#000 30%);mask:linear-gradient(#0000,#000 30%)}
+.on .glass{fill:#ffe6ae;stroke:#ffd27d}.glow{opacity:.5}
 /* Mountains and trees melt into the night here, so the names stand in front of them. */
-.hero .top,.end .in{z-index:0}
+.hero[data-shot] .top,.end[data-shot] .in{z-index:0}

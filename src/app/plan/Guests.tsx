@@ -2,7 +2,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { newGuest, type Guest, type Status } from '../../lib/book';
 import { fmt } from '../../lib/dates';
 import { peopleCsv, readPeople } from '../../lib/people';
-import { tally } from '../../lib/plan-math';
+import { avoids, tally } from '../../lib/plan-math';
 import { S, add, at, change, mayGuests, remove, tell, useStore } from '../store';
 import { Check, Choose, Field, Files, Icon, Pick, Sheet, Suggest, Switch, Words, copy, many } from '../ui';
 import { linkTo } from '../make/Publish';
@@ -50,7 +50,7 @@ export function Guests() {
     {b.guests.length > 0 && <>
       <div class="row finder"><label class="search"><Icon i="search" size={18} /><span class="sr">Find someone</span><input enterkeyhint="search" autocomplete="off" value={find} onInput={(e) => setFind(e.currentTarget.value)} placeholder="Find someone" /></label>{one > 0 ? <><button type="button" class="linkish" onClick={() => { remove('guests', [...picked], `${many(one, 'guest')} removed.`); setPicked(new Set()); }}>Remove {one}</button><button type="button" class="linkish" onClick={() => setPicked(new Set())}>Clear</button></> : <button type="button" class="linkish" onClick={() => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + peopleCsv(b.guests)], { type: 'text/csv' })); a.download = 'guests.csv'; a.click(); }}>Download</button>}</div>
       <ul class="people">{rows.map((x) => <li key={x.id} data-picked={picked.has(x.id) || undefined}>{may && <Check bare label={`Pick ${x.name}`} on={picked.has(x.id)} set={(on) => { const n = new Set(picked); if (on) n.add(x.id); else n.delete(x.id); setPicked(n); }} />}
-        <button type="button" class="who-row" onClick={() => setOpen(x.id)}><strong>{x.name}{x.plusName ? <em> and {x.plusName}</em> : x.plusOk && <em> +1</em>}</strong><small>{[x.party, x.diet && `No ${x.diet.replace(/^no\s+/i, '')}`, x.meal, x.table].filter(Boolean).join(', ') || x.email || 'No email yet'}</small></button><span class={`dot ${x.status}`} /><small class="st">{SAY[x.status]}</small></li>)}</ul>
+        <button type="button" class="who-row" onClick={() => setOpen(x.id)}><strong>{x.name}{x.plusName ? <em> and {x.plusName}</em> : x.plusOk && <em> +1</em>}</strong><small>{[x.party, avoids(x.diet), x.meal, x.table].filter(Boolean).join(', ') || x.email || 'No email yet'}</small></button><span class={`dot ${x.status}`} /><small class="st">{SAY[x.status]}</small></li>)}</ul>
       {!rows.length && <p class="empty">Nobody matches that.</p>}
       {(meals.length > 0 || diets.length > 0) && <section class="kitchen"><h2>For the kitchen</h2>{meals.length > 0 && <p>{meals.map(([m, n]) => `${n} ${m}`).join(', ')}.</p>}{diets.length > 0 && <ul>{diets.map((x) => <li>{x.name}: {x.diet}</li>)}</ul>}</section>}
     </>}

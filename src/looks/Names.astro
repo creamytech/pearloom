@@ -1,0 +1,11 @@
+---
+/**
+ * The names. Where they cross the edge of a photo they are set twice, once on
+ * the page and once inside the photo, so each letter changes color exactly at
+ * the edge. The second setting is only for looking at.
+ */
+interface Props { a: string; b: string; edit?: boolean; twin?: boolean }
+const { a, b, edit = false, twin = false } = Astro.props, Tag = twin ? 'span' : 'h1';
+const part = (k: 'a' | 'b') => (twin ? { 'data-twin': k } : edit ? { 'data-e': k, 'data-hint': 'Name' } : {});
+---
+<Tag class:list={['names', twin && 'twin']} aria-hidden={twin ? 'true' : undefined}><span class="n" {...part('a')}>{a}</span>{b && <><span class="and" aria-label={twin ? undefined : 'and'}>&amp;</span><span class="n" {...part('b')}>{b}</span></>}</Tag>

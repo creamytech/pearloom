@@ -10,8 +10,8 @@ const { title, description = 'Websites and planning for weddings and every other
   <link slot="head" rel="preload" as="image" href={`/scenes/home-${at}-tall.webp`} media="(max-aspect-ratio:1/1)" fetchpriority="high" />
   <div class:list={['small-page', `at-${at}`, `on-${side}`, at === 'night' && 'dark']}>
     <picture aria-hidden="true"><source media="(max-aspect-ratio:1/1)" srcset={`/scenes/home-${at}-tall.webp`} /><img src={`/scenes/home-${at}.webp`} alt="" width="1440" height="900" /></picture>
-    <a class="brand glass" href="/"><Mark />Pearloom</a>
-    <div class="box glass"><h1>{head}</h1><slot /></div>
+    <a class="brand plate" href="/"><Mark />Pearloom</a>
+    <div class="box plate"><h1>{head}</h1><slot /></div>
   </div>
 </Page>
 <style is:global>

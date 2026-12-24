@@ -1,4 +1,5 @@
 // Photos. Cloudflare R2 where it is set up, Supabase Storage otherwise.
+import { sizeName } from '../lib/shape';
 import { AwsClient } from 'aws4fetch';
 import { env } from './env';
 import { Fail } from './http';
@@ -27,7 +28,7 @@ export async function readPhoto(request: Request) {
   return { bytes, type: kind[1], ext: kind[2] };
 }
 export async function keepPhoto(folder: string, photo: Awaited<ReturnType<typeof readPhoto>>): Promise<string> {
-  const key = `${folder}${randomToken(12)}.${photo.ext}`, headers = { 'Content-Type': photo.type, 'Cache-Control': 'public, max-age=31536000, immutable' };
+  const key = `${folder}${randomToken(12)}${sizeName(photo.bytes)}.${photo.ext}`, headers = { 'Content-Type': photo.type, 'Cache-Control': 'public, max-age=31536000, immutable' };
   const body = photo.bytes as BodyInit;
   const res = useR2() ? await r2().fetch(r2Url(key), { method: 'PUT', body, headers }) : await supa(`object/photos/${key}`, { method: 'POST', body, headers });
   if (!res.ok) throw new Error(`photo store said ${res.status}: ${(await res.text()).slice(0, 200)}`);

@@ -18,6 +18,26 @@ export function PhotoDrop({ label, many, take, small }: { label: string; many?: 
   const [busy, setBusy] = useState(false);
   return <Files class={small ? 'slim' : ''} many={many} busy={busy} label={label} note={small ? undefined : many ? 'As many as you like' : undefined} accept="image/*,.heic,.heif" take={async (files) => { setBusy(true); const urls = await readPhotos(files, many ? 60 : 1); setBusy(false); if (urls.length) take(urls); }} />;
 }
+/** The photo the site opens on, and the part of it that has to stay in view however wide or tall the screen is. */
+function Big({ s }: { s: Site }) {
+  const box = useRef<HTMLElement>(null), [x, y] = (s.focus || '50 40').split(' ').map(Number), keep = (v: number) => Math.min(100, Math.max(0, Math.round(v)));
+  const to = (e: PointerEvent) => { const b = box.current!.getBoundingClientRect(); put({ focus: `${keep(((e.clientX - b.left) / b.width) * 100)} ${keep(((e.clientY - b.top) / b.height) * 100)}` }); };
+  const step: Record<string, [number, number]> = { ArrowLeft: [-4, 0], ArrowRight: [4, 0], ArrowUp: [0, -4], ArrowDown: [0, 4] };
+  return <><figure class="thumb big" ref={box} onPointerDown={(e) => { if ((e.target as Element).closest('.round')) return; e.preventDefault(); box.current!.setPointerCapture(e.pointerId); to(e); box.current!.querySelector<HTMLElement>('.aim')?.focus(); }} onPointerMove={(e) => { if (box.current!.hasPointerCapture(e.pointerId)) to(e); }}>
+    <img src={s.cover} alt="" draggable={false} />
+    <button type="button" class="aim" style={{ left: `${x}%`, top: `${y}%` }} aria-label="The part to keep in view. Arrow keys move it." onKeyDown={(e) => { const d = step[e.key]; if (d) { e.preventDefault(); put({ focus: `${keep(x + d[0])} ${keep(y + d[1])}` }); } }} />
+    <button type="button" class="round" aria-label="Remove the big photo" onClick={() => { const { cover, focus } = s; put({ cover: '', focus: '' }); tell('Removed.', { act: ['Undo', () => put({ cover, focus })] }); }}><Icon i="x" size={18} /></button>
+  </figure><p class="fine">Put the ring on what matters, like a face. It stays in view on every screen.</p></>;
+}
+/** The album. Tap a photo to move it, make it the big one, or take it out. */
+function Album({ s }: { s: Site }) {
+  const [at, setAt] = useState(-1), drag = useRef(0), g = s.gallery, on = at >= 0 && at < g.length;
+  const move = (from: number, to: number) => { const all = [...g], [x] = all.splice(from, 1); all.splice(to, 0, x); put({ gallery: all }); setAt((n) => (n === from ? to : -1)); };
+  return <>{g.length > 0 && <ul class="thumbs">{g.map((u, i) => <li key={u.slice(-60)} draggable onDragStart={() => { drag.current = i; }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { if (e.dataTransfer?.files.length) return; e.preventDefault(); move(drag.current, i); }}><button type="button" aria-pressed={at === i} aria-label={`Photo ${i + 1} of ${g.length}`} onClick={() => setAt(at === i ? -1 : i)}><img src={u} alt="" loading="lazy" /></button></li>)}</ul>}
+    {on && <div class="row tools"><button type="button" class="round" aria-label="Move earlier" disabled={!at} onClick={() => move(at, at - 1)}><Icon i="back" size={18} /></button><button type="button" class="round" aria-label="Move later" disabled={at === g.length - 1} onClick={() => move(at, at + 1)}><Icon i="next" size={18} /></button>
+      <button type="button" class="linkish" onClick={() => { const { cover, focus, gallery } = s, all = [...g], [x] = all.splice(at, 1); put({ cover: x, focus: '', gallery: cover ? [cover, ...all] : all }); setAt(-1); tell('That’s the big one now.', { act: ['Undo', () => put({ cover, focus, gallery })] }); }}>Make it the big one</button>
+      <button type="button" class="linkish" onClick={() => { put({ gallery: g.filter((_, n) => n !== at) }); setAt(-1); tell('Removed.', { act: ['Undo', () => put({ gallery: g })] }); }}>Remove</button></div>}</>;
+}
 type Row = { id: string };
 /** An ordered list anyone can add to, reorder and trim. */
 function Rows<T extends Row>({ rows, save, make, add, name, children }: { rows: T[]; save: (r: T[]) => void; make: () => T; add: string; name: (r: T, i: number) => string; children: (r: T, set: (p: Partial<T>) => void, i: number) => ComponentChildren }) {
@@ -53,7 +73,7 @@ const ASKED = ['Can I bring the kids?', 'Where do I park?', 'Can I bring someone
 const ASKED_GENTLE = ['Are children welcome?', 'Where do I park?', 'Should I send flowers?', 'Can I watch from far away?', 'Is it wheelchair friendly?'];
 
 export function Part({ id }: { id: PartId }) {
-  const { book: { site: s } } = useStore(), o = occasion(s.occasion), gentle = o.tone === 'gentle', pair = isPair(o.id), drag = useRef(-1);
+  const { book: { site: s } } = useStore(), o = occasion(s.occasion), gentle = o.tone === 'gentle', pair = isPair(o.id);
   const section = PARTS.find((p) => p.id === id)!.section, shown = section && !s.hidden.includes(section);
   const body = {
     names: () => <><Choose label="What is it?" value={s.occasion} set={(v) => { const n = occasion(v); put({ occasion: n.id, ...(isPair(n.id) ? {} : { b: '' }), ...(JSON.stringify(s.events.map((x) => x.name)) === JSON.stringify(o.schedule.map((x) => x[1])) ? { events: n.schedule.map(([t, name], i) => ({ id: `e${i + 1}`, time: clock(t), name, note: '', place: '' })) } : {}) }); }} options={GROUPS.flatMap((g) => OCCASIONS.filter((x) => x.group === g).map((x) => ({ value: x.id, label: x.label, group: g })))} />
@@ -64,9 +84,8 @@ export function Part({ id }: { id: PartId }) {
     when: () => <><div class="two"><Day label="Date" value={s.date} set={(date) => put({ date })} /><Time label="Starts" value={s.time} set={(time) => put({ time })} /></div>
       <p class="fine">The page counts down, changes on the day, and becomes a place for photos after it.</p></>,
     details: () => <><Field label="Name of the place" value={s.venue} set={(venue) => put({ venue })} placeholder="The Glasshouse" /><Field label="Address" value={s.address} set={(address) => put({ address })} autocomplete="off" hint="Guests get a map button." /><Field label="Town" value={s.city} set={(city) => put({ city })} placeholder="Hudson, New York" /><Field label="What to wear" value={s.dress} set={(dress) => put({ dress })} placeholder={gentle ? 'Her favorite color was yellow' : 'Summer formal. Color is welcome.'} /></>,
-    photos: () => <><h4>The big one</h4>{s.cover ? <figure class="thumb wide"><img src={s.cover} alt="" /><button type="button" class="round" aria-label="Remove the big photo" onClick={() => { const was = s.cover; put({ cover: '' }); tell('Removed.', { act: ['Undo', () => put({ cover: was })] }); }}><Icon i="x" size={18} /></button></figure> : <PhotoDrop label="Choose a photo, or drop one here" take={([cover]) => put({ cover })} />}
-      <h4>The rest</h4><ul class="thumbs">{s.gallery.map((u, i) => <li key={u.slice(-60)} draggable onDragStart={() => { drag.current = i; }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { if (e.dataTransfer?.files.length) return; e.preventDefault(); const g = [...s.gallery], [x] = g.splice(drag.current, 1); g.splice(i, 0, x); put({ gallery: g }); }}><img src={u} alt={`Photo ${i + 1}`} /><button type="button" class="round" aria-label={`Remove photo ${i + 1}`} onClick={() => { const was = s.gallery; put({ gallery: was.filter((_, n) => n !== i) }); tell('Removed.', { act: ['Undo', () => put({ gallery: was })] }); }}><Icon i="x" size={16} /></button></li>)}</ul>
-      <PhotoDrop many label="Add photos" take={(u) => put({ gallery: [...S.book.site.gallery, ...u] })} /></>,
+    photos: () => <><h4>The big one</h4>{s.cover ? <Big s={s} /> : <PhotoDrop label="Choose a photo, or drop one here" take={([cover]) => put({ cover, focus: '' })} />}
+      <h4>The rest</h4><Album s={s} /><PhotoDrop many label="Add photos" take={(u) => put({ gallery: [...S.book.site.gallery, ...u] })} /></>,
     story: () => <Rows rows={s.story} save={(story) => put({ story })} add={s.story.length ? 'Add another moment' : 'Add a moment'} make={() => ({ id: newId(), title: '', when: '', body: '', photo: '' })} name={(r, i) => r.title || `Moment ${i + 1}`}>{(r, set) => <>
       <div class="two uneven"><Field label="Title" value={r.title} set={(title) => set({ title })} placeholder={gentle ? 'The bakery years' : 'The wrong table'} /><Field label="When" value={r.when} set={(when) => set({ when })} placeholder="2019" /></div><Words label="What happened" value={r.body} set={(b) => set({ body: b })} rows={4} max={4000} />
       <Writer job="story" ask="Tell it in a few words: who, where, what went wrong." take={(b) => set({ body: b })} />
@@ -90,7 +109,7 @@ export const ASKS: Ask[] = [
   { id: 'b', part: 'names', q: () => 'And who’s the other one?', done: (s) => !isPair(s.occasion) || !!s.b, form: (s) => <Field quiet label="Second name" value={s.b} set={(b) => put({ b })} placeholder="Their first name" /> },
   { id: 'date', part: 'when', q: () => 'When is it?', done: (s) => !!s.date, form: (s) => <div class="two"><Day label="Date" value={s.date} set={(date) => put({ date })} /><Time label="Starts" value={s.time} set={(time) => put({ time })} /></div> },
   { id: 'place', part: 'details', q: () => 'Where is it?', done: (s) => !!s.venue, form: (s) => <><Field label="Name of the place" value={s.venue} set={(venue) => put({ venue })} /><Field label="Town" value={s.city} set={(city) => put({ city })} /></> },
-  { id: 'cover', part: 'photos', q: (s) => (isPair(s.occasion) ? 'Got a photo of you two?' : `Got a photo of ${s.a || 'them'}?`), done: (s) => !!s.cover, form: (s) => (s.cover ? <figure class="thumb wide"><img src={s.cover} alt="" /></figure> : <PhotoDrop label="Choose one, or drop it here" take={([cover]) => put({ cover })} />) },
+  { id: 'cover', part: 'photos', q: (s) => (isPair(s.occasion) ? 'Got a photo of you two?' : `Got a photo of ${s.a || 'them'}?`), done: (s) => !!s.cover, form: (s) => (s.cover ? <Big s={s} /> : <PhotoDrop label="Choose one, or drop it here" take={([cover]) => put({ cover, focus: '' })} />) },
   { id: 'line', part: 'names', q: () => 'One line at the top, in your own words?', done: (s) => !!s.tagline, form: (s) => <><Words quiet label="Your line" value={s.tagline} set={(tagline) => put({ tagline })} rows={2} max={280} /><Writer job="tagline" ask="Anything it should mention?" take={(tagline) => put({ tagline })} /></> },
   { id: 'story', part: 'story', q: (s) => (occasion(s.occasion).tone === 'gentle' ? 'What’s a story people should know?' : isPair(s.occasion) ? 'How did you two meet?' : `What’s a good story about ${s.a || 'them'}?`), done: (s) => s.story.some((x) => x.body), form: (s) => { const x = s.story[0] ?? { id: 'first', title: '', when: '', body: '', photo: '' }, set = (p: object) => put({ story: [{ ...x, ...p }, ...S.book.site.story.slice(1)] }); return <><Field label="Give it a title" value={x.title} set={(title) => set({ title })} /><Words label="What happened" value={x.body} set={(b) => set({ body: b })} max={4000} /><Writer job="story" ask="A few words is enough." take={(b) => set({ body: b })} /></>; } },
   { id: 'dress', part: 'details', q: () => 'What should people wear?', done: (s) => !!s.dress, form: (s) => <Field quiet label="What to wear" value={s.dress} set={(dress) => put({ dress })} placeholder="Whatever you’d dance in" /> },

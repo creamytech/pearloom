@@ -16,10 +16,10 @@ const OWED = 'pl-owed', owed = () => { try { return (localStorage.getItem(OWED) 
 /** If the page was closed halfway through, finish the job next time. Twice at most, in case it was the drawing that closed it. */
 export function finishPictures() { const [id, tries] = owed(), b = S.book; if (id && id === b.id && b.visibility !== 'draft' && !b.unpublished && Number(tries) < 3) void picture(b.site, () => {}).catch(() => {}); }
 async function picture(s: Site, say: (p: { n: number; of: number; first?: string } | null) => void) {
-  if (s.plain || !able()) return;
+  if (s.draw === 'none' || !able()) return;
   // Let the good news land first: taking pictures keeps a slow computer busy.
   await new Promise((r) => setTimeout(r, 900));
-  const { pictureKey, takePictures } = await import('../../scene/stills'), key = pictureKey(s), id = S.book.id; if (s.stills.key === key) return owe('');
+  const { pictureKey, takePictures } = await import('../../scene/stills'), key = await pictureKey(s), id = S.book.id; if (s.stills.key === key) return owe('');
   const [was, tries] = owed(); owe(`${id}:${was === id ? Number(tries) + 1 : 1}`);
   const stills: Record<string, string> = { key }; let first = '';
   await takePictures(s, async ({ slot, blob }, n, of) => { if (S.book.id !== id) throw new Error('moved on'); if (slot === 'card') first = URL.createObjectURL(blob); stills[slot] = (await call<{ url: string }>(`/api/book/${id}/photo`, 'POST', blob)).url; say({ n, of, first }); });
@@ -42,10 +42,10 @@ export function Publish({ close }: { close: () => void }) {
     } catch (err) { trouble(err, go); } finally { setBusy(false); }
   });
   // Their own place or nothing: a stand-in here would be somebody else's.
-  const first = shots?.first || book.site.stills.card;
-  const qr = useMemo(() => (live || done ? renderSVG(linkTo(), { border: 1, whiteColor: 'transparent', blackColor: '#1b2a3a' }) : ''), [live, done, book.slug, book.site.occasion]);
+  const first = book.site.cover || shots?.first || book.site.stills.card;
+  const qr = useMemo(() => (live || done ? renderSVG(linkTo(), { border: 1, whiteColor: 'transparent', blackColor: '#17382a' }) : ''), [live, done, book.slug, book.site.occasion]);
   if (done) return <Sheet title="You’re online" close={close}>
-    {(first || (!book.site.plain && able())) && <div class="cheer" aria-hidden="true" style={colorVars(colorway(look(book.site.look), book.site.colorway))}>{first && <img key={first} src={first} alt="" />}</div>}
+    {(first || (book.site.draw !== 'none' && able())) && <div class="cheer" aria-hidden="true" style={colorVars(colorway(look(book.site.look), book.site.colorway))}>{first && <img key={first} src={first} alt="" />}</div>}
     <a class="address" href={linkTo()} target="_blank">{linkTo().replace(/^https?:\/\//, '')}</a>
     <div class="row wrapit"><button class="btn" onClick={() => copy(linkTo())}><Icon i="copy" />Copy the link</button>{'share' in navigator && <button class="btn line" onClick={() => navigator.share({ url: linkTo() }).catch(() => {})}><Icon i="send" />Share</button>}<a class="btn line" href={linkTo()} target="_blank"><Icon i="open" />See it</a></div>
     <div class="qr"><span dangerouslySetInnerHTML={{ __html: qr }} /><p>Point a phone at this. <button type="button" class="linkish" onClick={() => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([renderSVG(linkTo(), { border: 2 })], { type: 'image/svg+xml' })); a.download = `${S.book.slug}-code.svg`; a.click(); }}>Download it</button> for menus and signs.</p></div>

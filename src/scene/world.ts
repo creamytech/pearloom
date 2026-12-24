@@ -36,7 +36,7 @@ export class World {
   }
   async open(scene: Scene, stops: HTMLElement[]) { this.stops = stops.map(readStop); await this.place(scene); }
   /** The page was redrawn around it: same place, new sections. */
-  again(stops: HTMLElement[]) { this.stops = stops.map(readStop); if (!this.set) return; this.fit(false); this.seen = ''; this.nudge(); }
+  again(stops: HTMLElement[]) { this.stops = stops.map(readStop); if (!this.set || !stops.length) return; this.fit(false); this.seen = ''; this.nudge(); }
   /** Put up a different place, letting it grow. */
   async place(scene: Scene, grow = false) {
     await ready(); const set = compose(scene); this.scene = scene; this.set = set; this.fit(false);
