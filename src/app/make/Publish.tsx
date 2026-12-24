@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { call } from '../../lib/call';
 import { siteSlug, slugify, type Site } from '../../lib/site';
 import { able } from '../../scene/able';
-import { look } from '../../lib/looks';
+import { colorVars, colorway, look } from '../../lib/looks';
 import type { Visibility } from '../../lib/book';
 import { S, at, notice, set, settle, signedIn, tell, trouble, useStore } from '../store';
 import { Cards, Field, Icon, Sheet, copy } from '../ui';
@@ -14,6 +14,8 @@ export const linkTo = () => `${location.origin}/${S.book.site.occasion}/${S.book
 /** After it goes online: photograph the place from every spot the page stops at, so guests never wait for it. */
 async function picture(s: Site, say: (p: { n: number; of: number; first?: string } | null) => void) {
   if (s.plain || !able()) return;
+  // Let the good news land first: taking pictures keeps a slow computer busy.
+  await new Promise((r) => setTimeout(r, 900));
   const { pictureKey, takePictures } = await import('../../scene/stills'), key = pictureKey(s), id = S.book.id; if (s.stills.key === key) return;
   const stills: Record<string, string> = { key }; let first = '';
   await takePictures(s, async ({ slot, blob }, n, of) => { if (S.book.id !== id) throw new Error('moved on'); if (slot === 'hero') first = URL.createObjectURL(blob); stills[slot] = (await call<{ url: string }>(`/api/book/${id}/photo`, 'POST', blob)).url; say({ n, of, first }); });
@@ -35,9 +37,11 @@ export function Publish({ close }: { close: () => void }) {
       await post({ action: 'publish', visibility: who, password: word }); set({ book: { ...S.book, unpublished: false } }); notice(); setDone(true); const sent = S.book.site; void picture(sent, setShots).then(() => setShots((x) => x && { ...x, n: x.of }), (err) => { console.warn(err); setShots(null); });
     } catch (err) { trouble(err, go); } finally { setBusy(false); }
   });
+  // Their own place or nothing: a stand-in here would be somebody else's.
+  const first = shots?.first || book.site.stills.hero;
   const qr = useMemo(() => (live || done ? renderSVG(linkTo(), { border: 1, whiteColor: 'transparent', blackColor: '#1b2a3a' }) : ''), [live, done, book.slug, book.site.occasion]);
   if (done) return <Sheet title="You’re online" close={close}>
-    <div class="cheer" aria-hidden="true"><img key={shots?.first ?? ''} src={shots?.first || `/scenes/style-${look(book.site.look).id}.webp`} alt="" /></div>
+    {(first || (!book.site.plain && able())) && <div class="cheer" aria-hidden="true" style={colorVars(colorway(look(book.site.look), book.site.colorway))}>{first && <img key={first} src={first} alt="" />}</div>}
     <a class="address" href={linkTo()} target="_blank">{linkTo().replace(/^https?:\/\//, '')}</a>
     <div class="row wrapit"><button class="btn" onClick={() => copy(linkTo())}><Icon i="copy" />Copy the link</button>{'share' in navigator && <button class="btn line" onClick={() => navigator.share({ url: linkTo() }).catch(() => {})}><Icon i="send" />Share</button>}<a class="btn line" href={linkTo()} target="_blank"><Icon i="open" />See it</a></div>
     <div class="qr"><span dangerouslySetInnerHTML={{ __html: qr }} /><p>Point a phone at this. <button type="button" class="linkish" onClick={() => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([renderSVG(linkTo(), { border: 2 })], { type: 'image/svg+xml' })); a.download = `${S.book.slug}-code.svg`; a.click(); }}>Download it</button> for menus and signs.</p></div>
