@@ -1,0 +1,53 @@
+---
+import '../styles/brand.css';
+import Mark from '../components/Mark.astro';
+interface Props { title: string; description: string; bare?: boolean; index?: boolean; path?: string }
+const { title, description, bare = false, index = true } = Astro.props;
+const url = new URL(Astro.url.pathname.replace(/\/$/, '') || '/', Astro.site);
+const here = (p: string) => (Astro.url.pathname.startsWith(p) ? 'page' : undefined);
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={url} />
+    {!index && <meta name="robots" content="noindex" />}
+    <meta name="theme-color" content="#FFFAFD" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <meta property="og:title" content={title} /><meta property="og:description" content={description} /><meta property="og:type" content="website" /><meta property="og:url" content={url} />
+    <meta property="og:image" content={new URL('/share.png', Astro.site)} /><meta name="twitter:card" content="summary_large_image" />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <svg class="goo-def" aria-hidden="true"><filter id="goo" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="14" /><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10" /></filter></svg>
+    {!bare && (
+      <header class="nav"><div class="wrap">
+        <a class="brand" href="/"><Mark />Pearloom</a>
+        <nav class="links" aria-label="Main"><a href="/looks" aria-current={here('/looks')}>Looks</a><a href="/events" aria-current={here('/events')}>Events</a><a href="/pricing" aria-current={here('/pricing')}>Pricing</a><a href="/plan" data-astro-prefetch="false">Planner</a></nav>
+        <a class="btn small" href="/make" data-astro-prefetch="false">Make a site</a>
+      </div></header>
+    )}
+    <main id="main"><slot /></main>
+    {!bare && (
+      <footer class="foot on-plum"><div class="wrap cols">
+        <div><a class="brand" href="/"><Mark />Pearloom</a><p>Websites and planning for weddings and every other day you gather people.</p></div>
+        <div><h2>Make</h2><a href="/make">Start a site</a><a href="/looks">Looks</a><a href="/plan">Planner</a></div>
+        <div><h2>Events</h2><a href="/events/wedding">Weddings</a><a href="/events/birthday">Birthdays</a><a href="/events/baby-shower">Baby showers</a><a href="/events/memorial">Memorials</a><a href="/events">All events</a></div>
+        <div><h2>Pearloom</h2><a href="/pricing">Pricing</a><a href="/login">Sign in</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div>
+      </div></footer>
+    )}
+    <script>
+      // The drop inside a button starts where you touched it.
+      document.addEventListener('pointerover', (e) => {
+        const b = (e.target as Element).closest<HTMLElement>('.btn');
+        if (!b) return;
+        const r = b.getBoundingClientRect();
+        b.style.setProperty('--mx', `${e.clientX - r.left}px`); b.style.setProperty('--my', `${e.clientY - r.top}px`);
+      }, { passive: true });
+    </script>
+  </body>
+</html>

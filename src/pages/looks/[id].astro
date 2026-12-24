@@ -1,0 +1,8 @@
+---
+// The gallery's full-size examples. Colorways switch on the client.
+import SiteView from '../../looks/Site.astro';
+import { LOOKS } from '../../lib/looks';
+import { sampleSite } from '../../lib/site';
+export const getStaticPaths = () => LOOKS.map((l) => ({ params: { id: l.id } }));
+---
+<SiteView site={sampleSite(Astro.params.id)} mode="example" />

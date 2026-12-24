@@ -1,0 +1,20 @@
+---
+import type { HeroProps } from './types';
+import { len } from './types';
+import { fmt } from '../../lib/dates';
+const { s, o, e } = Astro.props as HeroProps;
+const lines = [['a', s.a || o.label], ...(s.b ? [['b', s.b]] : [])] as [string, string][];
+const spikes = 18, burst = Array.from({ length: spikes * 2 }, (_, i) => { const r = i % 2 ? 78 : 100, t = (i / spikes) * Math.PI; return `${(Math.cos(t) * r).toFixed(1)},${(Math.sin(t) * r).toFixed(1)}`; }).join(' ');
+---
+<header class="hero">
+  <div class="top"><p class="kicker" {...e('kicker', o.kicker)}>{s.kicker || o.kicker}</p><p>{s.city || s.venue}</p></div>
+  <h1>
+    {lines.map(([k, v], i) => <>{i > 0 && <span class="amp">&amp;</span>}<span class="big" style={`--len:${len(v)}`} {...e(k, 'Name')}>{v}</span></>)}
+  </h1>
+  {o.tone !== 'gentle' && <div class="burst" aria-hidden="true"><svg viewBox="-104 -104 208 208"><polygon points={burst} /></svg><span>{s.date ? fmt(s.date, { year: 'numeric' }) : 'Soon'}<br />one night only</span></div>}
+  <div class="bill">
+    <p class="d">{fmt(s.date, { weekday: 'short' })} <b>{fmt(s.date, { month: 'short', day: 'numeric' }) || 'Date to come'}</b></p>
+    <p class="v">{s.venue || 'Place to come'}</p>
+    <p class="t" {...e('tagline', 'Add a line of your own')}>{s.tagline}</p>
+  </div>
+</header>

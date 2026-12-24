@@ -1,0 +1,27 @@
+---
+import type { HeroProps } from './types';
+import { longest } from './types';
+import { fmt } from '../../lib/dates';
+import { rng, seedOf } from '../../lib/art';
+const { s, o, e } = Astro.props as HeroProps;
+const rand = rng(seedOf(s.city + s.a + s.b)), hills = Array.from({ length: 3 }, (_, k) => { const y = 92 + k * 24; return `M0 ${y}C30 ${y - 14 - rand() * 26} 50 ${y + 10 - rand() * 18} 80 ${y - 8 - rand() * 16}S110 ${y - 4} 120 ${y - 12}V170H0Z`; });
+const sun = { x: 30 + rand() * 60, y: 34 + rand() * 20, r: 13 + rand() * 7 };
+const mark = `${(s.city || s.venue || 'Pearloom').split(',')[0]} · ${s.date ? fmt(s.date, { month: 'short', day: 'numeric', year: 'numeric' }) : 'soon'} · `.toUpperCase();
+---
+<header class="hero">
+  <div class="envelope">
+    <p class="air">By air mail</p>
+    <div class="post" aria-hidden="true">
+      <div class="stamp"><svg viewBox="0 0 120 150"><rect width="120" height="150" class="sky" /><circle cx={sun.x} cy={sun.y} r={sun.r} class="sun" />{hills.map((d, i) => <path d={d} class={`h${i}`} />)}<text x="9" y="141">{s.date ? fmt(s.date, { day: 'numeric' }) : '1'}</text></svg></div>
+      <svg class="cancel" viewBox="0 0 260 150"><defs><path id="ring" d="M75 75m-50 0a50 50 0 1 1 100 0a50 50 0 1 1 -100 0" /></defs><circle cx="75" cy="75" r="64" /><circle cx="75" cy="75" r="40" /><text textLength="306" lengthAdjust="spacing"><textPath href="#ring">{mark}</textPath></text>{[40, 58, 76, 94, 112].map((y) => <path d={`M142 ${y}q14-9 28 0t28 0 28 0 28 0`} />)}</svg>
+    </div>
+    <div class="to">
+      <p class="kicker" {...e('kicker', o.kicker)}>{s.kicker || o.kicker}</p>
+      <h1 style={`--len:${longest(s)}`}><span {...e('a', 'Name')}>{s.a || o.label}</span>{s.b && <><span class="amp"> &amp; </span><span {...e('b', 'Name')}>{s.b}</span></>}</h1>
+      <p class="line">{s.venue || 'Place to come'}</p>
+      <p class="line">{s.city || 'Town to come'}</p>
+      <p class="line">{fmt(s.date) || 'Date to come'}</p>
+    </div>
+  </div>
+  <p class="tagline" {...e('tagline', 'Add a line of your own')}>{s.tagline}</p>
+</header>

@@ -1,0 +1,19 @@
+---
+import type { HeroProps } from './types';
+import { longest } from './types';
+import { fmt } from '../../lib/dates';
+const { s, o, e } = Astro.props as HeroProps;
+---
+<header class="hero">
+  <div class="table">
+    <svg class="cut fork" viewBox="0 0 40 300" aria-hidden="true"><path d="M8 4v70c0 16 5 22 9 26l-2 180c0 18 10 18 10 0l-2-180c4-4 9-10 9-26V4h-4v64h-5V4h-6v64h-5V4z" /></svg>
+    <div class="plate"><div class="well">
+      <p class="kicker" {...e('kicker', o.kicker)}>{s.kicker || o.kicker}</p>
+      <h1 style={`--len:${longest(s)}`}><span {...e('a', 'Name')}>{s.a || o.label}</span>{s.b && <><span class="amp">&amp;</span><span {...e('b', 'Name')}>{s.b}</span></>}</h1>
+      <p class="date">{fmt(s.date, { month: 'long', day: 'numeric' }) || 'Date to come'}</p>
+    </div></div>
+    <svg class="cut knife" viewBox="0 0 40 300" aria-hidden="true"><path d="M14 296c-4-60-2-120 0-150V6c0-4 16 10 16 70 0 40-4 60-8 70 1 30 3 90 0 150 0 6-8 6-8 0z" /></svg>
+    <div class="cherries" aria-hidden="true"><i></i><i></i></div>
+  </div>
+  <p class="tagline"><span {...e('tagline', 'Add a line of your own')}>{s.tagline || [s.venue, s.city].filter(Boolean).join(', ') || o.headline}</span></p>
+</header>

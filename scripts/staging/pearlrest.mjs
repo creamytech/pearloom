@@ -9,7 +9,7 @@
 // README for the .env.local the app needs to point at this stack.
 import http from 'node:http';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, writeFileSync, readFileSync, existsSync, appendFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, existsSync, appendFileSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
 import pkg from 'pg';
 const { Pool } = pkg;
@@ -467,6 +467,19 @@ async function handleStorage(req, res, url) {
   let parts = url.pathname.split('/').filter(Boolean).slice(2); // after storage/v1 → ['object', ...]
   if (parts[0] !== 'object') { sendJson(res, 404, { error: 'not found' }); return; }
   parts = parts.slice(1);
+  if (parts[0] === 'list' && req.method === 'POST') {
+    const { prefix = '' } = JSON.parse((await readBody(req)).toString() || '{}');
+    const dir = normalize(join(STORAGE_DIR, parts[1], prefix));
+    const names = dir.startsWith(STORAGE_DIR) && existsSync(dir) ? readdirSync(dir, { withFileTypes: true }) : [];
+    sendJson(res, 200, names.map((n) => ({ name: n.name, id: n.isDirectory() ? null : n.name })));
+    return;
+  }
+  if (req.method === 'DELETE' && parts.length === 1) {
+    const { prefixes = [] } = JSON.parse((await readBody(req)).toString() || '{}');
+    for (const p of prefixes) { const f = normalize(join(STORAGE_DIR, parts[0], p)); if (f.startsWith(join(STORAGE_DIR, parts[0])) && existsSync(f)) rmSync(f); }
+    sendJson(res, 200, prefixes.map((name) => ({ name })));
+    return;
+  }
   const isPublic = parts[0] === 'public';
   if (isPublic) parts = parts.slice(1);
   const bucket = parts[0];

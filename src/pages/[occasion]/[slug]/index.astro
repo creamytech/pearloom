@@ -1,0 +1,29 @@
+---
+// A guest opens the site.
+import SiteView from '../../../looks/Site.astro';
+import Door from '../../../looks/Door.astro';
+import { db, eq } from '../../../server/db';
+import { crowdOf, guestPhotos, visit } from '../../../server/visit';
+import { originOf, sitePath } from '../../../server/origin';
+import { gateOpen } from '../../../server/gate';
+import { occasion as occasionOf } from '../../../lib/occasions';
+export const prerender = false;
+const { slug = '' } = Astro.params, token = Astro.url.searchParams.get('g') ?? '';
+const v = await visit(slug, Astro.cookies, token);
+if (!v) {
+  const moved = /^[a-z0-9-]{1,80}$/.test(slug) && (await db.one<{ new_subdomain: string }>('site_redirects', { old_subdomain: eq(slug) }));
+  if (moved) return Astro.redirect(`${sitePath(Astro.params.occasion!, moved.new_subdomain)}${Astro.url.search}`, 301);
+  return Astro.rewrite('/404');
+}
+if (v.state === 'draft' && !v.host) return Astro.rewrite('/404');
+if (Astro.params.occasion !== v.site.occasion) return Astro.redirect(sitePath(v.site.occasion, slug) + Astro.url.search, 301);
+
+const here = originOf(Astro.request) + sitePath(v.site.occasion, slug), open = v.state === 'open';
+const [coming, snaps] = open ? await Promise.all([crowdOf(v.row.id), guestPhotos(v.row)]) : [[], []];
+if (v.guest && !v.guest.openedAt) await db.update('guests', { id: eq(v.guest.id) }, { invite_opened_at: new Date().toISOString() }).catch(() => {});
+// Open pages are the same for everyone, so the edge can keep them a moment.
+const shared = open && !v.guest && gateOpen() && (v.visibility === 'public' || v.visibility === 'link');
+Astro.response.headers.set('Cache-Control', shared ? 'public, max-age=0, s-maxage=10, stale-while-revalidate=60' : 'private, no-store');
+const index = v.visibility === 'public' && open && !v.guest && occasionOf(v.site.occasion).id !== 'story';
+---
+{v.state === 'locked' ? <Door site={v.site} slug={slug} /> : <SiteView site={v.site} slug={open ? slug : undefined} coming={coming} snaps={snaps} guest={v.guest} index={index} canonical={here} ogImage={`${here}/card.png`} />}
