@@ -8,6 +8,7 @@ import { at, change, setTotal, site as put, useStore } from '../store';
 import { Cash, Day, Icon, many, usd } from '../ui';
 import { linkTo } from '../make/Publish';
 import { Scenery } from '../Scenery';
+import { able } from '../../scene/able';
 import { sceneOf } from '../../lib/scene-of';
 import type { Hour } from '../../lib/scene';
 
@@ -29,21 +30,21 @@ export function Today() {
   const at0 = new Date(), now = rowsNow(s.events.map((e) => minutes(e.time)), at0.getHours() * 60 + at0.getMinutes());
 
   // Their own place, in the light it is right now, with as much of it standing as has been booked.
-  const full = useMemo(() => sceneOf(s), [s]), { scene, still } = useMemo(() => (phase === 'before' ? placeSoFar(b, full) : { scene: full, still: [] }), [full, b.vendors, phase]), hour = scene.style === 'candlelit' ? 'night' : ['ink', 'watercolor'].includes(scene.style) ? 'golden' : lightNow(), dark = hour === 'night' || hour === 'dusk';
+  const full = useMemo(() => sceneOf(s), [s]), { scene, still } = useMemo(() => (phase === 'before' ? placeSoFar(b, full) : { scene: full, still: [] }), [full, b.vendors, phase]), hour = scene.style === 'candlelit' ? 'night' : ['ink', 'watercolor'].includes(scene.style) ? 'golden' : lightNow(), dark = hour === 'night' || hour === 'dusk', bare = !s.stills.hero && (s.plain || !able());
   const Back = <div class="sky" data-hour={hour}><Scenery scene={{ ...scene, hour }} shot="arrive" shift={[.14, -.13]} edge={[.1, 0, 0, .16]} tallShift={[0, -.17]} tallEdge={[0, 0, 0, .2]} zoom={.92} still={s.stills.hero ?? ''} /></div>;
 
   if (phase === 'day' && !gentle) return <div class="today day">
-    <header class={`hello${dark ? ' dark' : ''}`}>{Back}<h1>It’s today</h1><p>{now.now >= 0 ? `Right now: ${s.events[now.now].name}.` : 'Nothing has started yet. Eat something.'}{now.next >= 0 && ` Next: ${s.events[now.next].name} at ${s.events[now.next].time}.`}</p></header>
+    <header class={`hello${dark ? ' dark' : ''}${bare ? ' bare' : ''}`}>{Back}<h1>It’s today</h1><p>{now.now >= 0 ? `Right now: ${s.events[now.now].name}.` : 'Nothing has started yet. Eat something.'}{now.next >= 0 && ` Next: ${s.events[now.next].name} at ${s.events[now.next].time}.`}</p></header>
     <div class="cols"><section class="box"><h2>The running order</h2><ol class="runs">{s.events.map((e, i) => <li aria-current={i === now.now ? 'time' : undefined}><time>{e.time}</time><span>{e.name}{e.note && <small>{e.note}</small>}</span></li>)}</ol></section>
       <section class="box"><h2>Who’s arriving</h2>{calls.length ? <ol class="runs">{calls.map((v) => <li><time>{v.arrives || 'Any time'}</time><span>{v.name}<small>{v.contact || v.kind}</small></span>{v.phone && <a class="round" href={`tel:${v.phone.replace(/[^\d+]/g, '')}`} aria-label={`Call ${v.name}`}><Icon i="call" size={18} /></a>}</li>)}</ol> : <p>Booked vendors show up here with a button to call them.</p>}</section></div>
     <p class="big-line">{many(t.coming, 'person', 'people')} coming. {b.tables.length > 0 && <a href={at('/plan/tables')}>See the tables</a>}</p>
   </div>;
 
   return <div class="today">
-    <header class={`hello${dark ? ' dark' : ''}`}>{Back}
+    <header class={`hello${dark ? ' dark' : ''}${bare ? ' bare' : ''}`}>{Back}
       <h1>{n === null ? 'When is it?' : n > 1 ? <><b>{n}</b> days to go</> : n === 1 ? 'It’s tomorrow' : n === 0 ? 'It’s today' : 'It happened'}</h1>
       {n === null ? <Day quiet label="Date" value={s.date} set={(date) => put({ date })} /> : <p>{title(s)}, {fmt(s.date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}{s.venue && `, ${s.venue}`}</p>}
-      {!s.plain && still.length > 0 && <p class="soon">The place fills in as you book it. Still to come: <a href={at('/plan/vendors')}>{list(still)}</a>.</p>}</header>
+      {!bare && still.length > 0 && <p class="soon">The place fills in as you book it. Still to come: <a href={at('/plan/vendors')}>{list(still)}</a>.</p>}</header>
     <div class="stats glass"><Stat href={at('/plan/guests')} n={String(t.coming)} label="coming" /><Stat href={at('/plan/guests')} n={String(t.waiting)} label="yet to say" /><Stat href={at('/plan/money')} n={b.total ? usd(m.left) : '$'} label={b.total ? (m.left < 0 ? 'over budget' : 'not spoken for') : 'set a budget'} /><Stat href={at('/plan/todo')} n={String(b.tasks.filter((x) => !x.done).length)} label="to do" /></div>
     <div class="cols">
       <section class="box"><h2>{phase === 'after' ? 'Still open' : 'Next up'}</h2>

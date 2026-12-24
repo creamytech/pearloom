@@ -10,7 +10,7 @@ import { seedOf } from '../lib/art';
 import { compose } from '../server/engine';
 import { able } from '../scene/able';
 import { lamps, countLine } from './guests';
-import { layout, pinsFor, stillKey, type Part, type Stand } from './layout';
+import { layout, pinsFor, sameStills, stillKey, type Part, type Stand } from './layout';
 import Still from './Still.astro';
 import baseCss from './css/base.css?url';
 import natural from './skin/natural.css?url';
@@ -55,7 +55,7 @@ const skins = { natural, porcelain, watercolor, ink, papercut, candlelit, clay, 
 const l = lookOf(s.look), c = colorway(l, s.colorway), o = occasionOf(s.occasion), f = faceOf(s.face, l);
 const edit = mode === 'edit', gentle = o.tone === 'gentle', name = title(s), day = fmt(s.date), shown = visible(s);
 const e = (path: string, hint = '') => (edit ? { 'data-e': path, 'data-hint': hint } : {});
-const scene = sceneOf(s), set = compose(scene), plan = layout(s, scene, set), pics = s.plain || s.stills.key !== stillKey(s, scene) ? {} : s.stills;
+const scene = sceneOf(s), set = compose(scene), plan = layout(s, scene, set), pics = s.plain || !sameStills(s.stills.key, stillKey(s, scene)) ? {} : s.stills;
 /** Tells the camera where to be while this part is on screen. */
 const at = (x?: Stand) => (!x || s.plain ? {} : { 'data-shot': x.shot, 'data-hour': x.hour, 'data-shift': x.shift.join(), 'data-edge': x.edge.join(), 'data-tall-shift': x.tallShift.join(), 'data-tall-edge': x.tallEdge.join(), 'data-zoom': x.zoom });
 const night = (x?: Stand) => !l.dark && !s.plain && x?.hour === 'night' && 'night';

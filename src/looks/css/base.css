@@ -46,6 +46,8 @@ html:not(.dim) body[data-hour=night]{--s1:color-mix(in srgb,var(--ink) 26%,#0a13
 .hero{position:relative;min-height:100svh;display:grid;overflow-x:clip;touch-action:pan-y;color:var(--fg)}.hero[data-shot]{cursor:grab}.hero[data-held]{cursor:grabbing}
 .in{width:min(100% - 2.5rem,82rem);margin-inline:auto}
 .hero .in{display:flex;flex-direction:column;justify-content:space-between;gap:2rem;padding:clamp(5.6rem,12vh,8rem) 0 2.4rem}
+/* Nothing to draw with and no picture of it: close the gap the place would have stood in. */
+html:not([data-draw]) .hero:not(.pictured,.open-photo){min-height:min(72svh,40rem)}html:not([data-draw]) .hero:not(.pictured,.open-photo) .in{justify-content:center;gap:3rem}html:not([data-draw]) .end:not(.pictured){min-height:70svh}
 .hero .top{position:relative;z-index:-3}.hero .low{position:relative}
 .hero h1{font-family:var(--nm,var(--h));line-height:var(--nl);letter-spacing:var(--ns);font-size:min(calc(88vw/(var(--n1)*var(--room))),30svh,21rem);white-space:nowrap;text-wrap:nowrap}
 .hero .n{display:inline-block;min-width:.4em}.hero .and{display:inline-block;margin:0 .22em;font-size:.66em;color:var(--a)}
