@@ -7,6 +7,8 @@ One event is one `Book` (`src/lib/book.ts`): the site, guests, to-dos, costs,
 vendors and tables. The maker and the planner edit the same Book, which is why
 booking a photographer moves the budget, ticks the to-do and shows up on the day.
 
+Every site has a place, drawn in 3D from what the hosts said about it.
+
 ## How it fits together
 - **Saving.** `src/app/store.ts` holds the Book. Signed out, it is kept in the
   browser (`drafts.ts`). Making an account sends the whole thing up once
@@ -16,9 +18,9 @@ booking a photographer moves the budget, ticks the to-do and shows up on the day
   `sites.published_manifest` is what guests see. Nothing reaches guests until
   someone presses publish.
 - **One renderer.** `src/looks/Site.astro` draws every site: published, preview,
-  gallery and the live one in the maker. A look is a stylesheet in `looks/css`
-  and an opening in `looks/hero`. Sites made in the old app go through
-  `fromManifest`, so they render too.
+  gallery and the live one in the maker. A look is `looks/skin/<id>.css`, a face
+  is `looks/type/<id>.css`, and `looks/layout.ts` decides where each section
+  stands. Sites made in the old app go through `fromManifest`, so they render too.
 - **A page knows what day it is.** `looks/phase.ts` decides before, day or after,
   and the page changes itself.
 - **The server.** Browser code never talks to Supabase. Routes in
@@ -27,13 +29,33 @@ booking a photographer moves the budget, ticks the to-do and shows up on the day
 - **Old addresses keep working.** Redirects are in `astro.config.mjs`,
   `pages/dashboard` and `pages/editor`.
 
+## From a sentence to a place
+1. `lib/read-place.ts` turns words into a `Scene` (`lib/scene.ts`): setting,
+   building, trees, season, hour, colors, what's lying about, drawing style.
+2. The engine (`engine/`, Rust, built to `src/scene/place.wasm` with
+   `npm run engine`) arranges it: where the building goes, what grows, the
+   lights, the table. Same scene, same place, in the browser and on the server.
+3. `scene/shots.ts` stands the camera somewhere, `scene/gl.ts` draws it, and
+   `scene/world.ts` moves it as the page scrolls.
+4. The parts are modelled in `models/parts.py` and built to `public/kit` with
+   `python models/build.py <part>` (needs `pip install bpy`).
+5. Devices that can't draw it live get pictures. Ours are in `public/scenes`,
+   retaken with `scripts/scenes.mjs`. A host's are taken by `scene/stills.ts`
+   in their own browser when they put the site online.
+
+The live camera and the pictures must agree, or the page jumps as one takes over.
+After changing `gl.ts`, `shots.ts`, a model or the engine, retake ours and raise
+`DRAWING` in `looks/layout.ts` so hosts' own are taken again next time they publish.
+
 ## Rules that stay
 - Plain words on every control. Never sell it as "AI-powered".
+- No native browser fields or popups anywhere. See "Our own controls" in BRAND.md.
 - Pearloom never touches gift money. Links go to the couple's own registry.
 - Every look is free. Plans sell room (guests, events, photos, helpers), once,
   never by subscription. Numbers live in `src/lib/plans.ts` only.
 - Memorials and funerals are always free, and never playful: no "It's today!",
-  no bouncing, no confetti. `occasion().tone === 'gentle'` is the switch.
+  no bouncing, no balloons. `occasion().tone === 'gentle'` is the switch, and
+  `MERRY` in `lib/scene.ts` lists what never goes in the drawing.
 - Bachelor and bachelorette sites start as link-only.
 - Don't sell what isn't built.
 - A look must pass WCAG AA in all four of its colorways. `test/lib.test.ts` checks.
@@ -42,7 +64,8 @@ booking a photographer moves the budget, ticks the to-do and shows up on the day
 
 ## Before you say it works
 `npm run check && npm test && npm run build`, then `npm run e2e`, then open it on
-a phone-sized screen and look at it.
+a phone-sized screen and look at it. `cargo test --release` in `engine/` if you
+touched it.
 
 ## The database
 The schema is `supabase/migrations`, and the app uses a small part of it: `sites`,

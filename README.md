@@ -1,13 +1,16 @@
 # Pearloom
 
 Websites and planning for weddings, and for every other day people gather.
-Say one sentence, get a site with your names in it and a plan already filled in.
+Say one sentence, get a website drawn around the place you're having it, and a
+plan already filled in.
 
-Built with Astro, a little Preact, and Supabase. Runs on Vercel.
+Built with Astro, a little Preact, a place engine in Rust, and Supabase. Runs on
+Vercel.
 
 ## Run it
 
-You need Node 22 and Postgres 16. No accounts, no Docker.
+You need Node 22 and Postgres 16. No accounts, no Docker. Rust and Blender are
+only for changing the engine or the models: what they build is checked in.
 
 ```sh
 npm install
@@ -36,7 +39,10 @@ seat at a table. If that passes, the product works.
 | | |
 |---|---|
 | `src/pages` | Every address. Marketing pages are built ahead; the rest is made per visit. |
-| `src/looks` | The eight looks. One page, `Site.astro`, and one stylesheet and one opening each. |
+| `src/looks` | The eight looks. One page, `Site.astro`, a skin for each look and a file for each face. |
+| `engine` | Arranges a place from a few facts about it. Rust, built to `src/scene/place.wasm`. |
+| `src/scene` | Draws the place, moves the camera, and takes pictures of it. |
+| `models` | The buildings, trees and furniture, as code. |
 | `src/app` | The maker, the planner and the account page (Preact). |
 | `src/server` | Everything that touches the database, money, mail or files. |
 | `src/lib` | Plain functions shared by both sides. No browser, no server. |

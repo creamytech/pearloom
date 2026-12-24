@@ -85,8 +85,10 @@ export function layout(s: Site, scene: Scene, set: Set3): Plan {
   return { open: opening, hero, rows, tales: readMoments(s.story, scene.seed), end, runs };
 }
 
+/** Goes up when the drawing itself changes, so pictures taken before no longer count. */
+const DRAWING = 1;
 /** Which picture set belongs to this site as it stands. Change the place or the running order and the old pictures no longer fit. */
-export const stillKey = (s: Site, scene: Scene) => seedOf(JSON.stringify([scene, s.open, !!s.cover, s.hidden, s.a.length > 0, s.events.map((e) => [e.time, !!e.name]), s.story.map((x) => [x.title, !!x.photo]), !!s.hotels.length, s.gallery.length > 0])).toString(36);
+export const stillKey = (s: Site, scene: Scene) => seedOf(JSON.stringify([DRAWING, scene, s.open, !!s.cover, s.hidden, s.a.length > 0, s.events.map((e) => [e.time, !!e.name]), s.story.map((x) => [x.title, !!x.photo]), !!s.hotels.length, s.gallery.length > 0])).toString(36);
 
 /** What to write on the map: the first thing that happens at each spot. */
 export function pinsFor(s: Site, set: Set3): { mark: 'vow' | 'feast' | 'home'; name: string; time: string }[] {
