@@ -116,7 +116,7 @@ html:not([data-draw]) .hero[data-shot]:not(.pictured){min-height:min(72svh,40rem
 .on-page{position:relative;background:var(--page,var(--bg));z-index:0;overflow-x:clip}.on-page>.part:not(.break){padding-block:clamp(5rem,11vw,9.5rem)}.on-page>.tint{background:var(--tint)}
 /* Where the page meets the drawing it lets go slowly. */
 .on-place+.on-page{margin-top:clamp(4rem,12vh,8rem)}.on-page:not(:last-child){margin-bottom:clamp(4rem,12vh,8rem)}.hero[data-shot]+.today+main>.on-page:first-child{margin-top:clamp(3rem,8vh,6rem)}
-.on-page::before,.on-page::after{content:"";position:absolute;z-index:-1;left:0;right:0;height:clamp(4rem,12vh,8rem);pointer-events:none}.on-page::before{bottom:100%;background:linear-gradient(#0000,var(--page,var(--bg)))}.on-page::after{top:100%;background:linear-gradient(var(--page,var(--bg)),#0000)}.on-page:has(>.part:first-child:is(.break,.tint))::before,.on-page:has(>.band:last-child)::after,html:not([data-phase=after]) .on-page:has(>.band+.snaps:not([data-has]):last-child)::after{display:none}
+.on-page::before,.on-page::after{content:"";position:absolute;z-index:-1;left:0;right:0;height:clamp(4rem,12vh,8rem);pointer-events:none}.on-page::before{bottom:100%;background:linear-gradient(#0000,var(--page,var(--bg)))}.on-page::after{top:100%;background:linear-gradient(var(--page,var(--bg)),#0000)}/* It would wash out the last words on a photo. */.hero:not([data-shot])~main>.on-page:first-child::before,.on-page:has(>.part:first-child:is(.break,.tint))::before,.on-page:has(>.band:last-child)::after,html:not([data-phase=after]) .on-page:has(>.band+.snaps:not([data-has]):last-child)::after{display:none}
 .on-page{overflow:visible}main{overflow-x:clip}
 
 /* Standing in the place. */

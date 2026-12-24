@@ -6,3 +6,5 @@
 .on .glass{fill:#ffe6ae;stroke:#ffd27d}.glow{opacity:.5}
 /* Mountains and trees melt into the night here, so the names stand in front of them. */
 .hero[data-shot] .top,.end[data-shot] .in{z-index:0}
+/* The photo goes out like a candle, into the dark of the page. */
+.open-full .frames{-webkit-mask:linear-gradient(#000 66%,#0000);mask:linear-gradient(#000 66%,#0000)}
