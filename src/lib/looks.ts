@@ -54,9 +54,9 @@ export const LOOKS: Look[] = [
     cw('oxblood', 'Oxblood', '#FBF8F4', '#4F161B', '#4F161B', '#B08F86', '#EDE1DB'),
   ] },
   { id: 'papercut', name: 'Paper', line: 'Cut, folded and stacked, with real shadows between the sheets.', face: 'yeseva', colorways: [
-    cw('party', 'Garden party', '#FDF6EE', '#3A2434', '#C24E38', '#3F7D6B', '#F7DCC4'),
-    cw('kite', 'Kite', '#EFF5F8', '#1D3247', '#C75536', '#2F6B8F', '#C8DEE9'),
-    cw('mint', 'Mint', '#F1F6EF', '#1F3A30', '#C24E37', '#2F7A5E', '#CFE3D3'),
+    cw('party', 'Garden party', '#FDF6EE', '#3A2434', '#BC4631', '#3F7D6B', '#F7DCC4'),
+    cw('kite', 'Kite', '#EFF5F8', '#1D3247', '#B8492B', '#2F6B8F', '#C8DEE9'),
+    cw('mint', 'Mint', '#F1F6EF', '#1F3A30', '#BA4630', '#2F7A5E', '#CFE3D3'),
     cw('lilac', 'Lilac', '#F6F2F9', '#372650', '#8A55A8', '#C2633C', '#DFD3EC'),
   ] },
   { id: 'candlelit', name: 'Candlelit', line: 'After dark, with every window and every candle on.', face: 'upright', dark: true, colorways: [
@@ -66,10 +66,10 @@ export const LOOKS: Look[] = [
     cw('smoke', 'Smoke', '#18191B', '#F1EDE6', '#DDBE8C', '#9C9A96', '#2A2C2F'),
   ] },
   { id: 'clay', name: 'Clay', line: 'Round, bright, and pinched into shape by hand.', face: 'fredoka', colorways: [
-    cw('sunny', 'Sunny', '#FFF9EC', '#3A2A1C', '#C9531F', '#2E7F86', '#FCE7B6'),
-    cw('bubble', 'Bubblegum', '#FFF5F5', '#43202F', '#C93F62', '#3F7FB0', '#FBD9DE'),
-    cw('bigsky', 'Big sky', '#F0F8FD', '#1B3350', '#2672B8', '#C4601B', '#C5E2F5'),
-    cw('meadow', 'Meadow', '#F4FAEF', '#22381F', '#3B7D3D', '#C95A22', '#D0E8C0'),
+    cw('sunny', 'Sunny', '#FFF9EC', '#3A2A1C', '#BE4A17', '#2E7F86', '#FCE7B6'),
+    cw('bubble', 'Bubblegum', '#FFF5F5', '#43202F', '#C43A5D', '#3877A6', '#FBD9DE'),
+    cw('bigsky', 'Big sky', '#F0F8FD', '#1B3350', '#2672B8', '#BC5A16', '#C5E2F5'),
+    cw('meadow', 'Meadow', '#F4FAEF', '#22381F', '#3B7D3D', '#C0521C', '#D0E8C0'),
   ] },
   { id: 'gilded', name: 'Gilded', line: 'Deep lacquer, gold leaf, and a hush when people walk in.', face: 'poiret', dark: true, colorways: [
     cw('emerald', 'Emerald', '#0B2A22', '#F6EFDD', '#DDB76A', '#7FB59B', '#134034'),

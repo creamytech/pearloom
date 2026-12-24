@@ -8,7 +8,7 @@
   --ink:#1b2a3a;--ink-2:#4b5a6a;--paper:#fff;--mist:#eef3f7;--mist-2:#dfe8ef;--sky:#c9dcec;--line:#1b2a3a1f;--line-2:#1b2a3a3d;
   --gilt:#b58d52;--gilt-2:#8a6630;--leaf:#33684a;--rust:#a13a2a;--blush:#f3dcd6;
   --display:"Kalnia Variable","Kalnia",Georgia,serif;--text:"Hanken Grotesk Variable",system-ui,sans-serif;
-  --ease:cubic-bezier(.22,.8,.24,1);--drop:linear(0,.36 8%,.86 19%,1.06 28%,1.085 34%,1.03 48%,.992 62%,1);--goo:var(--drop);--settle:var(--ease);
+  --ease:cubic-bezier(.22,.8,.24,1);--drop:linear(0,.36 8%,.86 19%,1.06 28%,1.085 34%,1.03 48%,.992 62%,1);
   --r:1.1rem;
 }
 *,*::before,*::after{box-sizing:border-box}

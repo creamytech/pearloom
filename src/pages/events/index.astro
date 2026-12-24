@@ -26,12 +26,12 @@ const first = 'reunion', of = (id: string) => { const l = look(occasion(id).look
 </script>
 <style is:global>
   @property --p{syntax:"<color>";inherits:true;initial-value:#c9dcec}@property --q{syntax:"<color>";inherits:true;initial-value:#fff}
-  .view figure{position:absolute;inset:0;animation:come .9s var(--ease)}.view img{width:100%;height:100%;object-fit:cover}.view figcaption{position:absolute;left:58%;bottom:3.2rem;translate:-50%;white-space:nowrap;padding:.5rem 1.1rem;border-radius:99px;font-size:.98rem}.view [data-out]{opacity:0;transition:opacity .6s}@keyframes come{from{opacity:0;transform:translateY(3%) scale(1.03)}}
+  .view figure{position:absolute;inset:0 0 0 46vw;-webkit-mask:linear-gradient(90deg,#0000,#000 34%);mask:linear-gradient(90deg,#0000,#000 34%);animation:come .9s var(--ease)}.view img{width:100%;height:100%;object-fit:cover}.view figcaption{position:absolute;left:58%;bottom:3.2rem;translate:-50%;white-space:nowrap;padding:.5rem 1.1rem;border-radius:99px;font-size:.98rem}.view [data-out]{opacity:0;transition:opacity .6s}@keyframes come{from{opacity:0;transform:translateY(3%) scale(1.03)}}
 </style>
 <style>
   :global(.nav){margin-bottom:-5rem}
   .all{position:relative;isolation:isolate;background:#fff}
-  .view{position:sticky;bottom:0;height:100svh;width:47vw;margin:-100svh 0 0 auto;z-index:-1;overflow:hidden;background:linear-gradient(var(--p),var(--q) 62%,#fff 92%);transition:--p .9s,--q .9s;-webkit-mask:linear-gradient(90deg,#0000,#000 34%);mask:linear-gradient(90deg,#0000,#000 34%)}
+  .view{position:sticky;bottom:0;height:100svh;margin:-100svh 0 0;z-index:-1;overflow:hidden;background:linear-gradient(var(--p),var(--q) 62%,#fff 92%);transition:--p .9s,--q .9s;-webkit-mask:linear-gradient(90deg,#0000 26%,#0001 36%,#0005 48%,#000b 60%,#000 74%);mask:linear-gradient(90deg,#0000 26%,#0001 36%,#0005 48%,#000b 60%,#000 74%)}
   header{padding:clamp(7rem,17vh,10rem) 0 clamp(2.5rem,6vw,4.5rem);max-width:39rem}h1{font-size:clamp(3rem,6.4vw,6.4rem)}.lead{font-size:clamp(1.1rem,1.45vw,1.3rem);line-height:1.5;margin-top:1.4rem;max-width:31rem}
   .groups{width:min(100%,39rem);padding-bottom:8rem}section+section{margin-top:3.4rem}h2{font:540 1.02rem/1.4 var(--text);letter-spacing:0;color:var(--gilt-2);padding-bottom:.7rem;border-bottom:1px solid var(--line);margin-bottom:.9rem}
   li a{display:block;font:300 clamp(1.8rem,3.1vw,2.9rem)/1.18 var(--display);letter-spacing:-.015em;text-decoration:none;padding:.14em 0;transition:translate .5s var(--ease)}li a:hover,li a:focus-visible{translate:.5rem}li img{display:none}

@@ -38,16 +38,22 @@ function set(lines: string[], font: string, b: Box) {
 export type Art = { bytes: Uint8Array; type: string } | null;
 const under = (art: Art) => (art ? `<image x="0" y="-60" width="${W}" height="750" preserveAspectRatio="xMidYMax slice" href="data:${art.type};base64,${Buffer.from(art.bytes).toString('base64')}"/>` : '');
 
+/** A breath of the page's own color behind the words, so trees never run through a name. */
+const veil = (lo: string, hi = lo) => `<defs><linearGradient id="v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hi}" stop-opacity=".95"/><stop offset=".62" stop-color="${lo}" stop-opacity=".72"/><stop offset="1" stop-color="${lo}" stop-opacity="0"/></linearGradient></defs><rect width="${W}" height="400" fill="url(#v)"/>`;
+
 export function card(s: Site, width = W, art: Art = null): Uint8Array {
   const l = look(s.look), c = colorway(l, s.colorway), name = title(s), oneLine = s.b ? `${s.a} & ${s.b}` : s.a || name;
   const lines = [...oneLine].length > 17 && s.b ? [`${s.a} &`, s.b] : [oneLine], facts = [fmt(s.date, { month: 'long', day: 'numeric', year: 'numeric' }), s.city || s.venue].filter(Boolean).join('   ');
   const sky = l.dark ? [c.bg, c.c, c.c] : [c.c, c.bg, c.bg], box = art ? { x: 90, y: 44, w: 1020, h: lines.length > 1 ? 250 : 170 } : { x: 110, y: 120, w: 980, h: 300 };
-  const rim = art ? '' : `<rect x="34" y="34" width="${W - 68}" height="${H - 68}" fill="none" stroke="${c.b}" stroke-width="1.5"/>`;
+  const rim = `<rect x="34" y="34" width="${W - 68}" height="${H - 68}" fill="none" stroke="${c.b}" stroke-width="1.5"/>`;
   // Letters outside the drawn set would come out as boxes: show the place alone.
   const plain = /^[\u0020-\u00ff\u2018-\u201d\u2013\u2014]*$/;
-  return draw(frame(`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset=".62" stop-color="${sky[1]}"/><stop offset="1" stop-color="${sky[2]}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#g)"/>${under(art)}${rim}`
+  return draw(frame(`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset=".62" stop-color="${sky[1]}"/><stop offset="1" stop-color="${sky[2]}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#g)"/>${under(art)}${art ? veil(c.bg, l.dark ? c.bg : c.c) : rim}`
     + (plain.test(oneLine) ? set(lines, `card-${face(s.face, l)}`, { ...box, fill: l.dark ? c.a : c.ink }) : '') + (plain.test(facts) ? `<text x="${W / 2}" y="${art ? box.y + box.h + 44 : 500}" font-family="card-text" font-size="32" text-anchor="middle" fill="${c.ink}" xml:space="preserve">${esc(facts)}</text>` : '')), width).render().asPng();
 }
 
 /** Pearloom's own card: the villa from the home page, under the promise. */
-export const ours = (art: Art) => draw(frame(`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9dcec"/><stop offset=".7" stop-color="#fff"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#g)"/>${under(art)}${set(['A website built', 'around your place'], 'card-kalnia', { x: 70, y: 60, w: 620, h: 210, fill: '#1b2a3a' })}<text x="380" y="330" font-family="card-text" font-size="34" text-anchor="middle" fill="#1b2a3a">Pearloom, for weddings and every other event</text>`)).render().asPng();
+export const ours = (art: Art) => draw(frame(`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9dcec"/><stop offset=".7" stop-color="#fff"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#g)"/>${under(art)}${veil('#ffffff', '#c9dcec')}${set(['Pearloom'], 'card-kalnia', { x: 250, y: 40, w: 700, h: 150, fill: '#1b2a3a' })}<text x="600" y="236" font-family="card-text" font-size="33" text-anchor="middle" fill="#1b2a3a">A website built around your place, for weddings and every other event</text>`)).render().asPng();
+
+/** The mark at the size a phone's home screen wants. */
+export const icon = (mark: string) => draw(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9dcec"/><stop offset="1" stop-color="#fff"/></linearGradient></defs><rect width="180" height="180" fill="url(#g)"/>${mark.replace('<svg ', '<svg x="32" y="32" width="116" height="116" ')}</svg>`, 180).render().asPng();

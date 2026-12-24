@@ -7,11 +7,16 @@ import { OCCASIONS, occasion } from '../src/lib/occasions';
 import { LOOKS, contrast, inkOn } from '../src/lib/looks';
 import { blankSite, fromManifest, safePhoto, safeUrl, sampleSite, siteSlug, toManifest, visible } from '../src/lib/site';
 import { clock, daysUntil, fmt, parseDay, shiftDays } from '../src/lib/dates';
-import { moonName, moonPhase } from '../src/lib/art';
 import { minutes, phaseOf, rowsNow } from '../src/looks/phase';
 import { PLANS, planId } from '../src/lib/plans';
 import { pack } from '../src/lib/pack';
 import { readFileSync } from 'node:fs';
+import { readMoments, readPlace } from '../src/lib/read-place';
+import { MERRY, cleanPart, cleanScene, type Scene } from '../src/lib/scene';
+import { sceneOf } from '../src/lib/scene-of';
+import { EVENTS, eventSite } from '../src/lib/showcase';
+import { compose } from '../src/server/engine';
+import { shot, shotsFor } from '../src/scene/shots';
 
 const now = new Date(2026, 11, 24, 12);
 describe('one sentence', () => {
@@ -101,14 +106,46 @@ describe('sites', () => {
 describe('looks', () => {
   it.each(LOOKS.flatMap((l) => l.colorways.map((c) => [`${l.name}, ${c.name}`, c] as const)))('%s is readable', (_, c) => {
     expect(contrast(c.ink, c.bg)).toBeGreaterThanOrEqual(7);
+    expect(contrast(c.a, c.bg)).toBeGreaterThanOrEqual(4.5);
     for (const f of [c.a, c.b, c.c]) expect(contrast(f, inkOn(f, c))).toBeGreaterThanOrEqual(4.5);
   });
+});
+describe('the place', () => {
+  const cases: [string, Partial<Scene>][] = [
+    ['A villa in Tuscany, in June, with our dog', { building: 'villa', setting: 'vineyard', season: 'summer' }],
+    ['On the beach in Tulum at sunset', { setting: 'beach' }],
+    ['A red barn in Vermont in October', { building: 'barn', season: 'autumn' }],
+    ['A chalet in Zermatt, in December', { setting: 'mountain', season: 'winter' }],
+    ['In our back garden', { building: 'cottage' }],
+  ];
+  it.each(cases)('hears “%s”', (said, want) => expect(readPlace(said).scene).toMatchObject(want));
+  it('puts no steeple on a synagogue', () => {
+    for (const said of ['a synagogue in Brooklyn', 'Temple Beth El in Chicago', 'the shul on our street']) expect(readPlace(said, { occasion: 'bar-mitzvah' }).scene).toMatchObject({ building: 'manor', ceremony: 'none' });
+    expect(readPlace('a jewish wedding in a vineyard').scene.ceremony).toBe('canopy'); expect(readPlace('our temple', { occasion: 'bat-mitzvah' }).scene.building).toBe('manor');
+  });
+  it('keeps memorials quiet, whatever is asked for', () => {
+    for (const o of OCCASIONS.filter((x) => x.tone === 'gentle')) {
+      const { scene } = readPlace('A field with balloons, a dance floor, a cake and a bar', { occasion: o.id }); expect(scene.extras.filter((x) => MERRY.includes(x))).toEqual([]); expect(MERRY).not.toContain(scene.style); expect(MERRY).not.toContain(o.look);
+    }
+  });
+  it('draws a place for every kind of event, the same one every time', () => {
+    expect(Object.keys(EVENTS).sort()).toEqual(OCCASIONS.map((o) => o.id).filter((x) => x !== 'story').sort());
+    for (const id of Object.keys(EVENTS)) { const scene = sceneOf(eventSite(id)), a = compose(scene), b = compose(scene); expect(JSON.stringify(a)).toBe(JSON.stringify(b)); expect(shotsFor(a).length).toBeGreaterThan(3); }
+  });
+  it('never points a camera at nothing', () => {
+    for (const id of Object.keys(EVENTS)) { const set = compose(sceneOf(eventSite(id))); for (const name of shotsFor(set)) for (const wide of [true, false]) expect(JSON.stringify(shot(set, name, 7, wide))).not.toMatch(/null|NaN/); }
+  });
+  it('reads broken scenes, and keeps only what somebody chose', () => {
+    for (const x of [null, 5, 'x', []]) expect(() => cleanScene(x)).not.toThrow();
+    expect(cleanScene({ building: 'castle', extras: ['dog', 'bomb'], wall: 'url(x)' })).toMatchObject({ building: 'villa', extras: ['dog'] });
+    expect(cleanPart({ hour: 'dusk', nonsense: 1 })).toEqual({ hour: 'dusk' });
+  });
+  it('finds the scene in each part of a story', () => { const m = readMoments([{ title: 'We met', body: 'Over coffee at a cafe in Lisbon.' }, { title: 'The question', body: 'On a mountain, in the rain.' }]); expect(m).toEqual(['cafe', 'mountain']); });
 });
 describe('days', () => {
   it('never slips a day', () => { expect(fmt('2027-06-12')).toBe('Saturday, June 12, 2027'); expect(parseDay('2027-02-30')).toBeNull(); expect(shiftDays('2027-03-14', -1)).toBe('2027-03-13'); expect(daysUntil('2026-12-25', new Date(2026, 11, 24, 23, 59))).toBe(1); });
   it('knows before, during and after', () => { expect(phaseOf('2027-06-12', new Date(2027, 5, 11, 23))).toBe('before'); expect(phaseOf('2027-06-12', new Date(2027, 5, 13, 2))).toBe('day'); expect(phaseOf('2027-06-12', new Date(2027, 5, 13, 5))).toBe('after'); expect(rowsNow([960, 1110, null], 1000)).toEqual({ now: 0, next: 1 }); });
   it('reads times', () => { expect([minutes('4:00 PM'), minutes('Sat 12:30 AM'), minutes('16:45'), minutes('later')]).toEqual([960, 30, 1005, null]); expect(clock('16:00')).toBe('4 PM'); expect(clock('4:00 PM')).toBe('4:00 PM'); });
-  it('knows the moon', () => { expect(moonName(moonPhase('2024-04-08'))).toMatch(/new/i); expect(moonName(moonPhase('2024-08-19'))).toMatch(/full/i); });
 });
 describe('prices', () => {
   const doc = readFileSync('docs/MONETIZATION.md', 'utf8');

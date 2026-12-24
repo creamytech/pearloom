@@ -16,7 +16,7 @@ const here = (p: string) => (Astro.url.pathname.startsWith(p) ? 'page' : undefin
     <link rel="canonical" href={url} />
     {!index && <meta name="robots" content="noindex" />}
     <meta name="theme-color" content="#c9dcec" />
-    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" /><link rel="apple-touch-icon" href="/icon.png" />
     <meta property="og:title" content={title} /><meta property="og:description" content={description} /><meta property="og:type" content="website" /><meta property="og:url" content={url} />
     <meta property="og:image" content={new URL('/share.png', Astro.site)} /><meta name="twitter:card" content="summary_large_image" />
     <slot name="head" />

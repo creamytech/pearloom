@@ -46,7 +46,7 @@ const isData = (u: string) => u.startsWith('data:');
 async function sendPhotos() {
   const all = new Set<string>(); withPhotos(S.book.site, (u) => { if (isData(u)) all.add(u); return u; });
   for (const u of all) {
-    const { url } = await call<{ url: string }>(`/api/book/${S.book.id}/photo`, 'POST', await (await fetchData(u)));
+    const { url } = await call<{ url: string }>(`/api/book/${S.book.id}/photo`, 'POST', await fetchData(u));
     set({ book: { ...S.book, site: withPhotos(S.book.site, (x) => (x === u ? url : x)) } });
   }
 }
