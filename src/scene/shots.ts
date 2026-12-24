@@ -28,7 +28,6 @@ export interface Shot {
 }
 export const SHOTS = ['arrive', 'valley', 'above', 'aisle', 'vow', 'feast', 'door', 'lights', 'own', 'shore', 'ridge', 'behind', 'close'] as const;
 export type ShotName = (typeof SHOTS)[number];
-export const SHOT_NAME: Record<ShotName, string> = { arrive: 'Walking up', valley: 'Across the valley', above: 'From above', aisle: 'End of the aisle', vow: 'The ceremony', feast: 'At the table', door: 'The front door', lights: 'Under the lights', own: 'Your things', shore: 'By the water', ridge: 'From far away', behind: 'From behind', close: 'Close up' };
 
 const NONE: Shot['pool'] = [0, 0, 900, 999], RAD = Math.PI / 180;
 export const orbit = (at: V3, az: number, el: number, d: number): V3 => [at[0] + Math.sin(az * RAD) * Math.cos(el * RAD) * d, at[1] - Math.cos(az * RAD) * Math.cos(el * RAD) * d, at[2] + Math.sin(el * RAD) * d];

@@ -87,7 +87,6 @@ export const OCCASIONS: Occasion[] = [
 
 const BY_ID = new Map(OCCASIONS.map((o) => [o.id, o]));
 export const occasion = (id: string | undefined | null): Occasion => BY_ID.get(id ?? '') ?? OCCASIONS[0];
-export const isOccasion = (id: string) => BY_ID.has(id);
 
 /** Days that belong to one person, even when parents or friends host. */
 const SOLO = new Set([

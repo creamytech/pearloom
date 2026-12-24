@@ -3,6 +3,7 @@
 //   LAB=1 npm run build && npm start      then      node scripts/scenes.mjs [name…]
 // ROUGH=1 takes them small and grainy, for a first look.
 import { chromium } from 'playwright';
+import sharp from 'sharp';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 const base = process.env.BASE ?? 'http://127.0.0.1:4321', want = process.argv.slice(2), out = 'public/scenes', pinsAt = 'src/lib/pins.json';
 mkdirSync(out, { recursive: true });
@@ -17,6 +18,8 @@ await Promise.all(pages.map(async (page) => {
     writeFileSync(`${out}/${j.name}.webp`, Buffer.from(url.split(',')[1], 'base64')); if (j.marks) pins[j.name] = await page.evaluate('window.pins');
     // And a small square of it, for the row of styles to pick from.
     if (j.name.startsWith('style-')) writeFileSync(`${out}/${j.name}-s.webp`, Buffer.from((await page.evaluate(async (u) => { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement('canvas'), k = i.height * .62; c.width = c.height = 168; c.getContext('2d').drawImage(i, i.width * .5 - k * .5, i.height * .3, k, k, 0, 0, 168, 168); return c.toDataURL('image/webp', .86); }, url)).split(',')[1], 'base64'));
+    // And one the size of a card.
+    if (j.name.startsWith('style-')) await sharp(`${out}/${j.name}.webp`).resize(720).webp({ quality: 78, alphaQuality: 80 }).toFile(`${out}/${j.name}-m.webp`);
     console.log(j.name, `${Math.round((Date.now() - t) / 1000)}s`, `${Math.round(url.length * .75 / 1024)} KB`);
   }
 }));

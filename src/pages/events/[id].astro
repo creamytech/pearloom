@@ -28,7 +28,7 @@ const todo = Object.entries(Object.groupBy(o.tasks.slice(0, 6), ([w]) => when(w)
 
   <section class="wrap drawn">
     <h2>{gentle ? 'Four quiet ways to draw it' : 'Drawn your way'}</h2>
-    <ul>{others.map((x) => <li><a href={`/make?for=${o.id}&style=${x.id}`} data-astro-prefetch="false" class:list={[x.dark && 'dark']} style={`--bg:${x.colorways[0].bg};--c:${x.colorways[0].c}`}><img src={`/scenes/style-${x.id}.webp`} alt="" width="1280" height="620" loading="lazy" /><b>{x.name}</b><span>{x.line}</span></a></li>)}</ul>
+    <ul>{others.map((x) => <li><a href={`/make?for=${o.id}&style=${x.id}`} data-astro-prefetch="false" class:list={[x.dark && 'dark']} style={`--bg:${x.colorways[0].bg};--c:${x.colorways[0].c}`}><img src={`/scenes/style-${x.id}-m.webp`} alt="" width="720" height="349" loading="lazy" /><b>{x.name}</b><span>{x.line}</span></a></li>)}</ul>
   </section>
 
   <nav class="wrap near" aria-label="Other events"><h2>{gentle ? 'Close to this' : 'While you’re at it'}</h2><ul>{near.map((x) => <li><a href={`/events/${x.id}`}><img src={`/scenes/event-${x.id}-tall.webp`} alt="" width="780" height="1300" loading="lazy" /><b>{x.label}</b><span>{EVENTS[x.id][3]}, {EVENTS[x.id][4]}</span></a></li>)}</ul><p><a href="/events">Every kind of event</a></p></nav>

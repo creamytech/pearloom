@@ -155,7 +155,6 @@ export function toManifest(s: Site, base: unknown = {}): Dict {
     v2: { ...obj(m.v2), look: l.id, colorway: c.id, city: s.city, kicker: s.kicker, hidden: s.hidden, say: s.say, place: s.place, face: s.face, open: s.open, plain: s.plain, stills: s.stills },
   };
 }
-export const isV2 = (manifest: unknown) => !!str(obj(obj(manifest).v2).look);
 
 export const slugify = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
 export const siteSlug = (s: Site) => { const x = slugify([s.a, s.b].filter(Boolean).join(' and ')); return x.length >= 3 ? x : `our-${x || 'day'}`; };
