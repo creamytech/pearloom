@@ -66,3 +66,4 @@ h3{font-size:1.75rem;font-weight:500}
  .moment{grid-template-columns:1fr}.moment:nth-child(even)>:first-child{order:0}.stand-in{max-width:9rem;margin-left:0}
  .run li{grid-template-columns:1fr;padding-left:3.2rem}
 }
+.run li[aria-current] .time::after{display:block;margin:.35em 0 0;font-size:1rem}

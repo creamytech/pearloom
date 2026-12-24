@@ -18,7 +18,7 @@ export const LOOKS: Look[] = [
     cw('grape', 'Grape', '#F2ECFF', '#2B1354', '#B08CFF', '#9FE3B4', '#DCCDFF'),
   ] },
   { id: 'marquee', name: 'Marquee', line: 'A poster for one night only, names as big as the wall allows.', heading: 'Anton', body: 'Instrument Sans', colorways: [
-    cw('tomato', 'Tomato', '#F5EBDD', '#1D1512', '#E5391F', '#1D1512', '#F2B632'),
+    cw('tomato', 'Tomato', '#F5EBDD', '#1D1512', '#DC371E', '#1D1512', '#F2B632'),
     cw('cobalt', 'Cobalt', '#EDF0F2', '#0C1C4D', '#1F47F0', '#0C1C4D', '#FF8FB4'),
     cw('billiard', 'Billiard', '#EFF1DF', '#0E2B1D', '#0D7A48', '#0E2B1D', '#FF9F45'),
     cw('mono', 'Black and white', '#FFFFFF', '#101010', '#101010', '#101010', '#D6D6D6'),
@@ -30,9 +30,9 @@ export const LOOKS: Look[] = [
     cw('lemon', 'Lemon', '#FFFFFF', '#4B3300', '#F2C21B', '#3E8E5A', '#FFF5D0'),
   ] },
   { id: 'postmark', name: 'Postmark', line: 'Stamps, airmail stripes and a boarding pass for the people coming far.', heading: 'Bricolage Grotesque', body: 'Bricolage Grotesque', colorways: [
-    cw('airmail', 'Airmail', '#E7EFF5', '#14304A', '#D8412F', '#2C6FB0', '#FFFFFF'),
-    cw('lagoon', 'Lagoon', '#DDF1EC', '#0B3B3C', '#F06A4B', '#11897E', '#FFFFFF'),
-    cw('sunset', 'Sunset', '#FFE3D3', '#4C1A3D', '#D93E72', '#F09A2A', '#FFFFFF'),
+    cw('airmail', 'Airmail', '#E7EFF5', '#14304A', '#D5402E', '#2C6FB0', '#FFFFFF'),
+    cw('lagoon', 'Lagoon', '#DDF1EC', '#0B3B3C', '#F06A4B', '#10847A', '#FFFFFF'),
+    cw('sunset', 'Sunset', '#FFE3D3', '#4C1A3D', '#D13C6E', '#F09A2A', '#FFFFFF'),
     cw('pine', 'Pine', '#E3EBDD', '#1C3424', '#B5532A', '#3E7A52', '#FFFFFF'),
   ] },
   { id: 'nocturne', name: 'Nocturne', line: 'The real moon from your night, over the real date.', heading: 'Gloock', body: 'Instrument Sans', colorways: [

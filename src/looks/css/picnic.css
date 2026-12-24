@@ -37,3 +37,4 @@ h2{font-size:clamp(2.6rem,6.5vw,5rem);text-align:center}
 .s-rsvp{--q:4rem;background:var(--ging),var(--bg);--fb:#fff}.s-rsvp h2{background:#fff;width:fit-content;padding:.25em .5em;border-radius:.3em}.reply{background:#fff;padding:clamp(1.4rem,5vw,3rem);border-radius:1.6rem;margin-top:2rem!important}
 .sign{font-size:2.2rem}
 @media (max-width:40rem){.plate{width:min(84vw,60svh)}.cut{position:absolute;z-index:-1;opacity:0}.cherries{right:0;bottom:-6%}.moments{gap:2.5rem}}
+.count{width:fit-content;margin-inline:auto;background:#fff;padding:.5em 1.2em;border-radius:99px}

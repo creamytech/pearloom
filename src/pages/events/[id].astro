@@ -1,0 +1,54 @@
+---
+import Page from '../../layouts/Page.astro';
+import { OCCASIONS, isPair, occasion } from '../../lib/occasions';
+import { LOOKS, look } from '../../lib/looks';
+import { clock } from '../../lib/dates';
+export const getStaticPaths = () => OCCASIONS.filter((o) => o.id !== 'story').map((o) => ({ params: { id: o.id } }));
+const o = occasion(Astro.params.id), l = look(o.look), pair = isPair(o.id), gentle = o.tone === 'gentle', group = ['reunion', 'housewarming'].includes(o.id);
+const when = (w: number) => (w === 1 ? 'The week before' : w >= 52 ? 'A year before' : w >= 9 ? `${Math.round(w / 4.345)} months before` : `${w} weeks before`);
+const an = /^[aeiou]/i.test(o.noun) ? 'An' : 'A', others = [l, ...LOOKS.filter((x) => x.id !== l.id && (!gentle || ['nocturne', 'bloom', 'postmark'].includes(x.id)))].slice(0, gentle ? 3 : 4);
+const near = OCCASIONS.filter((x) => x.group === o.group && x.id !== o.id && x.id !== 'story').slice(0, 5);
+const heading = `${o.label} website and planner, free to start | Pearloom`;
+---
+<Page title={heading} description={`${o.headline}. ${an} ${o.noun} site with the schedule, replies, photos and planning in one place.${gentle ? ' Always free.' : ' Free to start.'}`}>
+  <header class:list={['wrap', 'intro', gentle && 'gentle']}>
+    <p class="kind">{o.label}</p>
+    <h1>{o.headline}</h1>
+    <form action="/make" method="get">
+      <input type="hidden" name="for" value={o.id} />
+      <label><span class="sr">{pair ? 'First name' : group ? 'What should we call it?' : 'Their name'}</span><input name="a" maxlength="40" autocomplete="off" placeholder={pair ? 'First name' : group ? 'The Okafor family' : gentle ? 'Their full name' : 'Their name'} /></label>
+      {pair && <><span class="and">and</span><label><span class="sr">Second name</span><input name="b" maxlength="40" autocomplete="off" placeholder="Second name" /></label></>}
+      <button class="btn big">{gentle ? 'Begin' : 'Make the site'}</button>
+    </form>
+    {gentle && <p class="note">Free, whatever the size. There is nothing to pay at any point.</p>}
+  </header>
+  <div class="stage"><iframe title={`An example ${o.noun} site`} src={`/try/${o.look}?for=${o.id}`} loading="lazy"></iframe></div>
+  <section class="wrap start">
+    <h2>{gentle ? 'The first steps are already written down' : 'You won’t start from an empty page'}</h2>
+    <div>
+      <h3>How the day runs</h3>
+      <ol class="run">{o.schedule.map(([t, n]) => <li><time>{clock(t)}</time><span>{n}</span></li>)}</ol>
+    </div>
+    <div>
+      <h3>What to do, and by when</h3>
+      <ol class="todo">{o.tasks.slice(0, 8).map(([w, t]) => <li><span>{t}</span><small>{when(w)}</small></li>)}</ol>
+    </div>
+  </section>
+  <section class="wrap others">
+    <h2>{gentle ? 'Three quiet looks' : 'Looks that suit it'}</h2>
+    <ul>{others.map((x) => <li><a href={`/make?for=${o.id}&look=${x.id}`} data-astro-prefetch="false"><img src={`/looks/${x.id}.webp`} alt="" width="1200" height="900" loading="lazy" /><span>{x.name}</span></a></li>)}</ul>
+  </section>
+  {near.length > 0 && <nav class="wrap near" aria-label="Similar events"><h2>Close by</h2><p>{near.map((x) => <a href={`/events/${x.id}`}>{x.label}</a>)}</p></nav>}
+</Page>
+<style>
+  .intro{padding:clamp(1.5rem,4vw,3.5rem) 0 clamp(2rem,4vw,3.5rem);text-align:center;display:grid;justify-items:center}.kind{font-weight:620;background:var(--petal-2);border-radius:99px;padding:.45rem 1.2rem;margin-bottom:1.4rem}h1{max-width:15ch}.gentle .kind{background:var(--pear-2)}
+  form{margin-top:2.4rem;display:flex;align-items:center;background:var(--petal-3);border-radius:99px;padding:.6rem}.gentle form{background:var(--pear-2)}
+  form input:not([type=hidden]){border:0;background:none;font:540 clamp(1.4rem,2.6vw,2rem)/1.2 var(--display);width:clamp(9rem,21vw,17rem);padding:.6rem 1.4rem;border-radius:99px}form input:focus{outline:0;background:#fff}form input::placeholder{color:#8A6284;opacity:1}.and{font:540 1.4rem var(--display)}form .btn{margin-left:.6rem;white-space:nowrap}
+  .note{margin-top:1.2rem}
+  .stage{width:min(100% - 1.5rem,82rem);margin-inline:auto;height:min(76vh,44rem);border-radius:clamp(1.6rem,4vw,3.2rem);overflow:hidden;background:var(--petal-3)}iframe{border:0;width:100%;height:100%}
+  .start{display:grid;grid-template-columns:1fr 1.25fr;gap:2.5rem clamp(2rem,6vw,6rem);padding:clamp(4rem,9vw,8rem) 0}.start h2{grid-column:1/-1;max-width:14ch}.start h3{margin-bottom:1rem}
+  .run li,.todo li{display:flex;gap:1.4rem;padding:.95rem 0;border-top:2px solid var(--line);font-size:1.15rem}time{font-weight:650;min-width:6.5rem}.todo li{justify-content:space-between}.todo small{font-size:1rem;text-align:right;flex:none}
+  .others{padding-bottom:clamp(4rem,8vw,7rem)}.others ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1.2rem;margin-top:2.2rem}.others a{display:block;text-decoration:none;font:540 1.6rem var(--display)}.others img{width:100%;height:auto;border-radius:1.8rem;margin-bottom:.8rem;box-shadow:0 0 0 1.5px var(--line);transition:border-radius .6s var(--goo)}.others a:hover img{border-radius:3.6rem 1.8rem 3.6rem 1.8rem}
+  .near{padding-bottom:5rem}.near h2{font-size:1.6rem;margin-bottom:1rem}.near a{display:inline-block;padding:.7rem 1.2rem;border-radius:99px;background:var(--petal-3);margin:0 .5rem .5rem 0;text-decoration:none;font-weight:600}.near a:hover{background:var(--petal-2)}
+  @media (max-width:50rem){form{flex-direction:column;width:100%;border-radius:2.4rem;padding:1rem}form input:not([type=hidden]),form label,form .btn{width:100%;margin:0;text-align:center}.start{grid-template-columns:1fr}.others ul{grid-template-columns:1fr 1fr}}
+</style>

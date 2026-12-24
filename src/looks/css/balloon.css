@@ -28,3 +28,4 @@ h2{font-size:clamp(2.8rem,8vw,6rem)}
 .s-rsvp{background:var(--c);color:var(--on-c);border-radius:3.5rem 3.5rem 0 0;--fi:var(--ink)}.reply{margin-top:2rem!important;margin-inline:auto!important}.send{font:1.6rem var(--d)}
 .end{background:var(--c);color:var(--on-c)}.sign{font-size:2rem}
 @media (max-width:40rem){.s-story,.s-details{border-radius:2.2rem}.hero h1{--w:min(calc(92vw/var(--len)),24svh)}}
+.run li[aria-current]{scale:1.06;transition:scale .6s}

@@ -1,0 +1,36 @@
+---
+import Page from '../../layouts/Page.astro';
+import { LOOKS, inkOn } from '../../lib/looks';
+---
+<Page title="Eight wedding website looks, all free | Pearloom" description="Eight website designs drawn from scratch, four colorways each. Open any of them full size, put your own names in, and switch whenever you like.">
+  <header class="wrap intro"><h1>Eight looks, none of them alike</h1><p>Open one full size. Every look comes in four colorways, they’re all free, and you can switch after you’ve started without losing a word.</p></header>
+  <div class="gallery">
+    {LOOKS.map((l, i) => { const c = l.colorways[0]; return (
+      <article style={`--bg:${c.bg};--ink:${c.ink};--a:${c.a};--on:${inkOn(c.a, c)}`} class:list={[i % 2 && 'flip']}>
+        <a class="shots" href={`/looks/${l.id}`} tabindex="-1" aria-hidden="true" data-astro-prefetch="false">
+          <img class="wide" src={`/looks/${l.id}.webp`} width="1200" height="900" alt="" loading={i < 2 ? 'eager' : 'lazy'} />
+          <img class="tall" src={`/looks/${l.id}-tall.webp`} width="630" height="1260" alt="" loading={i < 2 ? 'eager' : 'lazy'} />
+        </a>
+        <div class="words">
+          <h2>{l.name}</h2><p>{l.line}</p>
+          <ul aria-label={`${l.name} colorways`}>{l.colorways.map((x) => <li><a href={`/looks/${l.id}#${x.id}`} data-astro-prefetch="false" style={`--p:${x.a};--q:${x.b};--r:${x.bg}`}><span></span>{x.name}</a></li>)}</ul>
+          <div class="do"><a class="go" href={`/make?look=${l.id}`} data-astro-prefetch="false">Use {l.name}</a><a class="see" href={`/looks/${l.id}`} data-astro-prefetch="false">See it full size</a></div>
+        </div>
+      </article>
+    ); })}
+  </div>
+</Page>
+<style>
+  .intro{padding:clamp(2rem,6vw,5rem) 0 clamp(2.5rem,6vw,5rem);display:grid;grid-template-columns:1.5fr 1fr;gap:2rem 4rem;align-items:end}.intro p{font-size:1.2rem}
+  article{background:var(--bg);color:var(--ink);display:grid;grid-template-columns:1.55fr 1fr;align-items:center;gap:clamp(2rem,5vw,5rem);padding:clamp(3rem,7vw,6.5rem) max(1.25rem,calc((100vw - 82rem)/2));border-radius:clamp(2rem,6vw,5rem) clamp(2rem,6vw,5rem) 0 0;margin-top:clamp(-5rem,-6vw,-2rem);padding-bottom:clamp(6rem,14vw,12rem);position:relative}
+  article:first-child{margin-top:0}article:last-child{padding-bottom:clamp(4rem,8vw,7rem);border-radius:clamp(2rem,6vw,5rem)}
+  .flip{grid-template-columns:1fr 1.55fr}.flip .shots{order:2}.shots{position:relative;display:block}.wide{width:100%;height:auto;border-radius:clamp(1.2rem,2.4vw,2.2rem);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ink) 14%,transparent)}
+  .tall{position:absolute;width:25%;height:auto;right:-3%;bottom:-13%;border-radius:clamp(.9rem,1.8vw,1.7rem);box-shadow:0 0 0 .45rem var(--bg);transition:translate .7s var(--goo),rotate .7s var(--goo)}.flip .tall{right:auto;left:-3%}
+  .shots:hover .tall{translate:0 -7%;rotate:-2deg}
+  .words h2{font-size:clamp(3rem,6vw,5.4rem)}.words p{font-size:1.2rem;margin-top:1rem;max-width:26rem}
+  ul{display:flex;flex-wrap:wrap;gap:.3rem 1.2rem;margin:1.6rem 0 2rem}li a{display:inline-flex;align-items:center;gap:.6rem;min-height:2.75rem;text-decoration:none;font-weight:560}li a:hover{text-decoration:underline}
+  li span{width:2rem;height:2rem;border-radius:50%;background:conic-gradient(var(--p) 0 50%,var(--q) 0 78%,var(--r) 0);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ink) 35%,transparent);transition:border-radius .5s var(--goo),scale .5s var(--goo)}li a:hover span{border-radius:42% 58% 60% 40%;scale:1.15}
+  .do{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1.6rem}.go{background:var(--a);color:var(--on);border-radius:99px;min-height:3.4rem;display:inline-flex;align-items:center;padding:0 1.8rem;font-weight:650;text-decoration:none;transition:border-radius .5s var(--goo),scale .5s var(--goo)}.go:hover{border-radius:1.1rem;scale:1.03}.see{font-weight:600;min-height:2.75rem;display:inline-flex;align-items:center}
+  article :focus-visible{outline-color:var(--ink)}
+  @media (max-width:56rem){.intro,article,.flip{grid-template-columns:1fr}.flip .shots{order:0}.words{padding-top:2.5rem}}
+</style>

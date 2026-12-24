@@ -1,0 +1,24 @@
+---
+import Page from '../../layouts/Page.astro';
+import { GROUPS, OCCASIONS } from '../../lib/occasions';
+const tint = ['var(--petal-2)', 'var(--pear-2)', 'var(--sky)', 'var(--petal-2)', 'var(--pear-2)', 'var(--petal-3)'];
+---
+<Page title="Every kind of event Pearloom makes a site for" description="Weddings, birthdays, showers, reunions, ceremonies and memorials. Each one starts with its own schedule, to-dos and look.">
+  <header class="wrap intro"><h1>What are you planning?</h1><p>Each one opens with its own running order, its own to-do list and a look that suits it. Change any of it.</p></header>
+  <div class="wrap groups">
+    {GROUPS.map((g, i) => (
+      <section style={`--t:${tint[i]}`}><h2>{g}</h2>
+        <ul>{OCCASIONS.filter((o) => o.group === g && o.id !== 'story').map((o) => <li><a href={`/events/${o.id}`}>{o.label}</a></li>)}</ul>
+      </section>
+    ))}
+  </div>
+</Page>
+<style>
+  .intro{padding:clamp(2rem,6vw,5rem) 0 clamp(2rem,5vw,4rem)}.intro p{font-size:1.25rem;max-width:36rem;margin-top:1.2rem}
+  .groups{padding-bottom:clamp(4rem,9vw,8rem)}
+  section{display:grid;grid-template-columns:14rem 1fr;gap:1rem 3rem;padding:2.2rem 0;border-top:2px solid var(--line)}h2{font-size:1.45rem;line-height:1.15;padding-top:.7rem}
+  ul{display:flex;flex-wrap:wrap;gap:.1rem .3rem}
+  a{display:block;font:540 clamp(1.8rem,3.9vw,3.3rem)/1.1 var(--display);letter-spacing:-.025em;text-decoration:none;padding:.22em .42em .28em;border-radius:99px;margin-left:-.42em;margin-right:.42em;transition:background .25s,border-radius .6s var(--goo),scale .6s var(--goo)}
+  a:hover{background:var(--t);border-radius:46% 54% 52% 48%/58% 44% 56% 42%;scale:1.04}
+  @media (max-width:50rem){section{grid-template-columns:1fr}h2{padding:0}}
+</style>

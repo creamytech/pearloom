@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import { hear } from '../src/lib/sentence';
+import { peopleCsv, readPeople } from '../src/lib/people';
+import { bucket, merge, money, moveTasks, payments, seatEveryone, spread, starterCosts, starterTasks, whenWords } from '../src/lib/plan-math';
+import { newGuest, newVendor } from '../src/lib/book';
+import { OCCASIONS, occasion } from '../src/lib/occasions';
+import { LOOKS, contrast, inkOn } from '../src/lib/looks';
+import { blankSite, fromManifest, safePhoto, safeUrl, sampleSite, siteSlug, toManifest, visible } from '../src/lib/site';
+import { clock, daysUntil, fmt, parseDay, shiftDays } from '../src/lib/dates';
+import { moonName, moonPhase } from '../src/lib/art';
+import { minutes, phaseOf, rowsNow } from '../src/looks/phase';
+import { PLANS, planId } from '../src/lib/plans';
+import { pack } from '../src/lib/pack';
+import { readFileSync } from 'node:fs';
+
+const now = new Date(2026, 11, 24, 12);
+describe('one sentence', () => {
+  const cases: [string, object][] = [
+    ['Noor and Teddy are getting married on June 12, 2027 at the Glasshouse in Hudson, New York', { occasion: 'wedding', a: 'Noor', b: 'Teddy', date: '2027-06-12', venue: 'The Glasshouse', city: 'Hudson, New York' }],
+    ['noor & teddy are getting married june 12 in hudson with 120 people and $30k', { occasion: 'wedding', a: 'Noor', b: 'Teddy', date: '2027-06-12', city: 'Hudson', people: 120, total: 30000 }],
+    ['Grandma Rose’s 80th birthday on 3/20 at 6pm at the Rialto Room, 60 guests', { occasion: 'milestone-birthday', a: 'Grandma Rose', date: '2027-03-20', time: '6:00 PM', venue: 'The Rialto Room', people: 60 }],
+    ['A memorial for Ruth Ellison on January 9 at 2:30 pm at St. Mark’s in Portland, Maine', { occasion: 'memorial', a: 'Ruth Ellison', date: '2027-01-09', time: '2:30 PM', city: 'Portland, Maine' }],
+    ['Otis is turning one! April 17 in Austin', { occasion: 'first-birthday', a: 'Otis', date: '2027-04-17', city: 'Austin' }],
+    ['Baby shower for Maya Chen, 14 February', { occasion: 'baby-shower', a: 'Maya Chen', date: '2027-02-14' }],
+    ['I’m Priya and I’m marrying Sam in October 2027, budget 45,000', { occasion: 'wedding', a: 'Priya', b: 'Sam', total: 45000 }],
+    ['Teddy and I are getting married next summer', { occasion: 'wedding', a: 'Teddy' }],
+    ['The Okafor family reunion, July 3', { occasion: 'reunion', a: 'The Okafor family', date: '2027-07-03' }],
+    ['María José & Zoë, wedding, 5 de mayo', { occasion: 'wedding', a: 'María José', b: 'Zoë' }],
+    ['Quinceañera for Clementine Ruiz May 22 2027', { occasion: 'quinceanera', a: 'Clementine Ruiz', date: '2027-05-22' }],
+    ['dad is retiring on may 1', { occasion: 'retirement', date: '2027-05-01' }],
+  ];
+  it.each(cases)('%s', (said, want) => expect(hear(said, now)).toMatchObject(want));
+  it('claims nothing it was not told', () => {
+    expect(hear('hello there', now)).toEqual({}); expect(hear('', now)).toEqual({});
+    expect(hear('We are getting married in June', now)).toEqual({ occasion: 'wedding' });
+    expect(hear('Married on February 30 2027', now).date).toBeUndefined();
+  });
+});
+describe('guest lists', () => {
+  it('reads notes, To: lines and spreadsheets', () => {
+    expect(readPeople('1. Maya Okafor maya@x.com +1\n- Sam Lee (555) 010-2234\n\n• Priya').map((g) => [g.name, g.email, g.phone, g.plusOk])).toEqual([['Maya Okafor', 'maya@x.com', '', true], ['Sam Lee', '', '(555) 010-2234', false], ['Priya', '', '', false]]);
+    expect(readPeople('Maya <maya@x.com>, sam.lee@y.org, Priya <p@z.io>').map((g) => [g.name, g.email])).toEqual([['Maya', 'maya@x.com'], ['Sam Lee', 'sam.lee@y.org'], ['Priya', 'p@z.io']]);
+    expect(readPeople('First Name,Last Name,Email,Household,RSVP\r\n"Maya","Okafor, Jr",MAYA@x.com,Okafor,Yes\r\nSam,Lee,,Lee,No')).toMatchObject([{ name: 'Maya Okafor, Jr', email: 'maya@x.com', party: 'Okafor', status: 'attending' }, { name: 'Sam Lee', status: 'declined' }]);
+    expect(readPeople('Name\tTable\nMaya\tHead')).toMatchObject([{ name: 'Maya', table: 'Head' }]);
+  });
+  it('writes a spreadsheet that comes back the same and runs no formulas', () => {
+    const g = newGuest({ name: 'Ann "Bo", Lee', email: 'a@b.co', notes: '=HYPERLINK("x")', status: 'attending' }), csv = peopleCsv([g]);
+    expect(readPeople(csv)).toMatchObject([{ name: g.name, email: g.email, status: 'attending' }]); expect(csv).toContain(`"'=HYPERLINK`);
+  });
+});
+describe('the plan', () => {
+  const site = (date: string) => ({ ...blankSite('wedding', 'A', 'B'), date });
+  it('puts every to-do on a day between now and the event', () => {
+    for (const date of ['2027-12-20', '2027-03-01', '2027-01-02']) for (const o of OCCASIONS.filter((x) => x.tasks.length)) {
+      const t = starterTasks({ ...blankSite(o.id, 'A'), date }, now); expect(t).toHaveLength(o.tasks.length);
+      for (const x of t) { expect(x.due >= '2026-12-24').toBe(true); expect(x.due <= date).toBe(true); }
+      expect(t.map((x) => x.due)).toEqual([...t.map((x) => x.due)].sort());
+    }
+    expect(starterTasks(site(''), now).every((t) => t.due === '')).toBe(true);
+  });
+  it('moves open to-dos when the event moves', () => {
+    const t = starterTasks(site('2027-12-20'), now); t[0].done = true;
+    const moved = moveTasks(t, '2027-12-20', site('2027-12-27'), now); expect(moved).toHaveLength(t.length - 1); expect(moved[5].due).toBe(shiftDays(t[6].due, 7));
+    expect(moveTasks(starterTasks(site(''), now), '', site('2027-12-20'), now)).toHaveLength(20);
+  });
+  it('splits money exactly, and counts booked vendors once', () => {
+    const costs = starterCosts(site(''), 30000), next = spread(costs, 41237); expect(next.reduce((n, c) => n + c.planned, 0)).toBe(41237);
+    for (const o of OCCASIONS) if (o.budget.length) expect(o.budget.reduce((n, [, s]) => n + s, 0)).toBe(100);
+    const v = newVendor({ name: 'Lens', kind: 'Music', cost: 2000, deposit: 500, depositPaid: true, status: 'booked', balanceDue: '2027-01-05' });
+    expect(money({ costs, total: 30000, vendors: [v, newVendor({ name: 'Maybe', kind: 'Music', cost: 9999 })] })).toEqual({ planned: 30000, agreed: 2000, paid: 500, left: 28000 });
+    expect(payments([v])).toMatchObject([{ what: 'balance', amount: 1500 }]);
+  });
+  it('seats parties together and never overfills', () => {
+    const g = [...Array(5)].map((_, i) => newGuest({ name: `P${i}`, party: 'P', status: 'attending' })).concat([...Array(4)].map((_, i) => newGuest({ name: `Q${i}`, status: 'attending', plusName: i ? '' : 'Z' })));
+    const out = seatEveryone(g, [{ id: '1', name: 'One', seats: 6 }, { id: '2', name: 'Two', seats: 4 }]);
+    expect(new Set(out.slice(0, 5).map((x) => x.table)).size).toBe(1); expect(out).toHaveLength(9);
+  });
+  it('says when in words', () => { expect([whenWords('2026-12-24', now), whenWords('2026-12-25', now), whenWords('2026-12-20', now), whenWords('2027-02-01', now)]).toEqual(['Today', 'Tomorrow', '4 days late', 'Feb 1, 2027']); expect(bucket('', now)).toBe('No date yet'); });
+  it('merges two people’s edits', () => {
+    const b = { a: 'x', b: 'y', rows: [{ id: '1', t: 'one' }, { id: '2', t: 'two' }] };
+    expect(merge(b, { ...b, a: 'mine', rows: [{ id: '1', t: 'ONE' }, { id: '2', t: 'two' }, { id: '4', t: 'four' }] }, { ...b, b: 'theirs', rows: [{ id: '1', t: 'one' }, { id: '3', t: 'three' }] })).toEqual({ a: 'mine', b: 'theirs', rows: [{ id: '1', t: 'ONE' }, { id: '3', t: 'three' }, { id: '4', t: 'four' }] });
+  });
+  it('packs circles without overlap', () => { const c = pack([5, 4, 3, 3, 2, 1, 1], 200); for (const [i, p] of c.entries()) for (const q of c.slice(i + 1)) expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThan(p.r + q.r - 2); });
+});
+describe('sites', () => {
+  it('survives the trip to the database and back', () => { for (const l of LOOKS) { const s = sampleSite(l.id); expect(fromManifest(JSON.parse(JSON.stringify(toManifest(s))))).toEqual(s); } });
+  it('keeps what other tools wrote', () => { const m = toManifest(blankSite('wedding', 'A', 'B'), { future: 1, logistics: { rain: 'tent' } }) as { future: number; logistics: { rain: string } }; expect(m.future).toBe(1); expect(m.logistics.rain).toBe('tent'); });
+  it('reads broken manifests', () => { for (const x of [null, 5, 'x', [], { events: 'no', chapters: [null, 3] }]) expect(() => visible(fromManifest(x))).not.toThrow(); });
+  it('refuses dangerous links', () => { for (const u of ['javascript:alert(1)', 'data:text/html,x', ' JaVaScRiPt:1', 'vbscript:x']) { expect(safeUrl(u)).toBe(''); expect(safePhoto(u)).toBe(''); } expect(safePhoto('//evil.example/x.png')).toBe(''); expect(safeUrl('shop.com/list')).toBe('https://shop.com/list'); });
+  it('makes tidy addresses', () => { expect(siteSlug(blankSite('wedding', 'Zoë', 'José'))).toBe('zoe-and-jose'); expect(siteSlug(blankSite('birthday', 'Bo'))).toBe('our-bo'); });
+  it('has a look, words and a budget for every event', () => { for (const o of OCCASIONS) { expect(LOOKS.some((l) => l.id === o.look)).toBe(true); expect(o.headline && o.kicker).toBeTruthy(); } expect(occasion('nope').id).toBe('wedding'); });
+});
+describe('looks', () => {
+  it.each(LOOKS.flatMap((l) => l.colorways.map((c) => [`${l.name}, ${c.name}`, c] as const)))('%s is readable', (_, c) => {
+    expect(contrast(c.ink, c.bg)).toBeGreaterThanOrEqual(7);
+    for (const f of [c.a, c.b, c.c]) expect(contrast(f, inkOn(f, c))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+describe('days', () => {
+  it('never slips a day', () => { expect(fmt('2027-06-12')).toBe('Saturday, June 12, 2027'); expect(parseDay('2027-02-30')).toBeNull(); expect(shiftDays('2027-03-14', -1)).toBe('2027-03-13'); expect(daysUntil('2026-12-25', new Date(2026, 11, 24, 23, 59))).toBe(1); });
+  it('knows before, during and after', () => { expect(phaseOf('2027-06-12', new Date(2027, 5, 11, 23))).toBe('before'); expect(phaseOf('2027-06-12', new Date(2027, 5, 13, 2))).toBe('day'); expect(phaseOf('2027-06-12', new Date(2027, 5, 13, 5))).toBe('after'); expect(rowsNow([960, 1110, null], 1000)).toEqual({ now: 0, next: 1 }); });
+  it('reads times', () => { expect([minutes('4:00 PM'), minutes('Sat 12:30 AM'), minutes('16:45'), minutes('later')]).toEqual([960, 30, 1005, null]); expect(clock('16:00')).toBe('4 PM'); expect(clock('4:00 PM')).toBe('4:00 PM'); });
+  it('knows the moon', () => { expect(moonName(moonPhase('2024-04-08'))).toMatch(/new/i); expect(moonName(moonPhase('2024-08-19'))).toMatch(/full/i); });
+});
+describe('prices', () => {
+  const doc = readFileSync('docs/MONETIZATION.md', 'utf8');
+  it('match the document', () => { expect(doc).toContain(`$${PLANS.pro.price}`); expect(doc).toContain(`$${PLANS.premium.price}`); });
+  it('honor older names', () => { expect(['atelier', 'legacy', 'Pro', null, 'x'].map((x) => planId(x))).toEqual(['pro', 'premium', 'pro', 'free', 'free']); });
+});

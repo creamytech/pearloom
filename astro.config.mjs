@@ -15,5 +15,10 @@ export default defineConfig({
   // Resend webhooks can get through while everything else is refused.
   security: { checkOrigin: false },
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
+  // Addresses from the first Pearloom that are out in inboxes and bookmarks.
+  redirects: {
+    '/wizard': '/make', '/wizard/new': '/make', '/start': '/make',
+    '/templates': '/looks', '/store': '/pricing', '/upgrade': '/pricing', '/forgot': '/login', '/co-host/[token]': '/join/[token]', '/std/[slug]': '/sites/[slug]', '/a/[slug]': '/sites/[slug]',
+  },
   devToolbar: { enabled: false },
 });

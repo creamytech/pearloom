@@ -38,10 +38,12 @@ interface Props {
   snaps?: string[];
   mode?: 'live' | 'edit' | 'example';
   index?: boolean;
+  /** The strip for trying colors, on the gallery's full-size examples. */
+  bar?: boolean;
   canonical?: string;
   ogImage?: string;
 }
-const { site: s, slug, coming = [], guest: g = null, snaps = [], mode = 'live', index = false, canonical, ogImage } = Astro.props;
+const { site: s, slug, coming = [], guest: g = null, snaps = [], mode = 'live', bar = false, index = false, canonical, ogImage } = Astro.props;
 const heroes = { meld: Meld, marquee: Marquee, picnic: Picnic, postmark: Postmark, nocturne: Nocturne, folio: Folio, bloom: Bloom, balloon: Balloon } as const;
 // ?url keeps each look's fonts and styles out of the other seven.
 const sheets = { meld: meldCss, marquee: marqueeCss, picnic: picnicCss, postmark: postmarkCss, nocturne: nocturneCss, folio: folioCss, bloom: bloomCss, balloon: balloonCss } as const;
@@ -223,7 +225,7 @@ const pretend = mode === 'live' ? coming : Array.from({ length: 34 }, (_, i) => 
     </footer>
     {l.id === "meld" && <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="goo2" x="-5%" y="-20%" width="110%" height="140%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="7" /><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8" /></filter></svg>}
     <dialog class="lightbox" aria-label="Photo"><img alt="" /><button type="button">Close</button></dialog>
-    {mode === 'example' && (
+    {bar && (
       <div class="try">
         <a href="/looks" class="back">All looks</a>
         <span class="sw">{l.colorways.map((x, i) => <button type="button" data-vars={colorVars(x)} data-id={x.id} aria-label={x.name} aria-pressed={i === 0 ? 'true' : 'false'} style={`--p:${x.a};--q:${x.bg};--r:${x.b}`} />)}</span>

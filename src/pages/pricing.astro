@@ -1,0 +1,29 @@
+---
+import Page from '../layouts/Page.astro';
+import Plans from '../components/Plans.astro';
+import { PLANS } from '../lib/plans';
+const qa = [
+  ['When do I need to pay?', `When you add guest ${PLANS.free.guests + 1}, start a ${PLANS.free.sites + 1}rd event, or invite a second person to plan with you. We’ll say so at that moment, and nothing you’ve already made changes or goes away.`],
+  ['Is it a subscription?', 'No. You pay once and it stays yours. There’s nothing to cancel.'],
+  ['If I buy Pass, can I move up later?', `Yes. Keepsake costs the difference, $${PLANS.premium.price - PLANS.pro.price}.`],
+  ['Do you take a cut of our gifts?', 'No. Gift links go straight to your own registry or fund. We never see or hold the money.'],
+  ['Is any look or color extra?', 'No. All of them are free on every plan, and so is every guest reply.'],
+  ['What happens to the site after the day?', 'It stays up at the same link and turns into a place for photos. It’s there until you take it down.'],
+  ['Can I leave with my things?', 'Yes. Download everything from your account whenever you want, including the guest list as a spreadsheet.'],
+];
+---
+<Page title="Pricing: free, or one payment | Pearloom" description="Free for two events of up to 100 guests. Pass is $89 once, Keepsake is $199 once. No subscription, no fees on gifts.">
+  <div class="wrap">
+    <header><h1>Pay once, or not at all</h1><p>Every look, every color and every guest’s reply is free. You pay when the party gets bigger.</p></header>
+    <Plans />
+    <section class="qa"><h2>Fair questions</h2><div>{qa.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}</div></section>
+  </div>
+</Page>
+<style>
+  header{padding:clamp(2rem,6vw,5rem) 0 3rem}header p{font-size:1.25rem;margin-top:1.2rem;max-width:36rem}
+  .qa{display:grid;grid-template-columns:1fr 1.6fr;gap:2rem 4rem;padding:clamp(4rem,9vw,8rem) 0}
+  details{border-top:2px solid var(--line)}details:last-child{border-bottom:2px solid var(--line)}summary{font:540 1.5rem/1.2 var(--display);padding:1.3rem 3rem 1.3rem 0;cursor:pointer;list-style:none;position:relative}summary::-webkit-details-marker{display:none}
+  summary::after{content:"";position:absolute;right:.4rem;top:1.55rem;width:1.3rem;height:1.3rem;border-radius:50%;background:var(--petal);transition:border-radius .5s var(--goo),background .3s,scale .5s var(--goo)}[open] summary::after{background:var(--pear);scale:1.35;border-radius:38% 62% 56% 44%/60% 40% 60% 40%}
+  details p{padding:0 3rem 1.6rem 0;max-width:38rem;font-size:1.1rem}
+  @media (max-width:50rem){.qa{grid-template-columns:1fr}}
+</style>

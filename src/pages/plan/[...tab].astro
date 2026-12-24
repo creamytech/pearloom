@@ -1,0 +1,6 @@
+---
+import App from '../../layouts/App.astro';
+import Planner from '../../app/plan/Planner';
+export const prerender = false;
+---
+<App title="Plan | Pearloom"><Planner client:only="preact" /></App>

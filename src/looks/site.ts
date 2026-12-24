@@ -57,9 +57,8 @@ document.querySelector('.day')?.addEventListener('click', (ev) => {
   const b = ev.currentTarget as HTMLElement, on = root.dataset.phase !== 'day';
   setPhase(on ? 'day' : 'before', 18 * 60 + 40);
   b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'Back to before' : 'See it on the day';
-  if (on) document.querySelector('[aria-current=time]')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  if (on) (document.querySelector('[aria-current=time]') ?? document.querySelector('.run'))?.scrollIntoView({ block: 'center', behavior: 'smooth' });
 });
-if (new URLSearchParams(location.search).has('bare')) document.querySelector('.try')?.remove();
 
 const form = document.querySelector<HTMLFormElement>('form.reply');
 if (form) {

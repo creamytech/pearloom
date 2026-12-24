@@ -17,7 +17,7 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     const host = ctx.request.headers.get('x-forwarded-host') ?? ctx.request.headers.get('host');
     if (origin && new URL(origin === 'null' ? 'null://x' : origin).host !== host) return new Response('Cross-site requests are not allowed.', { status: 403 });
   }
-  if (!gateOpen() && !pathname.startsWith('/api/') && !['/soon', '/stop', '/robots.txt', '/sitemap.xml'].includes(pathname) && ctx.cookies.get(GATE_COOKIE)?.value !== gateToken()) {
+  if (!gateOpen() && !/^\/(api|try|cards)\//.test(pathname) && !['/soon', '/stop', '/robots.txt', '/sitemap.xml'].includes(pathname) && ctx.cookies.get(GATE_COOKIE)?.value !== gateToken()) {
     return ctx.redirect(`/soon?next=${encodeURIComponent(pathname + ctx.url.search)}`);
   }
   const res = await next();

@@ -181,10 +181,10 @@ export function sampleSite(lookId?: string, over: Partial<Site> = {}): Site {
     ],
     events: s.events.map((e, i) => ({ ...e, note: !wedding ? '' : ['Seats fill from the front, so be kind and shuffle in.', 'Outside if the weather behaves.', 'Long tables. Sit next to someone new.', 'Until the neighbors call.'][i] ?? '' })),
     dress: wedding ? 'Summer formal. Color is welcome.' : 'Whatever you feel good in',
-    hotels: wedding ? [{ id: 'h1', name: 'The Maker House', note: 'Ten minutes on foot. Ask for our rate.', url: 'https://example.com' }, { id: 'h2', name: 'Harbor Rooms', note: 'Simple, clean, right by the train.', url: 'https://example.com' }] : [],
+    hotels: wedding ? [{ id: 'h1', name: 'The Maker House', note: 'Ten minutes on foot. Ask for our rate.', url: 'https://example.com/' }, { id: 'h2', name: 'Harbor Rooms', note: 'Simple, clean, right by the train.', url: 'https://example.com/' }] : [],
     travelNote: wedding ? 'A bus leaves the station at 3:00 PM and comes back at midnight.' : '',
     registryNote: wedding ? 'You coming is plenty. If you would still like to, here is a short list.' : '',
-    gifts: wedding ? [{ id: 'g1', name: 'Our kitchen list', url: 'https://example.com' }, { id: 'g2', name: 'The honeymoon fund', url: 'https://example.com' }] : [],
+    gifts: wedding ? [{ id: 'g1', name: 'Our kitchen list', url: 'https://example.com/' }, { id: 'g2', name: 'The honeymoon fund', url: 'https://example.com/' }] : [],
     faqs: [{ id: 'q1', q: 'Can I bring the kids?', a: 'Yes, please do. There is a quiet room and a box of crayons.' }, { id: 'q2', q: 'Where do I park?', a: 'There is a field next door with plenty of space.' }],
     ...over,
   };

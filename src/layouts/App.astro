@@ -1,0 +1,19 @@
+---
+// The bare shell the maker and planner run in.
+import '../styles/brand.css';
+import '../styles/app.css';
+import '../styles/plan.css';
+const { title } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <title>{title}</title><meta name="robots" content="noindex" /><meta name="theme-color" content="#FFFAFD" /><link rel="icon" href="/mark.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <svg class="goo-def" aria-hidden="true"><filter id="goo" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="14" /><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10" /></filter></svg>
+    <main id="main"><slot /></main>
+    <noscript><p style="padding:3rem;text-align:center">Pearloom’s maker needs JavaScript to run. Your published site doesn’t.</p></noscript>
+  </body>
+</html>

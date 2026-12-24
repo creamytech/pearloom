@@ -1,0 +1,17 @@
+---
+import Small from '../layouts/Small.astro';
+export const prerender = false;
+---
+<Small title="Nearly ready | Pearloom" head="We’re nearly ready">
+  <p class="lead">Leave your email and we’ll write once, on the day you can start.</p>
+  <form class="news" novalidate><label class="label">Email<input class="input" name="email" type="email" autocomplete="email" required /></label><p class="msg" role="status"></p><button class="btn big">Tell me when</button></form>
+  <details><summary>I have the early word</summary><form class="word" novalidate><label class="label">The word<input class="input" name="word" autocomplete="off" /></label><p class="msg" role="status"></p><button class="btn soft">Let me in</button></form></details>
+</Small>
+<style>details{margin-top:1.4rem;text-align:center}summary{cursor:pointer;padding:.6rem;font-weight:560}.word{text-align:left;margin-top:.8rem}</style>
+<script>
+  import { call, say } from '../lib/call';
+  const q = new URLSearchParams(location.search).get('next') ?? '/', next = /^\/(?![/\\])/.test(q) ? q : '/';
+  const on = (cls: string, go: (d: Record<string, unknown>, m: HTMLElement) => Promise<void>) => { const f = document.querySelector<HTMLFormElement>(cls)!, m = f.querySelector<HTMLElement>('.msg')!; f.addEventListener('submit', (e) => { e.preventDefault(); go(Object.fromEntries(new FormData(f)), m).catch((x) => say(m, x.message, 'error')); }); };
+  on('.news', async (d, m) => { await call('/api/news', 'POST', { ...d, source: 'soon' }); say(m, 'Got it. You’ll hear from us once.'); });
+  on('.word', async (d) => { await call('/api/early', 'POST', d); location.assign(next); });
+</script>

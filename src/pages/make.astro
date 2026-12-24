@@ -1,0 +1,6 @@
+---
+import App from '../layouts/App.astro';
+import Maker from '../app/make/Maker';
+export const prerender = false;
+---
+<App title="Make a site | Pearloom"><Maker client:only="preact" /></App>

@@ -41,3 +41,6 @@ h2{font-size:clamp(2.4rem,6vw,4.8rem)}
 .s-rsvp{background:var(--stripes);padding-block:clamp(1.4rem,3vw,2.4rem)}.s-rsvp>.reply{margin-inline:auto}.s-rsvp h2,.reply{background:var(--bg);max-width:52rem!important;padding-inline:clamp(1.4rem,7vw,6rem)}.s-rsvp h2{padding-top:clamp(2.5rem,6vw,5rem)}.reply{padding-block:2rem clamp(2.5rem,6vw,5rem)}
 .sign{font-weight:700;font-size:1.8rem}
 @media (max-width:40rem){.air{top:auto;position:relative!important;left:0;display:inline-block;margin:1.2rem 0 0 1.2rem}.post{padding-top:.6rem}.stamp{width:6rem}.cancel{width:10rem;margin-right:-2.6rem}.run li{grid-template-columns:1fr}.time{border-right:0;border-bottom:2px dashed var(--b);padding:.9rem 1.4rem}}
+.run li[aria-current] .time::after{display:block;margin:.35em 0 0;font-size:1rem}
+.run li[aria-current]{scale:1.03;transition:scale .6s}
+.s-rsvp .crowd{background:var(--bg);max-width:52rem;margin-block:0;padding:1rem clamp(1.4rem,7vw,6rem) 0}
