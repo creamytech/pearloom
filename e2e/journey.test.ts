@@ -16,11 +16,11 @@ for (const [name, opt] of [['laptop', { viewport: { width: 1440, height: 900 } }
     try {
     // Say it.
     await p.goto(`${BASE}/make`); await p.fill('#say', 'Noor and Teddy are getting married on June 12 at the Glasshouse in Hudson, New York. About 40 people, $30k.');
-    await p.click('text=Make the site'); const live = p.frameLocator('.live iframe:not([aria-hidden=true])'); await live.getByText('Glasshouse').first().waitFor(); await p.waitForSelector('.saved:has-text("Kept")', { state: 'attached' });
+    await p.click('text=Make the site'); const live = p.frameLocator('.live iframe'); await live.getByText('Glasshouse').first().waitFor(); await p.waitForSelector('.saved:has-text("Kept")', { state: 'attached' });
 
     // Put it online, making the account on the way.
     await p.goto(`${BASE}/plan/event`); await p.click('text=Put it online'); await p.click('.sheet .btn.big');
-    await p.fill('.sheet input[type=email]', host); await p.fill('.sheet input[type=password]', PASSWORD); await p.click('.sheet button:has-text("Make an account")');
+    await p.fill('.sheet [data-kind=email]', host); await p.fill('.sheet input[type=password]', PASSWORD); await p.click('.sheet button:has-text("Make an account")');
     await p.waitForSelector('text=You’re online'); const link = (await p.getAttribute('a.address', 'href'))!; expect(link).toContain('/wedding/noor'); expect(new URL(p.url()).searchParams.get('e')).toBeTruthy();
     await p.click('.sheet [aria-label=Close]');
     const e = new URL(p.url()).searchParams.get('e')!, to = (path: string) => p.goto(`${BASE}/plan/${path}?e=${e}`);
@@ -33,13 +33,13 @@ for (const [name, opt] of [['laptop', { viewport: { width: 1440, height: 900 } }
     await p.waitForSelector('.saved:has-text("Saved")', { state: 'attached' });
     // Letters wait for a confirmed address, so open the link we were sent.
     const confirm = letters(host).map((m) => m.text.match(/https?:\/\/\S*verify\S*/)?.[0]).find(Boolean)!; const other = await ctx.newPage(); await other.goto(BASE + new URL(confirm).pathname + new URL(confirm).search); await other.waitForSelector('text=Your address is confirmed'); await other.close();
-    await p.click('text=Write to them'); await p.waitForSelector('.mail iframe'); await p.click('.sheet .btn.pear'); await p.waitForSelector('text=on the way');
+    await p.click('text=Write to them'); await p.waitForSelector('.mail iframe'); await p.click('.letter .btn.big'); await p.waitForSelector('text=on the way');
     const letter = letters(rosa)[0]; expect(letter.subject).toBeTruthy(); const mine = letter.text.match(/https?:\/\/\S*(\?g=|\/g\/)\S+/)![0];
 
     // Rosa opens it on their own phone and says yes.
     const theirs = await browser.newContext(devices['iPhone 14']), g = await theirs.newPage(); g.setDefaultTimeout(9000); watch(g);
     await g.goto(BASE + new URL(mine).pathname + new URL(mine).search); expect(await g.inputValue('#r-name')).toBe('Rosa Lind');
-    await g.check('input[value=attending]'); await g.fill('#r-plus', 'Bo Lind'); await g.fill('#r-note', 'Saving you a dance.'); await g.click('.reply .send'); await g.waitForSelector('.reply .status:not(:empty), .answered, .thanks'); await theirs.close();
+    await g.click('.picks label:has(input[value=attending])'); await g.fill('#r-plus', 'Bo Lind'); await g.fill('#r-note', 'Saving you a dance.'); await g.click('.reply .send'); await g.waitForSelector('.reply .status:not(:empty)'); await theirs.close();
 
     // And it is in the planner, with a place at a table.
     await to('guests'); await p.waitForSelector('.who-row:has-text("and Bo Lind")'); expect(await p.locator('.crowd-bar .b strong').innerText()).toBe('1');
