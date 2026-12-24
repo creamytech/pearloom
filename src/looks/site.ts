@@ -35,10 +35,13 @@ function pinned() {
   const map = $('.details'); if (!world || !map || !pins.length) return;
   const r = map.getBoundingClientRect(); if (r.bottom < -200 || r.top > innerHeight * 1.4) return;
   const tall = innerWidth < innerHeight, words = map.querySelector('.col')!.getBoundingClientRect(), left = words.left < innerWidth - words.right, there = r.top < innerHeight * .3 && r.bottom > innerHeight * .6;
+  const taken: { a: number; b: number; top: number }[] = [];
   for (const p of pins) {
     const m = world.set.marks[p.dataset.pin as 'vow']; if (!m) { p.hidden = true; continue; }
-    const s = world.stage.spot(m.x, m.y, m.z + .2), x = s[0] * innerWidth, y = s[1] * world.height - r.top, half = p.offsetWidth / 2 + 10, from = tall || !left ? half : words.right + half, to = tall || left ? innerWidth - half : words.left - half, tip = Math.min(to, Math.max(from, x));
-    p.style.setProperty('--tip', `${(x - tip).toFixed(1)}px`); p.style.transform = `translate(${tip.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,calc(-100% - 1.1rem))`;
+    const s = world.stage.spot(m.x, m.y, m.z + .2), x = s[0] * innerWidth, y = s[1] * world.height - r.top, half = p.offsetWidth / 2 + 10, from = tall || !left ? half : words.right + half, to = tall || left ? innerWidth - half : words.left - half, tip = Math.min(to, Math.max(from, x)), a = tip - half + 7, b = tip + half - 7, high = p.offsetHeight + 3;
+    // Two signs in the same spot: the second stands on a taller post.
+    let top = y; for (const q of [...taken].sort((m, n) => n.top - m.top)) if (a < q.b && b > q.a && top > q.top - high && top < q.top + high) top = q.top - high; taken.push({ a, b, top });
+    p.style.setProperty('--tip', `${(x - tip).toFixed(1)}px`); p.style.setProperty('--post', `${(y - top).toFixed(1)}px`); p.style.transform = `translate(${tip.toFixed(1)}px,${top.toFixed(1)}px) translate(-50%,calc(-100% - 1.1rem))`;
     p.style.opacity = !there || Math.abs(x - tip) > half - 22 || (tall && r.top + y > words.top - 30) ? '0' : '1';
   }
 }

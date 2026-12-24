@@ -1,7 +1,7 @@
 ---
 import type { Site } from '../lib/site';
 import type { Guest } from '../lib/book';
-import { onPhoto, title, visible, SECTION_LABEL, safeUrl } from '../lib/site';
+import { atHome, onPhoto, title, visible, SECTION_LABEL, safeUrl } from '../lib/site';
 import { occasion as occasionOf, isPair } from '../lib/occasions';
 import { FACES, face as faceOf, look as lookOf, colorway, colorVars } from '../lib/looks';
 import { sceneOf } from '../lib/scene-of';
@@ -196,7 +196,7 @@ const drawn = !!plan.hero || !!plan.end || parts.some((p) => p.stand), live = { 
                       <h2>{heads.details}</h2>
                       <dl class="facts">
                         {(s.venue || s.address) && (
-                          <div><dt>Where</dt><dd><strong {...e('venue', 'Place')}>{s.venue}</strong>{s.address && <span {...e('address', 'Address')}>{s.address}</span>}<a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`} target="_blank" rel="noopener">Open the map</a></dd></div>
+                          <div><dt>Where</dt><dd><strong {...e('venue', 'Place')}>{s.venue}</strong>{s.address && <span {...e('address', 'Address')}>{s.address}</span>}{(s.address || !atHome(s.venue)) && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`} target="_blank" rel="noopener">Open the map</a>}</dd></div>
                         )}
                         {day && <div><dt>When</dt><dd><strong class="on">{day}</strong>{s.time && <span>{clock(s.time)}</span>}</dd></div>}
                         {s.dress && <div><dt>What to wear</dt><dd><strong {...e('dress', 'Dress code')}>{s.dress}</strong></dd></div>}

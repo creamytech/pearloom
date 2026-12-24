@@ -67,7 +67,7 @@ export function layout(s: Site, scene: Scene, set: Set3): Plan {
   const led = onPhoto(opening), far = mixed<ShotName>('far', ['arrive', 'valley']), photos = led ? [s.cover, ...(opening === 'trio' ? [take('tall'), take('tall')] : [])] : [];
   const hero = led || none ? undefined : stand('hero', ({ sky: far, low: ['arrive', ...far], side: far, wide: ['ridge', 'valley'] } as Record<string, ShotName[]>)[opening], scene.hour === 'dusk' || scene.hour === 'night' ? scene.hour : base, ({
     sky: { shift: [0, -.17] as Two, edge: [0, 0, 0, .2] as Four, tallShift: [0, -.12] as Two, tallEdge: [0, 0, 0, .3] as Four },
-    low: { shift: [0, .17] as Two, edge: [0, 0, 0, .56] as Four, tallShift: [0, .17] as Two, tallEdge: [0, 0, 0, .52] as Four },
+    low: { shift: [0, .17] as Two, edge: [0, 0, 0, .56] as Four, tallShift: [0, .2] as Two, tallEdge: [0, 0, 0, .55] as Four },
     side: { shift: [.21, -.05] as Two, edge: [.52, 0, 0, .1] as Four, tallShift: [0, -.09] as Two, tallEdge: [0, 0, 0, .3] as Four },
     wide: { shift: [0, -.1] as Two, edge: [0, 0, 0, .14] as Four, tallShift: [0, -.09] as Two, tallEdge: [0, 0, 0, .3] as Four, zoom: 1.16 },
   } as Record<string, Partial<Stand>>)[opening]);
