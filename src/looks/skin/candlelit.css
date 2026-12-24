@@ -1,0 +1,10 @@
+/* The page is the dark, and the light comes from whatever is lit. Photos fall away into it at the edges. */
+:root{color-scheme:dark;--btn-r:99px;--field-r:.6rem;--card-r:.6rem;--photo-r:.25rem;--s1:var(--bg);--s2:color-mix(in srgb,var(--c) 70%,var(--bg));--s3:color-mix(in srgb,var(--c) 60%,color-mix(in srgb,var(--a) 14%,var(--bg)));--card:var(--c)}
+.names:not(.twin),.sign{text-shadow:0 0 .5em color-mix(in srgb,var(--a) 42%,transparent)}
+.pic>img{filter:brightness(.92) sepia(.14) saturate(1.06)}
+.break{margin-block:-3rem;z-index:1}.break .pic,.end.shown .pic{-webkit-mask:linear-gradient(#0000,#000 24%,#000 76%,#0000);mask:linear-gradient(#0000,#000 24%,#000 76%,#0000);background:none}.end.shown .pic{-webkit-mask:linear-gradient(#0000,#000 30%);mask:linear-gradient(#0000,#000 30%)}
+.on .glass{fill:#ffe6ae;stroke:#ffd27d}.glow{opacity:.5}
+/* Mountains and trees melt into the night here, so the names stand in front of them. */
+.hero[data-shot] .top,.end[data-shot] .in{z-index:0}
+/* The photo goes out like a candle, into the dark of the page. */
+.open-full .frames{-webkit-mask:linear-gradient(#000 66%,#0000);mask:linear-gradient(#000 66%,#0000)}

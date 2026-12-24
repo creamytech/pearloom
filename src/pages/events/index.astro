@@ -1,0 +1,42 @@
+---
+import Page from '../../layouts/Page.astro';
+import { GROUPS, OCCASIONS } from '../../lib/occasions';
+import { EVENTS, coverOf, photo } from '../../lib/showcase';
+const first = 'reunion', said = (id: string) => { const [, a, b] = EVENTS[id]; return b ? `${a} & ${b}` : a; };
+---
+<Page title="Every kind of event Pearloom makes a site for" description="Weddings, birthdays, showers, reunions, ceremonies and memorials. Each one starts with its own schedule, its own to-do list and a site to suit it.">
+  <div class="all">
+    <div class="list">
+      <header><h1>What are you planning?</h1><p class="lead">Each one starts with its own running order, its own to-do list and a design that suits it. Change any of it.</p></header>
+      {GROUPS.map((g) => <section><h2>{g}</h2><ul>{OCCASIONS.filter((o) => o.group === g && o.id !== 'story').map((o) => { const c = coverOf(o.id); return <li><a href={`/events/${o.id}`} data-id={o.id} data-pic={photo(c.pic)} data-at={c.css} data-who={said(o.id)}><img src={photo(c.pic, true)} alt="" style={`object-position:${c.css}`} loading="lazy" /><span>{o.label}</span></a></li>; })}</ul></section>)}
+    </div>
+    <div class="view" aria-hidden="true"><figure><img src={photo(coverOf(first).pic)} alt="" style={`object-position:${coverOf(first).css}`} /><figcaption>{said(first)}</figcaption></figure></div>
+  </div>
+</Page>
+<script>
+  // Point at one and its photo comes up beside the list.
+  const view = document.querySelector<HTMLElement>('.view')!; let now = 'reunion';
+  const show = async (a: HTMLAnchorElement) => {
+    const { id, pic, at, who } = a.dataset; if (id === now || getComputedStyle(view).display === 'none') return; now = id!;
+    const f = document.createElement('figure'), i = new Image(), c = document.createElement('figcaption'); i.src = pic!; i.alt = ''; i.style.objectPosition = at!; c.textContent = who!; f.append(i, c); await i.decode().catch(() => {}); if (now !== id) return;
+    const old = [...view.children]; view.append(f); setTimeout(() => old.forEach((x) => x.remove()), 900);
+  };
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-id]')) { a.addEventListener('pointerenter', () => show(a)); a.addEventListener('focus', () => show(a)); }
+</script>
+<style is:global>
+  .view figure{position:absolute;inset:0;overflow:hidden;animation:wipe .85s var(--ease)}@keyframes wipe{from{clip-path:inset(100% 0 0 0)}}
+  .view img{width:100%;height:100%;object-fit:cover}.view figure::after{content:"";position:absolute;inset:0;background:linear-gradient(#0a140e00 60%,#0a140e9c)}
+  .view figcaption{position:absolute;z-index:1;left:2.2rem;right:2.2rem;bottom:1.8rem;color:#fff;font:400 clamp(2rem,3.4vw,3.4rem)/1.05 var(--display);letter-spacing:-.02em}
+</style>
+<style>
+  .all{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);border-bottom:1px solid var(--line)}
+  .list{padding:clamp(2.4rem,7vh,5rem) clamp(2rem,5vw,5rem) clamp(5rem,9vw,8rem) max(1.25rem,calc((100vw - 84rem)/2))}
+  .view{position:sticky;top:0;height:100svh;background:var(--mist)}
+  h1{font-size:clamp(3rem,6.4vw,6.2rem)}.lead{margin-top:1.4rem;max-width:31rem}header{margin-bottom:clamp(2.5rem,6vw,4.5rem)}
+  section+section{margin-top:3rem}h2{font:560 1rem/1.4 var(--text);letter-spacing:0;color:var(--moss);padding-bottom:.6rem;border-bottom:1px solid var(--line);margin-bottom:.8rem}
+  li a{display:block;width:fit-content;font:400 clamp(1.8rem,2.9vw,2.7rem)/1.24 var(--display);letter-spacing:-.02em;text-decoration:none}li span{background:linear-gradient(var(--pear),var(--pear)) 0 88%/0 .36em no-repeat;transition:background-size .35s var(--ease)}li a:is(:hover,:focus-visible) span{background-size:100% .36em}li img{display:none}
+  @media (max-width:56rem){
+    .all{grid-template-columns:minmax(0,1fr)}.view{display:none}.list{padding:1.6rem 1.25rem 4rem}
+    ul{display:flex;gap:.8rem;overflow-x:auto;scroll-snap-type:x proximity;margin-inline:-1.25rem;padding:.4rem 1.25rem 0;scrollbar-width:none}li{flex:0 0 11rem;scroll-snap-align:start;scroll-margin-left:1.25rem}li a{width:100%;font-size:1.3rem;line-height:1.2}li img{display:block;width:100%;height:14rem;object-fit:cover;border-radius:.3rem;margin-bottom:.7rem}
+  }
+</style>

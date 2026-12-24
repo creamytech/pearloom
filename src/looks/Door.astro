@@ -1,0 +1,41 @@
+---
+// The front door of a site that asks for a password. It says whose it is and nothing else.
+import { title, type Site } from '../lib/site';
+import { FACES, colorVars, colorway, face as faceOf, look as lookOf } from '../lib/looks';
+interface Props { site: Site; slug: string }
+const { site: s, slug } = Astro.props, l = lookOf(s.look), c = colorway(l, s.colorway), f = faceOf(s.face, l), name = title(s);
+import baseCss from './css/base.css?url';
+const skins = import.meta.glob<string>('./skin/*.css', { eager: true, query: '?url', import: 'default' }), faces = import.meta.glob<string>('./type/*.css', { eager: true, query: '?url', import: 'default' });
+---
+<!doctype html>
+<html lang="en" data-look={l.id} class:list={[l.dark && 'dim']} style={`${colorVars(c)};--room:${FACES[f].room}`}>
+  <head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex" />
+    <title>{name}</title><link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href={baseCss} /><link rel="stylesheet" href={faces[`./type/${f}.css`]} /><link rel="stylesheet" href={skins[`./skin/${l.id}.css`]} />
+  </head>
+  <body>
+    <div class="sky" aria-hidden="true"></div>
+    <main class="gate">
+      <h1 class="sign" style={`--n1:${Math.max(8, [...name].length)};--n2:${Math.max(8, ...name.split(/\s+/).map((w) => [...w].length))}`}>{name}</h1>
+      <form class="reply card col" data-slug={slug} novalidate>
+        <div class="field"><label for="p">The password from your invitation</label><input id="p" name="password" autocomplete="off" autocapitalize="none" spellcheck="false" data-need="Type the password that came with your invitation." /></div>
+        <button class="send">Come in</button>
+        <p class="status" role="status" aria-live="polite"></p>
+      </form>
+    </main>
+    <script>
+      import { check } from '../lib/forms';
+      const form = document.querySelector('form')!, status = form.querySelector('.status')!;
+      form.addEventListener('submit', async (ev) => {
+        ev.preventDefault(); if (!check(form)) return; status.textContent = 'Checking…';
+        const res = await fetch('/api/unlock', { method: 'POST', body: JSON.stringify({ slug: form.dataset.slug, password: new FormData(form).get('password') }) }).catch(() => null);
+        if (res?.ok) { document.body.dataset.open = ''; setTimeout(() => location.reload(), 550); return; }
+        status.textContent = (await res?.json().catch(() => null))?.error ?? 'You seem to be offline. Try again.'; form.querySelector('input')!.select();
+      });
+    </script>
+  </body>
+</html>
+<style>
+  .gate{min-height:100svh;display:grid;align-content:center;justify-items:center;gap:clamp(2rem,6vh,4rem);padding:3rem 1.25rem;text-align:center}.gate .sign{line-height:1.05}.gate form{max-width:25rem;text-align:left}[data-open] .gate{opacity:0;scale:1.06;transition:opacity .5s,scale .6s var(--ease)}
+</style>

@@ -1,28 +1,18 @@
 {
-  "crons": [
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "astro",
+  "headers": [
     {
-      "path": "/api/cron/communications",
-      "schedule": "*/10 * * * *"
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
+        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains" },
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com; frame-ancestors 'self'" }
+      ]
     },
-    {
-      "path": "/api/cron/film",
-      "schedule": "*/10 * * * *"
-    },
-    {
-      "path": "/api/cron/notification-digest",
-      "schedule": "0 14 * * *"
-    },
-    {
-      "path": "/api/recap/day-after",
-      "schedule": "0 15 * * *"
-    },
-    {
-      "path": "/api/cron/anniversary",
-      "schedule": "0 13 * * *"
-    },
-    {
-      "path": "/api/cron/weekly-digest",
-      "schedule": "0 16 * * 1"
-    }
+    { "source": "/(looks|fonts)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }] }
   ]
 }

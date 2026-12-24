@@ -1,0 +1,40 @@
+---
+// Only built with LAB=1: the page scripts/scenes.mjs takes its pictures on.
+---
+<canvas id="c"></canvas>
+<script>
+  import { compose } from '../scene/place';
+  import { ready } from '../scene/wake';
+  import { Stage } from '../scene/gl';
+  import { shot, between, type Shot } from '../scene/shots';
+  import { frame } from '../scene/world';
+  import { cleanScene, SCENE } from '../lib/scene';
+  import { readPlace } from '../lib/read-place';
+  import { LOOKS } from '../lib/looks';
+  import { sampleSite, spot, whereOf } from '../lib/site';
+  import grounds from '../looks/grounds.json';
+  import { sceneOf } from '../lib/scene-of';
+  import { layout, standsOf } from '../looks/layout';
+  (window as any).shoot = async (j: any) => {
+    await ready();
+    const st = ((window as any).st ??= new Stage(document.querySelector('canvas')!, { quality: j.quality })), s = j.whole ?? cleanScene({ ...(j.say ? readPlace(j.say, j.about).scene : SCENE), ...j.scene })!, set = compose(s, j.moment), wide = j.w >= j.h;
+    let look: Shot = j.shift || j.edge ? frame(set, s, { shot: j.shot, zoom: 1, shift: [0, 0], edge: [0, 0, 0, 0], tallShift: j.shift ?? [0, 0], tallEdge: j.edge ?? [0, 0, 0, 0], ...j }, wide) : shot(set, j.shot ?? (j.moment ? 'close' : 'arrive'), j.seed ?? s.seed, wide); if (j.fly) look = between(look, shot(set, j.fly, s.seed), j.t ?? .5);
+    if (j.edges) look = { ...look, edge: j.edges };
+    await st.show(set, s, look); Object.assign(st.view, { yaw: 0, pitch: 0, zoom: 1 }, j.view); console.log(j.name, JSON.stringify({ setting: s.setting, building: s.building, trees: s.trees, style: s.style, seed: s.seed, extras: s.extras, season: s.season, hour: s.hour, n: set.items.length }));
+    const b: Blob = await st.still(j.w, j.h, j.n, j.type ?? 'image/png', j.q); return await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+  };
+  // Every picture the example sites need: the drawings on the page, and for a site with no photo, one for its link preview with room at the top for the names.
+  const LOW = { shift: [0, -.2], tallShift: [0, -.2], edge: [0, 0, 0, 0], tallEdge: [0, 0, 0, 0], zoom: 1 };
+  (window as any).jobs = [];
+  ready().then(() => {
+    for (const l of LOOKS) {
+      const made = sampleSite(l.id), g = (grounds as Record<string, { name: string; lat: number; data: string }>)[l.id], s = g ? { ...made, map: spot({ at: whereOf(made), ...g }) } : made, scene = sceneOf(s), stands = standsOf(layout(s, scene, compose(scene))), add = (j: object) => (window as any).jobs.push(j);
+      for (const x of stands) { const whole = { ...scene, hour: x.hour }; add({ ...x, name: `site-${l.id}-${x.slot}`, whole, w: 1920, h: 1200, n: 12 }); add({ ...x, name: `site-${l.id}-${x.slot}-tall`, whole, w: 936, h: 1560, n: 12 }); }
+      if (!s.cover) add({ ...stands[0], name: `card-${l.id}`, whole: { ...scene, hour: stands[0].hour }, ...LOW, w: 1200, h: 750, n: 12 });
+    }
+    // The real house on Pearloom's own front page, in pale ink because the page is dark there.
+    const house = cleanScene({ ...SCENE, building: 'palace', trees: ['oak'], season: 'autumn', hour: 'golden', style: 'ink', accent: '#ffffff', ground: grounds.home.data }), home = { shot: 'above', whole: house, n: 12, shift: [0, 0], tallShift: [0, 0], edge: [0, .16, 0, 0], tallEdge: [0, .1, 0, 0], zoom: 1, view: { yaw: 0, pitch: 0, zoom: 1.4 } };
+    (window as any).jobs.push({ ...home, name: 'home-place', w: 2000, h: 1000 }, { ...home, name: 'home-place-tall', w: 860, h: 1000 });
+    (window as any).all = true;
+  });
+</script>

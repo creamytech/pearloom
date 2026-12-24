@@ -1,308 +1,41 @@
-// ─────────────────────────────────────────────────────────────
-// Pearloom / lib/people.ts — persistent guest identity helpers.
-//
-// A `person` (public.people) is one human across every celebration
-// on the platform, keyed by lowercase email. Guests rows link via
-// person_id (migration 20260621_people.sql). Everything here is
-// FAILURE-TOLERANT by design: identity linkage is a nicety layered
-// on top of RSVPs / imports — it must never block or fail them.
-//
-// Privacy contract (do not loosen without a product decision):
-//   • Hosts only learn history from their OWN sites — a host can
-//     never see which other hosts' events a guest attended.
-//   • Guests see their own full history (it's their data), gated
-//     by their passport token.
-//   • people.connections_opt_in defaults false; cross-guest
-//     visibility is a later, opt-in phase.
-// ─────────────────────────────────────────────────────────────
+// Guest lists as people really have them: pasted from a note, a group
+// chat, an email's To: line, or a spreadsheet.
+import { newGuest, type Guest } from './book';
 
-import type { SupabaseClient } from '@supabase/supabase-js';
-
-/** Lowercased + trimmed, or null when it doesn't look like an
- *  email at all. The identity merge key. */
-export function normalizePersonEmail(email: unknown): string | null {
-  if (typeof email !== 'string') return null;
-  const e = email.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return null;
-  return e;
+const EMAIL = /[^\s<>,;"]+@[^\s<>,;"]+\.[a-z]{2,}/i;
+const HEAD: [RegExp, keyof Guest | 'first' | 'last'][] = [
+  [/^(first|first ?name|given ?name)$/i, 'first'], [/^(last|last ?name|surname|family ?name)$/i, 'last'], [/^((full |guest ?)?names?|guests?)$/i, 'name'], [/e-?mail/i, 'email'], [/phone|mobile|cell/i, 'phone'],
+  [/party|household|group|family|side/i, 'party'], [/plus.?(one|1)|\+1/i, 'plusOk'], [/rsvp|status|attending|coming/i, 'status'], [/meal|entr[eé]e/i, 'meal'], [/diet|allerg/i, 'diet'], [/table/i, 'table'], [/notes?|comments?/i, 'notes'],
+];
+export function cells(line: string, sep: string): string[] {
+  if (sep === '\t') return line.split('\t').map((c) => c.trim());
+  const out: string[] = []; let cur = '', quoted = false;
+  for (let i = 0; i < line.length; i++) { const c = line[i]; if (quoted) { if (c === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') quoted = false; else cur += c; } else if (c === '"') quoted = true; else if (c === sep) { out.push(cur.trim()); cur = ''; } else cur += c; }
+  return [...out, cur.trim()];
 }
+const yes = (s: string) => /^(y|yes|true|1|x|✓|attending|accepted|coming|going)$/i.test(s.trim()), no = (s: string) => /^(n|no|declined|not (coming|attending|going)|false|0)$/i.test(s.trim());
 
-export interface PersonFacts {
-  email: string;
-  name?: string | null;
-  phone?: string | null;
-  dietary?: string | null;
-}
-
-/** Upsert a person by email and return their id. Provided facts
- *  refresh the profile (latest-known wins); absent facts never
- *  blank existing ones. Returns null on any failure — callers
- *  treat linkage as fire-and-forget. */
-export async function resolvePersonId(
-  supabase: SupabaseClient,
-  facts: PersonFacts,
-): Promise<string | null> {
-  const email = normalizePersonEmail(facts.email);
-  if (!email) return null;
-  try {
-    const { data: existing } = await supabase
-      .from('people')
-      .select('id')
-      .eq('email', email)
-      .maybeSingle();
-    if (existing?.id) {
-      const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
-      if (facts.name?.trim()) patch.display_name = facts.name.trim();
-      if (facts.phone?.trim()) patch.phone = facts.phone.trim();
-      if (facts.dietary?.trim()) patch.dietary = facts.dietary.trim();
-      await supabase.from('people').update(patch).eq('id', existing.id);
-      return String(existing.id);
-    }
-    const { data: inserted, error } = await supabase
-      .from('people')
-      .insert({
-        email,
-        display_name: facts.name?.trim() || null,
-        phone: facts.phone?.trim() || null,
-        dietary: facts.dietary?.trim() || null,
-      })
-      .select('id')
-      .single();
-    if (error) {
-      // Unique-violation race (two RSVPs landing together) — the
-      // row exists now; read it back.
-      const { data: raced } = await supabase
-        .from('people')
-        .select('id')
-        .eq('email', email)
-        .maybeSingle();
-      return raced?.id ? String(raced.id) : null;
-    }
-    return inserted?.id ? String(inserted.id) : null;
-  } catch (err) {
-    console.warn('[people] resolvePersonId failed (non-fatal):', err);
-    return null;
+export function readPeople(text: string): Guest[] {
+  const raw = text.replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '').split('\n').filter((l) => l.trim());
+  if (!raw.length) return [];
+  const sep = raw.some((l) => l.includes('\t')) ? '\t' : raw[0].includes(';') && !raw[0].includes(',') ? ';' : ',';
+  const head = cells(raw[0], sep).map((c) => HEAD.find(([re]) => re.test(c))?.[1]);
+  if (head.some((h) => h === 'name' || h === 'first') && !EMAIL.test(raw[0])) {
+    return raw.slice(1).map((l) => {
+      const c = cells(l, sep), at = (k: string) => c[head.indexOf(k as 'first')]?.trim() ?? '', name = at('name') || [at('first'), at('last')].filter(Boolean).join(' '), st = at('status');
+      return newGuest({ name, email: EMAIL.exec(at('email'))?.[0].toLowerCase() ?? '', phone: at('phone'), party: at('party'), plusOk: yes(at('plusOk')), status: yes(st) ? 'attending' : no(st) ? 'declined' : 'pending', meal: at('meal'), diet: at('diet'), table: at('table'), notes: at('notes') });
+    }).filter((g) => g.name);
   }
+  // One line full of commas is a To: field; otherwise one guest per line.
+  const lines = raw.length === 1 && (raw[0].match(/[,;]/g)?.length ?? 0) > 1 ? raw[0].split(/[,;]/) : raw;
+  return lines.map((l) => {
+    let s = l.replace(/^\s*(?:[-*•·]|\d+[.)])\s+/, '').trim();
+    const email = EMAIL.exec(s)?.[0].toLowerCase() ?? ''; s = s.replace(EMAIL, ' ').replace(/[<>"]/g, ' ');
+    const phone = /(?:\+|\()?\d[\d\s().-]{7,}\d/.exec(s)?.[0].trim() ?? ''; if (phone) s = s.replace(phone, ' ');
+    const plusOk = /(\+\s?1|\bplus[- ]one\b|\band guest\b|&\s?guest\b)/i.test(s); s = s.replace(/\(?(\+\s?1|\bplus[- ]one\b|\band guest\b|&\s?guest\b)\)?/gi, ' ');
+    const name = s.split(/[\t,;]/).map((x) => x.trim()).filter(Boolean)[0]?.replace(/\s+/g, ' ') ?? '';
+    return newGuest({ name: name || (email ? email.split('@')[0].split(/[._]/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : ''), email, phone, plusOk });
+  }).filter((g) => g.name && /\p{L}/u.test(g.name));
 }
-
-/** Resolve + link one guests row. Fire-and-forget from write paths
- *  (`void linkGuestRowToPerson(...)`). */
-export async function linkGuestRowToPerson(
-  supabase: SupabaseClient,
-  guestRowId: string,
-  facts: PersonFacts,
-): Promise<void> {
-  try {
-    const personId = await resolvePersonId(supabase, facts);
-    if (!personId) return;
-    await supabase.from('guests').update({ person_id: personId }).eq('id', guestRowId);
-  } catch (err) {
-    console.warn('[people] linkGuestRowToPerson failed (non-fatal):', err);
-  }
-}
-
-export interface PersonEventHistoryRow {
-  siteId: string;
-  domain: string;
-  names: string[];
-  occasion: string | null;
-  status: string | null;
-  respondedAt: string | null;
-}
-
-interface HostSiteRow {
-  id: string;
-  subdomain: string;
-  site_config: {
-    creator_email?: string;
-    names?: [string, string];
-    occasion?: string;
-    manifest?: { occasion?: string };
-  } | null;
-}
-
-/** History of one email across the HOST'S OWN sites — the privacy
- *  boundary is the creator_email match; other hosts' events never
- *  surface here. `excludeSiteId` drops the site the host is
- *  currently looking at. */
-export async function personHistoryForHost(
-  supabase: SupabaseClient,
-  opts: { email: string; hostEmail: string; excludeSiteId?: string },
-): Promise<{ history: PersonEventHistoryRow[]; dietary: string | null }> {
-  const email = normalizePersonEmail(opts.email);
-  const hostEmail = (opts.hostEmail ?? '').trim().toLowerCase();
-  if (!email || !hostEmail) return { history: [], dietary: null };
-
-  const { data: sites } = await supabase
-    .from('sites')
-    .select('id, subdomain, site_config')
-    .eq('site_config->>creator_email', hostEmail);
-  const siteRows = (sites ?? []) as HostSiteRow[];
-  const eligible = siteRows.filter((s) => s.id !== opts.excludeSiteId);
-  if (eligible.length === 0) return { history: [], dietary: await knownDietary(supabase, email) };
-
-  const { data: guestRows } = await supabase
-    .from('guests')
-    .select('site_id, status, responded_at, dietary_restrictions')
-    .in('site_id', eligible.map((s) => s.id))
-    .ilike('email', email); // ilike with no wildcards = case-insensitive equality
-
-  const bySite = new Map(eligible.map((s) => [s.id, s]));
-  const history: PersonEventHistoryRow[] = (guestRows ?? []).flatMap((g) => {
-    const site = bySite.get(String(g.site_id));
-    if (!site) return [];
-    const cfg = site.site_config ?? {};
-    return [{
-      siteId: site.id,
-      domain: site.subdomain,
-      names: (cfg.names ?? []).filter(Boolean) as string[],
-      occasion: cfg.occasion ?? cfg.manifest?.occasion ?? null,
-      status: (g.status as string | null) ?? null,
-      respondedAt: (g.responded_at as string | null) ?? null,
-    }];
-  });
-
-  return { history, dietary: await knownDietary(supabase, email) };
-}
-
-/* ── Phase 2 — tokens, opt-in connections, familiar faces ────── */
-
-export interface ResolvedTokenGuest {
-  /** sites.id (uuid). */
-  siteId: string;
-  /** public.guests roster row when resolvable (required for DMs). */
-  guestRowId: string | null;
-  personId: string | null;
-  name: string;
-  email: string | null;
-}
-
-/** Resolve EITHER guest credential to one shape. Since the fork
- *  collapse (G.1b, 20260812_guest_spine_merge) both token columns —
- *  passport_token (?g= links) and guest_token (the legacy identity
- *  era) — live on public.guests, so one lookup covers both and the
- *  old two-table email bridge is gone. */
-export async function resolveGuestToken(
-  supabase: SupabaseClient,
-  token: unknown,
-): Promise<ResolvedTokenGuest | null> {
-  if (typeof token !== 'string' || token.length < 6 || token.length > 80) return null;
-  if (!/^[\w-]+$/.test(token)) return null;
-  try {
-    const { data: g } = await supabase
-      .from('guests')
-      .select('id, site_id, name, email, person_id')
-      .or(`passport_token.eq.${token},guest_token.eq.${token}`)
-      .maybeSingle();
-    if (!g) return null;
-    return {
-      siteId: String(g.site_id),
-      guestRowId: String(g.id),
-      personId: g.person_id ? String(g.person_id) : null,
-      name: String(g.name ?? 'A guest'),
-      email: (g.email as string | null) ?? null,
-    };
-  } catch (err) {
-    console.warn('[people] resolveGuestToken failed:', err);
-    return null;
-  }
-}
-
-export async function getConnectionsOptIn(
-  supabase: SupabaseClient,
-  personId: string,
-): Promise<boolean> {
-  const { data } = await supabase
-    .from('people')
-    .select('connections_opt_in')
-    .eq('id', personId)
-    .maybeSingle();
-  return Boolean(data?.connections_opt_in);
-}
-
-export async function setConnectionsOptIn(
-  supabase: SupabaseClient,
-  personId: string,
-  optIn: boolean,
-): Promise<boolean> {
-  const { error } = await supabase
-    .from('people')
-    .update({ connections_opt_in: optIn, updated_at: new Date().toISOString() })
-    .eq('id', personId);
-  return !error;
-}
-
-export interface FamiliarFace {
-  personId: string;
-  firstName: string;
-}
-
-/** "People you've celebrated with before are woven into this one
- *  too." MUTUAL opt-in is enforced twice: callers must verify the
- *  REQUESTING person's connections_opt_in before calling, and step
- *  4 below only returns candidates whose own flag is true. First
- *  names only — never emails, never full guest lists. */
-export async function familiarFacesForPerson(
-  supabase: SupabaseClient,
-  opts: { personId: string; siteId: string },
-): Promise<FamiliarFace[]> {
-  try {
-    // 1 — the requester's other events.
-    const { data: mine } = await supabase
-      .from('guests')
-      .select('site_id')
-      .eq('person_id', opts.personId)
-      .neq('site_id', opts.siteId)
-      .limit(40);
-    const mySites = Array.from(new Set((mine ?? []).map((r) => String(r.site_id)))).slice(0, 30);
-    if (mySites.length === 0) return [];
-
-    // 2 — identified people on THIS event's roster.
-    const { data: here } = await supabase
-      .from('guests')
-      .select('person_id')
-      .eq('site_id', opts.siteId)
-      .not('person_id', 'is', null)
-      .limit(500);
-    const candidates = Array.from(new Set((here ?? []).map((r) => String(r.person_id))))
-      .filter((id) => id !== opts.personId);
-    if (candidates.length === 0) return [];
-
-    // 3 — which of them shared one of the requester's other events.
-    const { data: overlap } = await supabase
-      .from('guests')
-      .select('person_id')
-      .in('site_id', mySites)
-      .in('person_id', candidates);
-    const shared = Array.from(new Set((overlap ?? []).map((r) => String(r.person_id))));
-    if (shared.length === 0) return [];
-
-    // 4 — mutual opt-in gate + first names.
-    const { data: ppl } = await supabase
-      .from('people')
-      .select('id, display_name')
-      .in('id', shared)
-      .eq('connections_opt_in', true);
-    return (ppl ?? []).map((p) => ({
-      personId: String(p.id),
-      firstName: (String(p.display_name ?? '').trim().split(/\s+/)[0]) || 'A guest',
-    }));
-  } catch (err) {
-    console.warn('[people] familiarFacesForPerson failed:', err);
-    return [];
-  }
-}
-
-async function knownDietary(supabase: SupabaseClient, email: string): Promise<string | null> {
-  try {
-    const { data } = await supabase
-      .from('people')
-      .select('dietary')
-      .eq('email', email)
-      .maybeSingle();
-    const d = (data?.dietary as string | null) ?? null;
-    return d?.trim() ? d.trim() : null;
-  } catch {
-    return null;
-  }
-}
+const cell = (v: string) => { const s = /^[=+\-@\t]/.test(v) ? `'${v}` : v; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+export const peopleCsv = (guests: Guest[]) => [['Name', 'Email', 'Phone', 'Party', 'Status', 'Plus one', 'Meal', 'Dietary needs', 'Song', 'Table', 'Notes'], ...guests.map((g) => [g.name, g.email, g.phone, g.party, { attending: 'Coming', declined: 'Not coming', pending: 'Waiting' }[g.status], g.plusName || (g.plusOk ? 'Allowed' : ''), g.meal, g.diet, g.song, g.table, g.notes])].map((r) => r.map(cell).join(',')).join('\r\n');

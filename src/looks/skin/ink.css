@@ -1,0 +1,10 @@
+/* One plate, one ink. Photos are printed in it, everything is ruled off, and color comes back when you touch a picture. */
+:root{--btn-r:0;--field-r:0;--card-r:0;--gap:.5rem;--tint:color-mix(in srgb,var(--c) 55%,var(--bg));--hair:color-mix(in srgb,var(--fg) 55%,transparent);--hair-2:var(--fg);--edge:inset 0 0 0 1px var(--ink),inset 0 0 0 .4rem var(--bg),inset 0 0 0 calc(.4rem + 2px) var(--ink)}
+.band{--hair-2:color-mix(in srgb,var(--fg) 62%,transparent);--hair:color-mix(in srgb,var(--fg) 40%,transparent)}
+.pic{background:var(--ink)}.pic>img{filter:grayscale(1) contrast(1.14) brightness(1.06);mix-blend-mode:screen;transition:filter .6s,scale 1.2s var(--ease)!important}.photo:hover .pic>img{filter:none;mix-blend-mode:normal}
+.send{background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink),inset 0 0 0 4px var(--bg),inset 0 0 0 5px var(--ink)}.send:hover{background:var(--ink);color:var(--bg)}.band .send{box-shadow:inset 0 0 0 4px var(--fg),inset 0 0 0 5px var(--on)}.jump .cta{background:none;color:inherit;box-shadow:inset 0 0 0 1px currentColor}.jump .cta:hover{background:var(--ink);color:var(--bg)}
+.on-page>.part:not(.break,.band,.snaps)>.in::before{content:"";display:block;grid-column:1/-1;height:5px;border-top:2px solid var(--fg);border-bottom:1px solid var(--fg);margin-bottom:1.4rem}.on-page>.part.schedule.f-beside>.in{grid-template-rows:auto auto 1fr}.schedule.f-beside .aside{grid-row:2/4!important}
+.open-masthead .frames,.tale .pic,.aside,.photo .pic{outline:1px solid var(--fg);outline-offset:3px}.photo .pic{outline-offset:-1px}.photos.f-wall{--gap:.35rem}.tale .pic,.aside{animation:none!important}.band.f-beside .aside{outline:0}
+.on .glass{fill:var(--fg);stroke:var(--fg)}.glow{display:none}
+.on-place .card{padding:clamp(2.2rem,3.4vw,3.4rem)}[data-draws=once] .details .card{padding:0}
+@media (max-width:56rem),(max-aspect-ratio:1/1){.tale .pic,.schedule .aside{outline:0}.on-page>.part.schedule.f-beside>.in{grid-template-rows:none}.schedule.f-beside .aside,.schedule.f-beside.at-right .aside{grid-row:auto!important;margin-top:0}}

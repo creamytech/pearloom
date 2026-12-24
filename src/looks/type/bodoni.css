@@ -1,0 +1,4 @@
+@import "@fontsource-variable/bodoni-moda/opsz.css";
+@import "@fontsource-variable/hanken-grotesk";
+:root{--h:"Bodoni Moda Variable",serif;--t:"Hanken Grotesk Variable",sans-serif;--hs:-.025em;--big:.94}
+h1,h2,.sign{font-optical-sizing:auto}

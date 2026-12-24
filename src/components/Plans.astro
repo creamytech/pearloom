@@ -1,0 +1,28 @@
+---
+import { PLANS, type Plan } from '../lib/plans';
+const many = (n: number) => (n === Infinity ? 'No limit' : String(n));
+const rows = (p: Plan): [string, string][] => [
+  ['Events', many(p.sites)], ['Guests per event', many(p.guests)], ['Guest photos per event', many(p.photos)], ['People planning with you', many(p.helpers)], ['Writing help', p.drafts === Infinity ? 'Whenever you want' : `${p.drafts} drafts a month`],
+];
+const say = { free: 'A whole wedding of a hundred, for nothing.', pro: 'For most weddings, and every party around them.', premium: 'For the big family, for years.' };
+---
+<div class="plans">
+  {Object.values(PLANS).map((p) => (
+    <article class={p.id}>
+      <h3>{p.name}</h3>
+      <p class="cost">{p.price ? `$${p.price}` : 'Free'}{p.price > 0 && <small>once</small>}</p>
+      <p class="say">{say[p.id]}</p>
+      <dl>{rows(p).map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      <a class:list={['btn', p.id === 'free' ? 'line' : '']} href={p.id === 'free' ? '/make' : `/account?buy=${p.id}`} data-astro-prefetch="false">{p.id === 'free' ? 'Start free' : `Get ${p.name}`}</a>
+    </article>
+  ))}
+</div>
+<p class="gentle">Memorials and funerals are always free, whatever their size.</p>
+<style>
+  .plans{display:grid;grid-template-columns:1fr 1.12fr 1fr;align-items:stretch}
+  article{display:flex;flex-direction:column;padding:2rem 2.2rem 2.2rem;border-top:1px solid var(--line-2)}article.free{padding-left:0}article.premium{padding-right:0}article.pro{background:var(--pear-2);border-top-color:var(--green);margin-top:-1.4rem;padding-top:3.4rem}
+  h3{font-size:1.6rem}.cost{font:400 clamp(3.8rem,6.4vw,6rem)/1 var(--display);letter-spacing:-.04em;margin:.9rem 0 1rem;font-variant-numeric:lining-nums}.cost small{font:400 1.1rem var(--text);letter-spacing:0;margin-left:.6rem;color:var(--ink-2)}
+  .say{min-height:3.2rem;color:var(--ink-2)}dl{margin:1.4rem 0 2rem}dl div{display:flex;justify-content:space-between;gap:1rem;padding:.62rem 0;border-top:1px solid var(--line)}dt{color:var(--ink-2)}dd{font-weight:560;text-align:right}
+  .btn{margin-top:auto;align-self:flex-start}.gentle{margin-top:2.6rem;color:var(--ink-2)}
+  @media (max-width:56rem){.plans{grid-template-columns:minmax(0,1fr)}article,article.free,article.premium,article.pro{padding:1.8rem 0 2.2rem;margin:0}article.pro{margin-inline:-1.25rem;padding-inline:1.25rem}.say{min-height:0}.btn{align-self:stretch}}
+</style>

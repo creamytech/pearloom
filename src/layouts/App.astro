@@ -1,0 +1,18 @@
+---
+// The bare shell the maker and planner run in.
+import '../styles/brand.css';
+import '../styles/app.css';
+import '../styles/plan.css';
+const { title } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <title>{title}</title><meta name="robots" content="noindex" /><meta name="theme-color" content="#ffffff" /><link rel="icon" href="/mark.svg" type="image/svg+xml" /><link rel="apple-touch-icon" href="/icon.png" />
+  </head>
+  <body>
+    <main id="main"><slot /></main>
+    <noscript><p style="padding:3rem;text-align:center">Pearloom’s maker needs JavaScript to run. Your published site doesn’t.</p></noscript>
+  </body>
+</html>

@@ -1,0 +1,32 @@
+---
+import Page from '../layouts/Page.astro';
+import Plans from '../components/Plans.astro';
+import { PLANS } from '../lib/plans';
+const qa = [
+  ['When do I need to pay?', `When you add guest ${PLANS.free.guests + 1}, start a ${PLANS.free.sites + 1}rd event, or invite a second person to plan with you. We’ll say so at that moment, and nothing you’ve already made changes or goes away.`],
+  ['Is it a subscription?', 'No. You pay once and it stays yours. There’s nothing to cancel.'],
+  ['If I buy Pass, can I move up later?', `Yes. Keepsake costs the difference, $${PLANS.premium.price - PLANS.pro.price}.`],
+  ['Do you take a cut of our gifts?', 'No. Gift links go straight to your own registry or fund. We never see or hold the money.'],
+  ['Is any design or color extra?', 'No. All of them are free on every plan, and so is every guest reply.'],
+  ['What happens to the site after the day?', 'It stays up at the same link and turns into a place for photos. It’s there until you take it down.'],
+  ['Can I leave with my things?', 'Yes. Download everything from your account whenever you want, including the guest list as a spreadsheet.'],
+];
+---
+<Page title="Pricing: free, or one payment | Pearloom" description="Free for two events of up to 100 guests. Pass is $89 once, Keepsake is $199 once. No subscription, no fees on gifts.">
+  <header class="wrap top"><h1>Pay once, or not at all</h1><p class="lead">Every design, every color and every guest’s reply is free. You pay when the party gets bigger.</p></header>
+  <div class="wrap">
+    <Plans />
+    <img class="feast" src="/photos/feast.webp" alt="" loading="lazy" width="1700" height="1133" />
+    <section class="qa"><h2>Fair questions</h2><div>{qa.map(([q, a]) => <details name="qa"><summary>{q}<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M11 4v14" /><path d="M4 11h14" /></svg></summary><p>{a}</p></details>)}</div></section>
+  </div>
+</Page>
+<style>
+  :root{interpolate-size:allow-keywords}
+  .top{display:grid;grid-template-columns:1.6fr 1fr;gap:1.4rem 4rem;align-items:end;padding:clamp(2.4rem,7vh,5rem) 0 clamp(3rem,7vh,5rem)}h1{max-width:9ch;font-size:clamp(3.2rem,8vw,8rem)}.lead{padding-bottom:.6rem;max-width:26rem}
+  .feast{width:100%;height:min(38rem,62vh);object-fit:cover;border-radius:.3rem;margin-top:clamp(4rem,8vw,7rem)}
+  .qa{display:grid;grid-template-columns:1fr 1.6fr;gap:2rem 4rem;padding:clamp(4rem,9vw,8rem) 0 clamp(5rem,10vw,9rem)}
+  details{border-top:1px solid var(--line-2)}details:last-child{border-bottom:1px solid var(--line-2)}summary{display:flex;justify-content:space-between;align-items:center;gap:1.5rem;font:400 1.5rem/1.25 var(--display);letter-spacing:-.01em;padding:1.25rem 0;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary svg{flex:none;transition:rotate .5s var(--ease)}summary path:first-child{transition:scale .4s var(--ease);transform-origin:center}[open]>summary svg{rotate:180deg}[open]>summary path:first-child{scale:1 0}
+  details::details-content{height:0;overflow:clip;transition:height .45s var(--ease),content-visibility .45s allow-discrete}details[open]::details-content{height:auto}
+  details p{padding:0 3rem 1.6rem 0;max-width:38rem;font-size:1.1rem;color:var(--ink-2)}
+  @media (max-width:56rem){.top,.qa{grid-template-columns:minmax(0,1fr)}.feast{margin-inline:-1.25rem;width:calc(100% + 2.5rem);max-width:none;height:19rem;border-radius:0}}
+</style>

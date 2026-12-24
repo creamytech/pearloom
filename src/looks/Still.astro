@@ -1,0 +1,6 @@
+---
+/** The picture that stands in for one part of the place. Absent until the site has been published. */
+interface Props { pics: Record<string, string>; slot: string; first?: boolean }
+const { pics, slot, first = false } = Astro.props, wide = pics[slot], tall = pics[`${slot}-tall`];
+---
+{(wide || tall) && <picture class="still" aria-hidden="true">{wide && tall && <source media="(max-aspect-ratio:1/1)" srcset={tall} />}<img src={wide || tall} alt="" loading={first ? 'eager' : 'lazy'} fetchpriority={first ? 'high' : undefined} onerror="this.parentNode.remove()" /></picture>}

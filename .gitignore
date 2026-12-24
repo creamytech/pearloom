@@ -1,66 +1,13 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
 node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
-
-# testing
-/coverage
-
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# misc
-.DS_Store
-*.pem
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-
-# env files (can opt-in for committing if needed)
-.env*
-
-# everglow data store
-/.data/
-/public/uploads/
-
-# staging stack scratch (storage objects + request log)
-/scripts/staging/.data/
-
-# vercel
+dist
+.astro
 .vercel
-
-# typescript
-*.tsbuildinfo
-next-env.d.ts
-.claude/worktrees/
-
-# claude-code per-machine settings
+.env*
+!.env.example
+scripts/staging/.data/
 .claude/settings.local.json
-.claude/scheduled_tasks.lock
-
-# local-only audit + design-handoff artefacts (large binaries)
-.audit/
-.design-handoff/
-*-handoff.zip
-.claude-design/
-/e2e/.auth/
-/e2e/.test-results/
-/playwright-report/
-.tmp/
-e2e/.screenshots/
-# Local prototype reference — do not commit (15K+ lines of HTML/JSX prototype source)
-ClaudeDesign/
+test-results/
+*.log
+.DS_Store
+engine/target
+__pycache__/

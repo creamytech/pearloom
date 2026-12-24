@@ -1,0 +1,21 @@
+---
+import Small from '../layouts/Small.astro';
+import Field from '../components/Field.astro';
+export const prerender = false;
+---
+<Small title="Nearly ready | Pearloom" head="We’re nearly ready" photo="lawn" at="50% 40%">
+  <p class="lead">Leave your email and we’ll write once, on the day you can start.</p>
+  <form class="news" novalidate><Field label="Email" name="email" type="email" need="Which address should we write to?" autocomplete="email" /><p class="msg" role="status"></p><button class="btn big">Tell me when</button></form>
+  <p class="also"><button type="button" class="linkish early" aria-expanded="false" aria-controls="word">I have the early word</button></p>
+  <form class="word" id="word" novalidate hidden><Field label="The word" name="word" need="Type the word you were given." autocomplete="off" /><p class="msg" role="status"></p><button class="btn line">Let me in</button></form>
+</Small>
+<style>.word{margin-top:1rem}</style>
+<script>
+  import { call, say } from '../lib/call';
+  import { check } from '../lib/forms';
+  const q = new URLSearchParams(location.search).get('next') ?? '/', next = /^\/(?![/\\])/.test(q) ? q : '/';
+  const on = (cls: string, go: (d: Record<string, unknown>, m: HTMLElement) => Promise<void>) => { const f = document.querySelector<HTMLFormElement>(cls)!, m = f.querySelector<HTMLElement>('.msg')!; f.addEventListener('submit', (e) => { e.preventDefault(); if (check(f)) go(Object.fromEntries(new FormData(f)), m).catch((x) => say(m, x.message, 'error')); }); };
+  const early = document.querySelector<HTMLButtonElement>('.early')!; early.addEventListener('click', () => { const w = document.querySelector<HTMLElement>('.word')!; w.hidden = !w.hidden; early.setAttribute('aria-expanded', String(!w.hidden)); if (!w.hidden) w.querySelector('input')!.focus(); });
+  on('.news', async (d, m) => { await call('/api/news', 'POST', { ...d, source: 'soon' }); say(m, 'Got it. You’ll hear from us once.'); });
+  on('.word', async (d) => { await call('/api/early', 'POST', d); location.assign(next); });
+</script>

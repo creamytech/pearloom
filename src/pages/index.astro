@@ -1,0 +1,125 @@
+---
+import '@fontsource/italiana/latin.css';
+import '@fontsource-variable/bodoni-moda/opsz.css';
+import '@fontsource/pinyon-script/latin.css';
+import '@fontsource-variable/jost';
+import '@fontsource/cormorant-upright/latin-400.css';
+import Page from '../layouts/Page.astro';
+import Plans from '../components/Plans.astro';
+import Place from '../components/Place.astro';
+import { GROUPS, OCCASIONS } from '../lib/occasions';
+/** The wall at the top: finished sites as they open, one for each sort of day. */
+const covers = [
+  { id: 'stay', a: 'Iris & Tom', b: 'June 12, 2027', pic: 'hands', to: '/looks/natural', face: 'italiana', at: '58% 50%', h: 100 },
+  { id: 'rosa', a: 'Rosa turns seventy', b: 'Saturday, March 20', pic: 'confetti', to: '/events/milestone-birthday', face: 'jost', at: '78% 50%', h: 84 },
+  { id: 'for', a: 'For Eleanor', b: '1938 to 2026', pic: 'magnolia', to: '/events/memorial', face: 'upright', at: '50% 40%', h: 92 },
+  { id: 'nia', a: 'Nia’s last weekend', b: 'Lisbon, May 7 to 9', pic: 'beach', to: '/events/bachelorette-party', face: 'bodoni', at: '62% 50%', h: 100 },
+  { id: 'forty', a: 'Gloria & Walt', b: 'Forty years in October', pic: 'smile', to: '/events/anniversary', face: 'script', at: '38% 50%', h: 86 },
+  { id: 'baby', a: 'Hello, Amara', b: 'Come and meet her', pic: 'newborn', to: '/events/sip-and-see', face: 'italiana', at: '50% 40%', h: 96 },
+  { id: 'leap', a: 'Dana did it', b: 'Class of 2027', pic: 'leap', to: '/events/graduation', face: 'jost', at: '56% 50%', h: 88 },
+];
+const book: [string, string, number, string][] = [['photo', 'Photographer', 3200, 'Book a photographer'], ['flowers', 'Flowers', 2400, 'Choose the flowers'], ['band', 'Band', 2900, 'Find the music'], ['cake', 'Cake', 650, 'Taste the cake']];
+const usd = (n: number) => `$${n.toLocaleString('en-US')}`;
+---
+<Page title="Pearloom: websites and planning for weddings and every other day" description="A website led by your photos, a drawing of your venue made from its address, and one plan for guests, budget and the day itself. For weddings, birthdays, reunions and memorials. Free to start.">
+  <link slot="head" rel="preload" as="image" href="/photos/hands.webp" fetchpriority="high" />
+  <section class="hero">
+    <div class="wrap top">
+      <h1>Plan the day.<br />Invite everyone.</h1>
+      <div><p class="lead">A website full of your own photos, and one plan behind it for the guests, the budget and the day itself. For weddings, and for every other day you gather people.</p>
+        <p class="go"><a class="btn big" href="/make" data-astro-prefetch="false">Start free</a><a class="btn big line" href="/looks">See the designs</a></p></div>
+    </div>
+    <div class="wall"><ul>{covers.map((c, i) => (
+      <li style={`--h:${c.h}%;--n:${i}`}><a class={`cover ${c.face} ${c.id}`} href={c.to}><img src={`/photos/${c.pic}${i ? '-s' : ''}.webp`} alt="" style={`object-position:${c.at}`} loading={i > 4 ? 'lazy' : 'eager'} /><span><b>{c.a}</b><small>{c.b}</small></span></a></li>
+    ))}</ul></div>
+  </section>
+
+  <Place />
+
+  <section class="site wrap">
+    <figure><img src="/photos/vest.webp" alt="A couple holding each other in a garden" loading="lazy" width="1398" height="2100" /></figure>
+    <div class="say">
+      <h2>The website is mostly you</h2>
+      <p class="lead">Put in a few photos and your names. Every design is built to be looked at, reads well on a phone, and is free.</p>
+      <dl>
+        <div><dt>Replies</dt><dd>Each guest gets their own link. They answer in two taps, plus-ones and dinner included.</dd></div>
+        <div><dt>The day itself</dt><dd>That morning, the site turns into a running order that knows what time it is.</dd></div>
+        <div><dt>Gifts</dt><dd>Links go straight to your own registry. We never touch the money.</dd></div>
+        <div><dt>Afterwards</dt><dd>Same address, now with everyone’s photos on it.</dd></div>
+      </dl>
+      <div class="ask plate"><p class="q">Will you be there, Priya?</p><div class="row"><button type="button" class="btn" data-yes>With pleasure</button><button type="button" class="btn line" data-no>Sadly, no</button></div><p class="a" role="status">83 people have said yes</p></div>
+    </div>
+  </section>
+
+  <section class="plan"><div class="wrap">
+    <div class="head"><h2>One yes moves everything</h2><p class="lead">Book someone and the budget, the to-do list and the day all know. Try it.</p></div>
+    <div class="desk">
+      <ul class="book">{book.map(([id, name, cost, todo], i) => <li><span><b>{name}</b><small>{usd(cost)}</small></span><button type="button" class="btn small line" aria-pressed={i === 0 ? 'true' : 'false'} data-book={id} data-cost={cost} data-todo={todo}>{i === 0 ? 'Booked' : 'Book'}</button></li>)}</ul>
+      <div class="sum"><p class="left">$26,800</p><p>left of $30,000</p><div class="bar" aria-hidden="true">{book.map(([id, , cost], i) => <i data-bar={id} style={`--w:${cost / 300}%`} class={i === 0 ? 'on' : ''}></i>)}</div></div>
+      <ul class="ticks">{book.map(([id, , , todo], i) => <li data-tick={id} class={i === 0 ? 'on' : ''}><i><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8.5 3.2 3.2L13 5" /></svg></i>{todo}</li>)}</ul>
+    </div>
+    <img class="table" src="/photos/feast.webp" alt="A long table laid for dinner, with candles and roses" loading="lazy" width="1700" height="1133" />
+  </div></section>
+
+  <section class="kinds wrap">
+    <h2>Whatever you’re gathering for</h2>
+    <div class="groups">{GROUPS.map((g) => <div><h3>{g}</h3><ul>{OCCASIONS.filter((o) => o.group === g && o.id !== 'story').map((o) => <li><a href={`/events/${o.id}`}>{o.label}</a></li>)}</ul></div>)}</div>
+  </section>
+
+  <section class="price wrap"><div class="head"><h2>Pay once, or not at all</h2><p class="lead">Every design, every color and every reply is free. You pay when the party gets bigger.</p></div><Plans /></section>
+
+  <section class="last"><div class="wrap"><div><h2>So, what’s the day?</h2><a class="btn big" href="/make" data-astro-prefetch="false">Start free</a></div><img src="/brand/pear-green.svg" alt="" width="440" height="610" loading="lazy" /></div></section>
+</Page>
+
+<script>
+  const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!, $$ = (s: string) => [...document.querySelectorAll<HTMLElement>(s)];
+  // Booking someone moves the money and ticks the list.
+  const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`; let left = 26800, roll = 0;
+  $$('[data-book]').forEach((b) => b.addEventListener('click', () => {
+    const on = b.getAttribute('aria-pressed') !== 'true', id = b.dataset.book!, from = left; b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'Booked' : 'Book'; $(`[data-bar=${id}]`).classList.toggle('on', on); $(`[data-tick=${id}]`).classList.toggle('on', on);
+    left = 30000 - $$('[data-book][aria-pressed=true]').reduce((n, x) => n + Number(x.dataset.cost), 0); const t0 = performance.now(), out = $('.left'); cancelAnimationFrame(roll);
+    const step = (t: number) => { const k = Math.min(1, (t - t0) / 700), e = 1 - (1 - k) ** 3; out.textContent = money(from + (left - from) * e); if (k < 1) roll = requestAnimationFrame(step); }; roll = requestAnimationFrame(step);
+  }));
+  const said = $('.ask .a'); $('[data-yes]').addEventListener('click', () => { said.textContent = 'Lovely. That makes 84 for dinner, and the caterer’s number just changed.'; }); $('[data-no]').addEventListener('click', () => { said.textContent = 'Thank you for telling us. Priya’s seat opens up for someone else.'; });
+</script>
+
+<style>
+  .hero{overflow:clip}
+  .top{display:grid;grid-template-columns:1.35fr 1fr;gap:2rem 4rem;align-items:end;padding:clamp(2.2rem,5.5vh,4rem) 0 clamp(2.2rem,5vh,3.4rem)}
+  .top .lead{max-width:31rem}.go{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.6rem}
+  .wall ul{display:flex;align-items:flex-start;gap:clamp(.7rem,1.1vw,1.1rem);height:clamp(23rem,calc(100svh - 25.5rem),40rem);width:max-content;padding-left:max(1.25rem,calc((100vw - 84rem)/2))}
+  .wall li{height:var(--h);aspect-ratio:3/4.3;flex:none;animation:up .9s calc(var(--n)*70ms) var(--ease) backwards}.wall li:first-child{aspect-ratio:4/4.6}@keyframes up{from{opacity:0;transform:translateY(3rem)}}
+  .cover{position:relative;display:block;height:100%;overflow:hidden;border-radius:.3rem;color:#fff;text-decoration:none;background:var(--green)}.cover img{width:100%;height:100%;object-fit:cover;transition:scale 1.2s var(--ease)}.cover:hover img{scale:1.03}
+  .cover::after{content:"";position:absolute;inset:0;background:linear-gradient(#0a140e00 48%,#0a140eb8)}
+  .cover span{position:absolute;z-index:1;inset:auto 1.2rem 1.2rem}.cover b{display:block;font-weight:400;font-size:2.5rem;line-height:1;text-wrap:balance}.cover small{display:block;font-size:.98rem;margin-top:.6rem}
+  .italiana b{font-family:Italiana;font-size:3rem}.stay b{font-size:4rem}.jost b{font:300 2.4rem/1.02 "Jost Variable";letter-spacing:-.02em}.script b{font:400 3.2rem/.95 "Pinyon Script"}.bodoni b{font:400 2.5rem/1 "Bodoni Moda Variable"}.upright b{font:400 3rem/1 "Cormorant Upright"}
+  .for::after{background:linear-gradient(#0a140e33,#0a140e99)}
+  @supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){.wall ul{animation:slide linear both;animation-timeline:scroll();animation-range:0 120vh}@keyframes slide{to{transform:translateX(-24vw)}}}}
+
+  .site{display:grid;grid-template-columns:1fr 1fr;gap:clamp(2.5rem,7vw,7rem);align-items:center;padding:clamp(5rem,11vw,10rem) 0}
+  .site figure img{width:100%;height:auto;aspect-ratio:4/5.2;object-fit:cover;object-position:50% 30%;border-radius:.3rem}
+  .say .lead{margin:1.2rem 0 2rem;max-width:32rem}dl div{display:grid;grid-template-columns:8.5rem 1fr;gap:1rem;padding:1rem 0;border-top:1px solid var(--line)}dt{font-weight:560}dd{color:var(--ink-2)}
+  .ask{margin-top:1.6rem;padding:1.5rem 1.6rem 1.3rem;background:var(--pear-2);box-shadow:none}.ask .q{font:400 1.6rem/1.2 var(--display);letter-spacing:-.02em}.ask .row{display:flex;gap:.6rem;margin:1rem 0 .8rem;flex-wrap:wrap}.ask .a{color:var(--ink-2)}
+
+  .plan{background:var(--mist);padding:clamp(5rem,9vw,8.5rem) 0 0}.head{display:grid;grid-template-columns:1.35fr 1fr;gap:1.2rem 4rem;align-items:end;margin-bottom:clamp(2.2rem,4vw,3.6rem)}.head .lead{max-width:31rem}
+  .desk{position:relative;z-index:1;display:grid;grid-template-columns:1.25fr 1fr 1fr;background:#fff;border-radius:.5rem;box-shadow:0 0 0 1px var(--line)}.desk>*{padding:1.8rem 2rem}.desk>*+*{border-left:1px solid var(--line)}
+  .book li{display:flex;align-items:center;justify-content:space-between;padding:.7rem 0}.book{padding-block:1.1rem!important}.book li+li{border-top:1px solid var(--line)}.book b{font-weight:560;display:block}.book small{color:var(--ink-2);font-size:.95rem}.book .btn{min-width:6.4rem}.book [aria-pressed=true]{background:var(--green);--on:#fff;box-shadow:none}
+  .left{font:400 3.6rem/1 var(--display);letter-spacing:-.04em;font-variant-numeric:tabular-nums lining-nums}.left+p{color:var(--ink-2);margin-top:.4rem}
+  .bar{display:flex;gap:2px;height:.9rem;margin-top:2.2rem;background:var(--mist-2);overflow:hidden}.bar i{width:0;background:var(--green);transition:width .8s var(--ease)}.bar i.on{width:var(--w)}.bar i:nth-child(2){background:#5e8a4c}.bar i:nth-child(3){background:var(--rind)}.bar i:nth-child(4){background:var(--pear)}
+  .ticks{display:grid;align-content:center;gap:1rem}.ticks li{display:flex;gap:.8rem;align-items:center;color:var(--ink-2);transition:color .3s}.ticks i{flex:none;display:grid;place-items:center;width:1.4rem;height:1.4rem;border-radius:.25rem;box-shadow:inset 0 0 0 1.5px var(--line-2);color:#fff;transition:background .2s}.ticks path{stroke-dasharray:16;stroke-dashoffset:16;transition:stroke-dashoffset .4s .15s var(--ease)}.ticks .on{color:var(--ink)}.ticks .on i{background:var(--green);box-shadow:none}.ticks .on path{stroke-dashoffset:0}
+  .table{width:100%;height:min(40rem,70vh);object-fit:cover;margin-top:-4rem;border-radius:.3rem .3rem 0 0}
+
+  .kinds{padding:clamp(5rem,10vw,9rem) 0}.kinds h2{max-width:14ch}.groups{columns:3 16rem;column-gap:3rem;margin-top:3rem}.groups>div{break-inside:avoid;margin-bottom:2.6rem}.groups h3{font:560 1rem/1.4 var(--text);letter-spacing:0;color:var(--moss);padding-bottom:.6rem;border-bottom:1px solid var(--line);margin-bottom:.7rem}
+  .kinds li a{display:block;width:fit-content;font:400 1.75rem/1.32 var(--display);letter-spacing:-.02em;text-decoration:none;background:linear-gradient(var(--pear),var(--pear)) 0 88%/0 .38em no-repeat;transition:background-size .35s var(--ease)}.kinds li a:is(:hover,:focus-visible){background-size:100% .38em}
+  .price{padding-bottom:clamp(5rem,10vw,9rem)}
+
+  .last{background:var(--pear);overflow:clip}.last .wrap{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2rem;min-height:30rem}.last h2{font-size:clamp(3rem,7.4vw,7rem);letter-spacing:-.032em;line-height:.99;color:var(--green);max-width:8ch;margin-bottom:2rem}.last img{height:36rem;width:auto;margin-block:-1rem -5rem;rotate:8deg}
+
+  @media (max-width:60rem){.desk{grid-template-columns:1fr 1fr}.desk>.ticks{grid-column:1/-1;grid-template-columns:1fr 1fr;border:0;border-top:1px solid var(--line)}}
+  @media (max-width:52rem){
+    .top,.head,.site{grid-template-columns:1fr}.top{gap:1.4rem;padding-top:1.4rem}.wall ul{height:25rem;overflow-x:auto;width:auto;scroll-snap-type:x proximity;padding-inline:1.25rem;scrollbar-width:none;animation:none}.wall li{scroll-snap-align:center}.stay b{font-size:3.4rem}.go .btn{flex:1}
+    .site figure{margin-inline:-1.25rem}.site figure img{border-radius:0;aspect-ratio:1}dl div{grid-template-columns:1fr;gap:.15rem}
+    .desk{grid-template-columns:1fr}.desk>*{padding:1.3rem 1.3rem}.desk>*+*{border-left:0;border-top:1px solid var(--line)}.desk>.ticks{grid-template-columns:1fr}.table{margin-inline:-1.25rem;width:calc(100% + 2.5rem);max-width:none;height:22rem;border-radius:0}
+    .last .wrap{grid-template-columns:1fr;min-height:0;padding-top:4rem}.last img{height:24rem;margin:0 -2rem -6rem auto}
+  }
+</style>

@@ -1,0 +1,50 @@
+---
+// The gallery: every design as it opens, wide and on a phone, in whichever of its colors you point at.
+import Page from '../../layouts/Page.astro';
+import { LOOKS } from '../../lib/looks';
+import { sampleSite } from '../../lib/site';
+const all = LOOKS.map((l) => { const s = sampleSite(l.id); return { l, who: s.b ? `${s.a} & ${s.b}` : s.a }; }), at = (l: string, c: string, tall = false) => `/covers/${l}-${c}${tall ? '-tall' : ''}.webp`;
+---
+<Page title="Eight event website designs, all free | Pearloom" description="Eight designs led by your photos, four colors each, for weddings and every other event. Open one full size, put your own names in, and switch whenever you like.">
+  <link slot="head" rel="preload" as="image" href={at('natural', LOOKS[0].colorways[0].id)} fetchpriority="high" />
+  <header class="wrap top"><h1>Eight designs, all of them yours</h1><p class="lead">They’re built around your photos, they’re all free, and you can change your mind after you’ve started without losing a word.</p></header>
+  <ul class="all">{all.map(({ l, who }, i) => (
+    <li class="look" id={l.id}>
+      <a class="shots" href={`/looks/${l.id}`} data-astro-prefetch="false" aria-label={`Open ${l.name} full size`}>
+        <img class="wide" src={at(l.id, l.colorways[0].id)} alt={`${l.name}, as it opens for ${who}`} width="1200" height="750" loading={i ? 'lazy' : 'eager'} />
+        <img class="tall" src={at(l.id, l.colorways[0].id, true)} alt="" width="585" height="1040" loading={i ? 'lazy' : 'eager'} />
+      </a>
+      <div class="info">
+        <h2>{l.name}</h2><p>{l.line}</p>
+        <div class="ways" role="radiogroup" aria-label={`${l.name} colors`}>{l.colorways.map((x, n) => <button type="button" role="radio" aria-checked={n ? 'false' : 'true'} aria-label={x.name} data-id={x.id} style={`--p:${x.a};--q:${x.c};--r:${x.bg}`}><span></span></button>)}<b>{l.colorways[0].name}</b></div>
+        <div class="do"><a class="btn use" href={`/make?style=${l.id}`} data-astro-prefetch="false">Start with this</a><a class="linkish see" href={`/looks/${l.id}`} data-astro-prefetch="false">Look around it</a></div>
+      </div>
+    </li>
+  ))}</ul>
+</Page>
+<script>
+  import { arrows } from '../../lib/keys';
+  // Picking a color changes the pictures, and the site they open.
+  for (const el of document.querySelectorAll<HTMLElement>('.look')) {
+    const all = [...el.querySelectorAll<HTMLButtonElement>('[role=radio]')], wide = el.querySelector<HTMLImageElement>('.wide')!, tall = el.querySelector<HTMLImageElement>('.tall')!; let now = '';
+    const get = (id: string) => [`/covers/${el.id}-${id}.webp`, `/covers/${el.id}-${id}-tall.webp`].map((src) => { const i = new Image(); i.src = src; return i.decode().then(() => src, () => src); });
+    const pick = async (b: HTMLButtonElement) => {
+      all.forEach((x) => { x.setAttribute('aria-checked', String(x === b)); x.tabIndex = x === b ? 0 : -1; }); el.querySelector('.ways b')!.textContent = b.ariaLabel;
+      const id = now = b.dataset.id!; el.querySelector<HTMLAnchorElement>('.use')!.href = `/make?style=${el.id}&color=${id}`; el.querySelectorAll<HTMLAnchorElement>('.see,.shots').forEach((a) => { a.href = `/looks/${el.id}#${id}`; });
+      const [w, t] = await Promise.all(get(id)); if (now === id) { wide.src = w; tall.src = t; }
+    };
+    all.forEach((b, i) => { b.tabIndex = i ? -1 : 0; b.addEventListener('click', () => pick(b)); b.addEventListener('pointerenter', () => get(b.dataset.id!)); }); el.querySelector<HTMLElement>('.ways')!.addEventListener('keydown', arrows);
+  }
+</script>
+<style>
+  .top{display:grid;grid-template-columns:1.6fr 1fr;gap:1.4rem 4rem;align-items:end;padding:clamp(2.2rem,6vh,4.5rem) 0 clamp(2.6rem,6vh,4.5rem)}h1{max-width:12ch;font-size:clamp(3rem,7vw,7rem)}.top .lead{max-width:26rem;padding-bottom:.5rem}
+  .all{display:grid;gap:clamp(5rem,10vw,9.5rem);padding-bottom:clamp(6rem,11vw,10rem);overflow-x:clip}
+  .look{--e:max(1.25rem,calc((100vw - 84rem)/2));display:grid;grid-template-columns:minmax(0,1fr) minmax(17rem,.42fr);gap:0 clamp(2rem,5vw,5rem);align-items:end;padding-right:var(--e);scroll-margin-top:6rem}.look:nth-child(even){grid-template-columns:minmax(17rem,.42fr) minmax(0,1fr);padding:0 0 0 var(--e)}.look:nth-child(even) .shots{order:2}
+  .shots{position:relative;display:block;padding:0 14% 4rem 0}.look:nth-child(even) .shots{padding:0 0 4rem 14%}.shots img{height:auto;transition:translate .7s var(--ease)}
+  .wide{width:100%;border-radius:0 .3rem .3rem 0;box-shadow:0 0 0 1px var(--line)}.look:nth-child(even) .wide{border-radius:.3rem 0 0 .3rem}
+  .tall{position:absolute;right:0;bottom:0;width:21%;border-radius:.6rem;box-shadow:0 0 0 1px var(--line),0 22px 44px -26px #16241c80}.look:nth-child(even) .tall{right:auto;left:0}.shots:hover .tall{translate:0 -.7rem}
+  .info{padding-bottom:4rem}h2{font-size:clamp(2.6rem,4.4vw,4.2rem)}.info p{margin:.8rem 0 1.5rem;color:var(--ink-2);font-size:1.12rem;max-width:21rem}
+  .ways{display:flex;align-items:center;gap:.15rem;margin:0 0 1.4rem -.45rem}.ways button{width:2.75rem;height:2.75rem;display:grid;place-items:center;border-radius:50%}.ways span{width:1.85rem;height:1.85rem;border-radius:50%;background:linear-gradient(135deg,var(--r) 0 33%,var(--q) 0 62%,var(--p) 0);box-shadow:0 0 0 1px var(--line-2);transition:box-shadow .2s}.ways button:hover span{box-shadow:0 0 0 2px #fff,0 0 0 3px var(--ink)}.ways [aria-checked=true] span{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--green)}.ways b{font-weight:560;margin-left:.6rem}
+  .do{display:flex;align-items:center;gap:1.3rem;flex-wrap:wrap}.do .linkish{display:inline-flex;align-items:center}
+  @media (max-width:60rem){.top{grid-template-columns:minmax(0,1fr)}.look,.look:nth-child(even){grid-template-columns:minmax(0,1fr);padding:0}.look:nth-child(even) .shots{order:0}.shots,.look:nth-child(even) .shots{padding:0 22% 1.6rem 0}.look:nth-child(even) .shots{padding:0 0 1.6rem 22%}.tall{width:27%;right:1.25rem}.look:nth-child(even) .tall{left:1.25rem}.info{padding:1.4rem 1.25rem 0}}
+</style>

@@ -1,0 +1,27 @@
+---
+// One thing to do, beside one photo: sign in, join, coming soon.
+import Page from './Page.astro';
+import Logo from '../components/Logo.astro';
+interface Props { title: string; description?: string; head: string; /** A photo from public/photos, and the point in it to keep in view. */ photo?: string; at?: string; side?: 'left' | 'right' }
+const { title, description = 'Websites and planning for weddings and every other day you gather people.', head, photo = 'vine', at = '50% 50%', side = 'left' } = Astro.props;
+---
+<Page title={title} description={description} bare index={false}>
+  <link slot="head" rel="preload" as="image" href={`/photos/${photo}.webp`} fetchpriority="high" />
+  <div class:list={['small-page', `on-${side}`]}>
+    <div class="side"><a class="brand" href="/"><Logo /></a><div class="box"><h1>{head}</h1><slot /></div></div>
+    <img src={`/photos/${photo}.webp`} alt="" style={`object-position:${at}`} />
+  </div>
+</Page>
+<style is:global>
+  .small-page{min-height:100svh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}.small-page.on-right{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.small-page.on-right .side{order:2}
+  .small-page>img{position:sticky;top:0;width:100%;height:100svh;object-fit:cover;animation:open 1.1s var(--ease)}@keyframes open{from{clip-path:inset(0 0 100% 0)}}
+  .small-page .side{display:grid;grid-template-rows:auto 1fr;align-items:center;padding:1.5rem clamp(1.25rem,5vw,5rem) clamp(2rem,6vh,4rem)}.small-page .side>.brand{justify-self:start}
+  .small-page .box{width:min(100%,26rem);margin-inline:auto;padding-block:2.5rem}
+  .small-page h1{font-size:clamp(2.6rem,4.4vw,4rem);margin-bottom:1.6rem}
+  .small-page form{display:grid;gap:1.1rem}.small-page .btn{width:100%;margin-top:.3rem}.small-page .lead{margin:-.5rem 0 1.6rem;color:var(--ink-2)}
+  .small-page .also{margin-top:1.4rem;color:var(--ink-2)}.small-page .also+.also{margin-top:.5rem}.small-page .fine{font-size:.95rem}
+  .small-page .or{display:flex;align-items:center;gap:1rem;margin:1.1rem 0;color:var(--ink-2)}.small-page .or::before,.small-page .or::after{content:"";flex:1;height:1px;background:var(--line-2)}
+  .small-page .msg:empty{display:none}.small-page .msg[data-kind=error]{color:var(--rust)}.small-page .f small:not(.err){color:var(--ink-2)}
+  .small-page [hidden]{display:none!important}
+  @media (max-width:52rem){.small-page,.small-page.on-right{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}.small-page>img{order:-1;position:relative;height:30svh}.small-page .side{padding-top:1.1rem;align-items:start}.small-page .box{padding-block:1.8rem;margin-inline:0;width:100%}.small-page h1{margin-bottom:1.3rem}}
+</style>

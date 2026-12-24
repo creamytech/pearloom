@@ -1,0 +1,16 @@
+[package]
+name = "pearloom-engine"
+version = "1.0.0"
+edition = "2021"
+publish = false
+description = "Lays out the place a site is set in: what stands where, and the ground under it."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

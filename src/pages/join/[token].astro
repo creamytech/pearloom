@@ -1,0 +1,18 @@
+---
+import Small from '../../layouts/Small.astro';
+export const prerender = false;
+---
+<Small title="Plan together | Pearloom" head="Plan it together" photo="three" at="52% 45%" side="right">
+  <p class="lead">You’ve been asked to help plan. Join in and you’ll both see the same site, guests and lists.</p>
+  <p class="msg" role="status"></p>
+  <button class="btn big join" type="button">Join in</button>
+</Small>
+<script>
+  import { call, say, CallError } from '../../lib/call';
+  const token = location.pathname.split('/').filter(Boolean).pop()!, msg = document.querySelector<HTMLElement>('.msg')!, b = document.querySelector<HTMLButtonElement>('.join')!;
+  b.addEventListener('click', async () => {
+    b.disabled = true;
+    try { const { id } = await call<{ id: string }>('/api/join', 'POST', { token }); location.assign(`/plan?e=${id}`); }
+    catch (err) { if ((err as CallError).status === 401) { location.assign(`/signup?next=${encodeURIComponent(location.pathname)}`); return; } say(msg, (err as Error).message, 'error'); b.disabled = false; }
+  });
+</script>

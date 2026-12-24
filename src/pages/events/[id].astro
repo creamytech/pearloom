@@ -1,0 +1,78 @@
+---
+import Page from '../../layouts/Page.astro';
+import { OCCASIONS, isPair, occasion } from '../../lib/occasions';
+import { FACES, LOOKS, face, look } from '../../lib/looks';
+import { MERRY } from '../../lib/scene';
+import { clock } from '../../lib/dates';
+import { EVENTS, coverOf, photo } from '../../lib/showcase';
+const faces = import.meta.glob<string>('../../looks/type/*.css', { eager: true, query: '?url', import: 'default' });
+export const getStaticPaths = () => OCCASIONS.filter((o) => o.id !== 'story').map((o) => ({ params: { id: o.id } }));
+const o = occasion(Astro.params.id), l = look(o.look), f = face('', l), c = coverOf(o.id), [, a, b, venue, city] = EVENTS[o.id], pair = isPair(o.id), gentle = o.tone === 'gentle';
+const when = (w: number) => (w === 1 ? 'The week before' : w >= 50 ? 'A year before' : w >= 9 ? `${Math.round(w / 4.345)} months before` : `${w} weeks before`);
+const an = /^[aeiou]/i.test(o.noun) ? 'An' : 'A', others = [l, ...LOOKS.filter((x) => x.id !== l.id && !(gentle && MERRY.includes(x.id)))].slice(0, 4);
+// Its own kind first, then a few from elsewhere, so nobody reaches a dead end.
+const near = [...OCCASIONS.filter((x) => x.group === o.group && x.id !== o.id), ...OCCASIONS.filter((x) => x.group !== o.group && x.tone !== 'gentle' && !gentle)].filter((x) => x.id !== 'story').slice(0, 3);
+const todo = Object.entries(Object.groupBy(o.tasks.slice(0, 6), ([w]) => when(w))), under = pair && !/^(said yes|did it)$/.test(o.kicker);
+---
+<Page title={`${o.label} website and planner, free to start | Pearloom`} description={`${o.headline}. ${an} ${o.noun} site with the schedule, replies, photos and planning in one place.${gentle ? ' Always free.' : ' Free to start.'}`}>
+  <link slot="head" rel="preload" as="image" href={photo(c.pic)} fetchpriority="high" /><link slot="head" rel="stylesheet" href={faces[`../../looks/type/${f}.css`]} />
+  <section class="top">
+    <div class="say">
+      <p class="kind">{o.label}</p><h1>{o.headline}</h1>
+      <form action="/make" novalidate><input type="hidden" name="for" value={o.id} />
+        <div class:list={['who', pair && 'two']}><div class="f"><label for="a">{gentle ? 'Who is it for?' : pair ? 'Your name' : 'Whose day is it?'}</label><input class="input" id="a" name="a" maxlength="40" autocomplete="off" /></div>{pair && <div class="f"><label for="b">Theirs</label><input class="input" id="b" name="b" maxlength="40" autocomplete="off" /></div>}</div>
+        <button class="btn big">{gentle ? 'Make the page' : 'Make the site'}</button>
+      </form>
+      <p class="fine">{gentle ? 'Free, whatever its size. No account needed to begin.' : `Free for up to 100 guests. No account needed to begin.`}</p>
+    </div>
+    <div class="cover" data-a={a} data-b={b} style={`--room:${FACES[f].room}`} aria-hidden="true">
+      <img src={photo(c.pic)} alt="" style={`object-position:${c.css}`} />
+      <div class:list={['front', under && 'under']}><p class="kicker">{o.kicker}</p><p class="names"></p><p class="where">{[venue, city].filter(Boolean).join(', ')}</p></div>
+    </div>
+  </section>
+
+  <section class="wrap start">
+    <div class="day"><h2>{gentle ? 'How the service runs' : 'How the day runs'}</h2><ol>{o.schedule.map(([t, n]) => <li><time>{clock(t)}</time><span>{n}</span></li>)}</ol></div>
+    <div class="todo"><h2>{gentle ? 'What needs doing' : 'What to do, and by when'}</h2><p class="lead">{gentle ? 'Written down already, so nobody has to hold it in their head.' : 'Already on your list when you start. Tick things off, move them, or add your own.'}</p>
+      {todo.map(([w, xs]) => <div class="by"><h3>{w}</h3><ul>{xs!.map(([, t]) => <li><i aria-hidden="true"></i>{t}</li>)}</ul></div>)}
+    </div>
+  </section>
+
+  <section class="designs"><div class="wrap">
+    <h2>{gentle ? 'Four quiet designs for it' : 'Four designs that suit it'}</h2>
+    <ul>{others.map((x) => <li><a href={`/try/${x.id}?for=${o.id}`} data-astro-prefetch="false" data-try><img src={`/covers/${x.id}-${x.colorways[0].id}-tall.webp`} alt="" width="585" height="1040" loading="lazy" /><b>{x.name}</b><span>{x.line}</span></a></li>)}</ul>
+  </div></section>
+
+  <nav class="wrap near" aria-label="Other events"><h2>{gentle ? 'Close to this' : 'While you’re at it'}</h2><ul>{near.map((x) => { const k = coverOf(x.id); return <li><a href={`/events/${x.id}`}><img src={photo(k.pic, true)} alt="" style={`object-position:${k.css}`} loading="lazy" /><b>{x.label}</b></a></li>; })}</ul><p><a href="/events">Every kind of event</a></p></nav>
+</Page>
+<script>
+  // Their names go on the front as they type them, as large as they fit.
+  const cover = document.querySelector<HTMLElement>('.cover')!, out = cover.querySelector<HTMLElement>('.names')!, a = document.querySelector<HTMLInputElement>('#a')!, b = document.querySelector<HTMLInputElement>('#b');
+  const set = () => {
+    const typed = a.value.trim() || b?.value.trim(), one = typed ? a.value.trim() || '…' : cover.dataset.a!, two = typed ? b?.value.trim() ?? '' : cover.dataset.b!;
+    out.replaceChildren(...[one, two && `& ${two}`].filter(Boolean).map((t) => { const s = document.createElement('span'); s.textContent = t; return s; }));
+    out.style.setProperty('--n', String(Math.max(5, ...[one, two && `& ${two}`].filter(Boolean).flatMap((t) => (t.length > 12 ? t.split(' ') : [t])).map((t) => [...t].length))));
+    document.querySelectorAll<HTMLAnchorElement>('[data-try]').forEach((x) => { const u = new URL(x.href); u.searchParams.delete('a'); u.searchParams.delete('b'); if (a.value.trim()) u.searchParams.set('a', a.value.trim()); if (b?.value.trim()) u.searchParams.set('b', b.value.trim()); x.href = u.href; });
+  };
+  a.addEventListener('input', set); b?.addEventListener('input', set); set();
+</script>
+<style is:global>
+  .cover .names span{display:block}
+</style>
+<style>
+  .top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);min-height:min(calc(100svh - 4.6rem),58rem)}
+  .say{display:flex;flex-direction:column;justify-content:center;padding:3rem clamp(2rem,5vw,5rem) 3.5rem max(1.25rem,calc((100vw - 84rem)/2))}.kind{font-weight:560;color:var(--moss);margin-bottom:1rem}h1{font-size:clamp(2.9rem,5.2vw,5.4rem)}
+  form{margin-top:2.4rem;display:grid;gap:1.1rem;max-width:29rem}.who{display:grid;gap:.9rem}.two{grid-template-columns:1fr 1fr}form .btn{justify-self:start}.fine{margin-top:1.1rem;color:var(--ink-2);font-size:.98rem}
+  .cover{position:relative;overflow:hidden;background:var(--green);color:#fff;container-type:inline-size}.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:open 1.1s var(--ease)}@keyframes open{from{clip-path:inset(0 0 100% 0)}}.cover::after{content:"";position:absolute;inset:0;background:linear-gradient(#0a140e00 32%,#0a140ea8)}
+  .front{position:absolute;z-index:1;inset:auto 2.4rem 2.2rem;display:flex;flex-direction:column;font-family:var(--t)}.front.under .kicker{order:2;margin-top:.8rem}.where{order:3;margin-top:.7rem}.front.under .where{margin-top:.1rem}.kicker,.where{font-size:1.15rem}
+  .cover .names{font-family:var(--nm,var(--h));font-weight:var(--hw,400);letter-spacing:var(--ns,var(--hs,0));line-height:.96;font-size:min(calc(84cqw/(var(--n,8)*var(--room))),9.5rem);overflow-wrap:anywhere}
+  .start{display:grid;grid-template-columns:1.25fr 1fr;gap:4rem clamp(3rem,8vw,8rem);padding:clamp(4.5rem,9vw,8rem) 0}h2{font-size:clamp(2.1rem,3.7vw,3.5rem)}
+  .day ol{margin-top:2.2rem}.day li{display:grid;grid-template-columns:7.5rem 1fr;gap:1rem;align-items:baseline;padding:1.15rem 0;border-top:1px solid var(--line)}.day li:last-child{border-bottom:1px solid var(--line)}.day time{font-variant-numeric:tabular-nums;color:var(--ink-2)}.day span{font:400 clamp(1.5rem,2.1vw,2rem)/1.2 var(--display);letter-spacing:-.015em}
+  .todo .lead{margin:.9rem 0 1.8rem;color:var(--ink-2)}.by+.by{margin-top:1.5rem}.by h3{font:560 1rem/1.4 var(--text);letter-spacing:0;color:var(--moss);margin-bottom:.3rem}.by li{display:flex;gap:.8rem;padding:.42rem 0}.by i{flex:none;width:1.35rem;height:1.35rem;margin-top:.1rem;border-radius:.25rem;box-shadow:inset 0 0 0 1.5px var(--line-2)}
+  .designs{background:var(--mist);padding:clamp(4.5rem,9vw,8rem) 0}.designs ul{display:grid;grid-template-columns:repeat(4,1fr);gap:1.4rem;margin-top:2.6rem}.designs li:nth-child(even){margin-top:3.2rem}.designs a,.near li a{display:block;text-decoration:none}.designs img{width:100%;height:auto;aspect-ratio:9/16;object-fit:cover;object-position:top;border-radius:.3rem;transition:translate .5s var(--ease)}.designs a:hover img{translate:0 -.5rem}.designs b,.near b{display:block;font:400 1.5rem/1.2 var(--display);letter-spacing:-.01em;margin:1rem 0 .25rem}.designs span{color:var(--ink-2)}a:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
+  .near{padding:clamp(4.5rem,9vw,8rem) 0}.near ul{display:grid;grid-template-columns:1.2fr 1fr .8fr;gap:1.4rem;margin:2.4rem 0 2rem;align-items:end}.near img{width:100%;height:clamp(18rem,30vw,27rem);object-fit:cover;border-radius:.3rem}
+  @media (max-width:56rem){
+    .top,.start{grid-template-columns:minmax(0,1fr)}.cover{order:-1;height:62svh}.front{inset:auto 1.25rem 1.3rem}.say{padding:2rem 1.25rem 3.5rem}form .btn{justify-self:stretch}.day li{grid-template-columns:5.6rem 1fr}
+    .designs ul,.near ul{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-1.25rem;padding-inline:1.25rem;scrollbar-width:none}.designs li{flex:0 0 58%;scroll-snap-align:center;margin:0!important}.near li{flex:0 0 72%;scroll-snap-align:center}
+  }
+</style>

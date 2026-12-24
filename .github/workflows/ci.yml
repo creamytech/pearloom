@@ -1,57 +1,61 @@
-# Continuous integration — the safety net the 1,052-test suite was missing.
-#
-# Until this existed, the only workflow was the screenshot tour, so tsc /
-# eslint / vitest / build ran ONLY on a developer's machine and nothing
-# mechanical stopped a bad merge (GRAND-PLAN Pillar 19). This job runs the
-# existing checks on every PR + push so the tests you already have become a
-# real gate.
-#
-# Hard gates (a red here should block the merge): type-check, unit tests,
-# production build — all currently green.
-# Soft gate (reported, non-blocking): full-repo eslint carries a
-# pre-existing backlog (~106 errors, CLAUDE-DESIGN §16); it's surfaced here
-# so the backlog shrinks, and should be flipped to a hard gate once clean.
-
-name: CI
-
+name: ci
 on:
   pull_request:
   push:
     branches: [main]
-
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
-
+permissions:
+  contents: read
 jobs:
-  verify:
+  quick:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-
-      - name: Install deps
-        run: npm ci
-
-      - name: Type-check (tsc --noEmit)
-        run: npx tsc --noEmit
-
-      - name: Lint (reported, non-blocking until the backlog clears)
-        run: npx eslint . || true
-
-      - name: Unit tests (vitest)
-        run: npx vitest run
-
-      - name: Production build
-        run: npm run build
-        env:
-          # No secrets needed — the Sentry/Stripe/Supabase layers are all
-          # env-gated and no-op when their keys are absent, so the build is
-          # a pure compile + static-analysis gate here.
-          NEXT_TELEMETRY_DISABLED: '1'
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx astro check
+      - run: npm test
+      - run: cargo test --release --manifest-path engine/Cargo.toml
+  whole:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: pearloom }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGPASSWORD: pearloom
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      SUPABASE_SERVICE_ROLE_KEY: sb_secret_local
+      NEXTAUTH_SECRET: only-for-this-run
+      SITE_GATE_ENABLED: 'false'
+      INSECURE_COOKIES: '1'
+      MAIL_OUTBOX: /tmp/outbox.jsonl
+      STRIPE_WEBHOOK_SECRET: whsec_local
+      RESEND_WEBHOOK_SECRET: whsec_bG9jYWw=
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Build the database from the migrations alone
+        run: npm run db:migrate
+      - name: Start the stack
+        run: |
+          nohup npm run staging:rest > /tmp/rest.log 2>&1 &
+          PORT=4321 HOST=127.0.0.1 nohup node dist/server/entry.mjs > /tmp/app.log 2>&1 &
+          for i in $(seq 30); do curl -sf http://127.0.0.1:4321/api/health && exit 0; sleep 1; done; cat /tmp/app.log; exit 1
+      - run: npm run e2e
+      - if: failure()
+        run: tail -100 /tmp/app.log
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: screens, path: /tmp/journey-*.png, if-no-files-found: ignore }

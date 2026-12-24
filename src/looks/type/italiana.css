@@ -1,0 +1,3 @@
+@import "@fontsource/italiana/latin.css";
+@import "@fontsource-variable/hanken-grotesk";
+:root{--h:"Italiana",serif;--t:"Hanken Grotesk Variable",sans-serif;--hs:-.01em;--big:1.06;--num:var(--t);--numw:300}

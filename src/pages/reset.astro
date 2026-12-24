@@ -1,0 +1,26 @@
+---
+import Small from '../layouts/Small.astro';
+import Field from '../components/Field.astro';
+export const prerender = false;
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+---
+<Small title="A new password | Pearloom" head="A new password" photo="window" at="50% 80%">
+  <form novalidate>
+    <input type="hidden" name="email" autocomplete="username" />
+    <Field label="Your new password" name="password" type="password" need="Choose a password." min={8} hint="At least 8 characters." autocomplete="new-password" />
+    <p class="msg" role="status"></p><button class="btn big">Save it and sign in</button>
+  </form>
+  <p class="also"><a href="/login">Back to sign in</a></p>
+</Small>
+<script>
+  import { call, say } from '../lib/call';
+  import { check } from '../lib/forms';
+  const q = new URLSearchParams(location.search), email = q.get('e') ?? '', token = q.get('t') ?? '', form = document.querySelector('form')!, msg = document.querySelector<HTMLElement>('.msg')!;
+  history.replaceState(null, '', '/reset');
+  (form.elements.namedItem('email') as HTMLInputElement).value = email;
+  if (!token) say(msg, 'Open the link from the email we sent you.', 'error');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault(); if (!check(form)) return;
+    try { await call('/api/auth/reset', 'POST', { email, token, password: new FormData(form).get('password') }); location.assign('/plan'); } catch (err) { say(msg, (err as Error).message, 'error'); }
+  });
+</script>

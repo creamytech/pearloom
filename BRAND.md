@@ -1,188 +1,97 @@
-# Pearloom — Brand Bible v1
+# Pearloom, the brand
 
-*The writing here is the contract. Components, copy, motion, and color
-all defer to this document. If a surface contradicts the bible, the
-surface is wrong.*
+**A printed thing, about real people.** Pearloom should feel like a good
+invitation: heavy paper, one strong color, a photograph worth looking at. The
+people come first, then the place, then us.
 
----
+## The mark
+A pear cut like an old printing block, deep green and pear yellow, next to the
+name. It is drawn by code in `brand/pear.py`, which writes `src/lib/pear.ts`,
+the icons and the picture used in letters. Never outline it, tilt it, add a
+shine or put it in a circle. In one color it goes all green, or all pear on
+green.
 
-## 1 · What Pearloom is
+## Colors
+| | | Use it for |
+|---|---|---|
+| Ink | `#16241C` | Words |
+| Green | `#17382A` | Buttons, and whole sections when something matters |
+| Pear | `#DCDC78` | Headings on green, what's picked, one thing at a time |
+| Pale pear | `#F3F4D3` | Something found, something new |
+| Moss | `#5A651B` | Pear when it has to be read on white |
+| Mist | `#F2F5EE` | Panels and rows |
+| White | `#FFFFFF` | Paper |
+| Rust | `#A63D2B` | Went wrong. Nothing else |
 
-A craft house for memory.
+Flat color only. No glass, no blur, no gradients behind words, no glow. Lines
+are one pixel, corners are nearly square.
 
-We do not sell wedding-site templates. We weave bespoke artifacts for
-the days that matter — AI-drafted, hand-edited, letterpress-finished.
-A Pearloom site is a single, made object, not a slot in a gallery.
+## Type
+**Hedvig Letters Serif** for headings, names and numbers worth noticing, set
+tight. **Hanken Grotesk** for everything you read or press. Body is 17px or
+bigger, and nothing goes below 14.5px.
 
-Our nearest cultural references are Hermès, Penguin Classics editions,
-master letterpress shops, and Linear. Our furthest are template
-marketplaces, Canva, and any product that puts "AI-powered" above the
-fold.
+## Photographs
+- People's own photos lead every site. The names sit on one, or beside it, and
+  the rest run down the page at different sizes.
+- Ours are stand-ins on example sites only (`public/photos/SOURCES.md`). Never
+  put one on somebody's real site.
+- Keep faces out from under words. Hosts choose what stays in view.
 
-## 2 · The metaphor
+## The drawing
+One picture of the place itself, where the details are. The host can turn it up
+to fill the page or turn it off.
+- With an address, it is the real one: the outline of the building, the paths,
+  the water, the trees and the hills, from OpenStreetMap, which gets a credit
+  beside it. Without one it is made from what they said.
+- The venue stands out. The neighbors are plain blocks, kept low.
+- It is crisp. No haze, no soft focus, no grain. It ends the way its own style
+  would: torn, washed out, a rim of blue, the side of a slab.
+- It never waits. A picture is there at once, and the live one takes over when
+  it is ready, if the device can draw it.
 
-*Pear* — warm, organic, alive.
-*Loom* — woven, patient, made by hand.
+## Movement
+- Things settle, they don't perform. `--ease` for what arrives, `--drop` for the
+  few that were touched: a picked color, a ticked box. A little give, once.
+- Everything holds still under `prefers-reduced-motion`, and the page still works.
 
-Every Pearloom verb sits inside this metaphor:
+## Our own controls
+Nothing on screen is the browser's: no native selects, date pickers, checkboxes,
+number arrows, file buttons, error bubbles or alerts. Build with `app/ui.tsx`,
+`app/controls.tsx` and `components/Field.astro`. They work by keyboard and say
+their names to a screen reader. The phone's keyboard, its photo picker and the
+print window are the only things we can't draw.
 
-- Sites are **woven**, not built.
-- Loaders are **threading**, not spinning.
-- Pages are **leafed**, not scrolled.
-- Drafts are **basted in**, not generated.
-- Saves are **set**, like type.
-- Publishes are **pressed**, like a print run.
+## Words
+Like a friend who has done this before and isn't making a fuss.
+- Say what the button does: "Put it online", not "Publish site".
+- Short. If a sentence needs a second comma, it is two sentences.
+- Say what happened and what to do next: "Table 4 is full. Add a chair to it, or
+  pick another."
+- A dry joke is welcome when things are fine. Never when something broke, and
+  never near a memorial.
+- No exclamation marks, no "AI-powered", no "seamless", no "journey".
 
-Use the verb that fits the metaphor unless it makes the sentence
-worse. Never sacrifice clarity for theme.
+## The eight designs
+A design is a way of opening on a photo, type to match, and a way of drawing the
+place.
 
-## 3 · The three things you should notice in two seconds
+| Design | The drawing | Ends by |
+|---|---|---|
+| Natural | Real sun and real colors | Fading into the page |
+| Porcelain | Blue painted on white glaze | A blue rim |
+| Watercolor | Loose washes, still a little wet | Running out in blooms |
+| Engraved | One ink, fine lines | Lines thinning out |
+| Paper | Cut and stacked sheets | A torn edge |
+| Candlelit | After dark, everything lit | Dark |
+| Clay | Round and bright | The side of the slab |
+| Gilded | Lacquer and gold leaf | Breaking into leaf |
 
-1. **Paper texture under everything.** A real warm grain — quiet
-   enough to read through, loud enough to feel. Applied as a fixed
-   underlay across every surface.
-2. **Thread as the visual atom.** A two-strand olive + gold thread
-   shows up as dividers, loaders, hover rails, focus accents,
-   transition flourishes. Once a reader sees it three times, they
-   know they're in a Pearloom product.
-3. **Letterpress display type.** Variable Fraunces with a soft inset
-   shadow on display sizes so the glyphs feel pressed *into* the
-   paper, not floating on top.
+Each has four colorways, and its accent has to read as text on its page. A
+memorial is never offered Clay or Gilded.
 
-If a surface ships without at least two of these, it isn't on-brand.
-
-## 4 · Type voice
-
-| Role     | Family                           | Axes (Fraunces)                       |
-|----------|----------------------------------|---------------------------------------|
-| Display  | Fraunces (italic preferred)      | opsz 144, SOFT 80, WONK 1             |
-| Heading  | Fraunces (upright OK)            | opsz 96,  SOFT 50, WONK 0             |
-| Body     | Geist                            | —                                     |
-| Mono     | Geist Mono                       | — (used for editorial labels)         |
-
-Mono labels are **always** uppercase, tracking 0.18–0.28em, 9–11px.
-Pair with a 1px gold rule on the leading or trailing edge.
-
-Display copy almost always wears the `.pl-letterpress` utility on
-light surfaces.
-
-## 5 · Color
-
-Cream paper ground (`--pl-cream`). Ink (`--pl-ink`) for type. Olive
-(`--pl-olive`) is the brand voice. Gold (`--pl-gold`) is the
-punctuation — never a background, almost always a 1px hairline or a
-single glyph. Plum (`--pl-plum`) is destructive only.
-
-P3-capable displays get the wide-gamut `oklch()` versions of olive,
-gold and plum automatically. SRGB hex fallbacks are kept for SVG and
-data consumers.
-
-## 6 · Motion
-
-The motion language is **weaving**. Things don't fade in — they thread
-in. Two threads grow from a center point, then content settles
-between them.
-
-| Token              | Use                                              |
-|--------------------|--------------------------------------------------|
-| `--pl-ease-out`    | Defaults for chrome                              |
-| `--pl-ease-spring` | Buttons, tap states, primary CTA                 |
-| `pl-weave` keyframe| Loaders, dividers entering, signature reveals    |
-| GooeyText filter   | Rotating editorial words (rare; one per surface) |
-| KineticHeading     | Display headings linked to scroll progress       |
-
-Always honour `prefers-reduced-motion`.
-
-## 7 · Microcopy
-
-**The governing rule: clarity first.** A first-time host — including
-someone older or not technical, planning an anniversary or a
-memorial — must never decode a word to do a task. When the craft
-verb and the plain word compete, the plain word wins. (Updated
-2026-07-08: the craft metaphor is a *flourish*, not the working
-language. It earns its place in the marketing hero, the footer
-signature, and a few designed brand moments — never in the buttons,
-forms, empty states, errors, or instructions a host uses to get
-something done.)
-
-**The positioning line is plain:** "Beautiful websites for weddings
-and life's big days — plus everything to run them." Never
-"operating system", "the OS for events", or any tech-founder
-framing. Warm phrases like *the days that matter* are fine; product
-jargon is not.
-
-- **Say what the button does, in words everyone knows.** "Create
-  your site", "Get started", "Add a guest", "Publish", "Save",
-  "Send invitations" — not "Begin a thread", "Weave a site", or
-  "Press it". Verb-first, sentence case.
-- **Empty states name the gap and the next step, plainly.** "Nothing
-  here yet — add your first guest." Not "Nothing yet. Begin a
-  thread." (The old `<EmptyState/>` key is retired.)
-- **Loaders may keep one small flourish** ("Threading…") *only* where
-  a spinner blocks nothing and the word is a wink, never where a
-  host is waiting on a result they need — there "One moment…" /
-  "Saving…" / "Publishing…" is clearer. When in doubt, plain.
-- **Never** say "AI-powered" or "AI-generated". Pear is a person:
-  "drafted by Pear", "Pear's draft". **Retire "basted in"** — say
-  "added" or "drafted".
-- **Control labels are plain words.** Pickers, rails, tabs, and
-  field labels name the thing a first-time host already has a word
-  for: *Colors*, *Menu*, *Spacing*, *Paper*, *Opening*, *Pages* —
-  never *Palette*, *Nav variant*, *Density*, *Hero*, *Kit*,
-  *Edition* as labels. (Internal ids and manifest fields keep the
-  precise names; only the label simplifies.)
-- **Where craft language still lives:** the landing hero headline,
-  the email "Woven with care by Pearloom" signature, the sealed-
-  envelope arrival, the press/publish *moment* — designed places a
-  host lingers, not the controls they operate. One woven word in a
-  headline is a signature; a woven word on a button is a barrier.
-
-## 8 · The brand primitives
-
-These live under `src/components/brand/` (and the shared chrome
-atoms under `src/components/shell/`). Use them. If a surface needs
-something close to them, extend them — don't fork.
-
-| Primitive         | Lives at        | Replaces                                   |
-|-------------------|-----------------|--------------------------------------------|
-| `<Thread />`      | brand/          | `<hr>`, divider lines, rule strokes        |
-| `<WeaveLoader />` | brand/          | Every spinner / `Loader2` / `animate-spin` |
-| `<Folio />`       | brand/          | Page numbers, chapter marks, "Edition 01"   |
-| `<GooeyText />`   | brand/          | Rotating word UIs                          |
-| `<PearloomMark />`| brand/          | Logo glyph                                 |
-| `<EmptyState />`  | shell/          | "No data" / "Empty list" panels            |
-| Pear glyph set    | pearloom/motifs | Mascot, sparkles, sprigs, pearl dots       |
-
-## 9 · The layered chrome rule
-
-Every screen is composed of exactly three layers, top-down:
-
-1. **The grain** (`.pl-grain` or the global underlay) — fixed, warm,
-   never animated.
-2. **The paper** — surface color from the cream / ink token family.
-3. **The ink** — type, dividers, controls.
-
-Glass is the material of floating chrome — and ONLY floating
-chrome: toasts, command palettes, bottom sheets, popovers, docks
-riding over a live site, the wizard's sticky header. One recipe,
-everywhere: the `--pl-glass*` tokens + `.pl-glass-surface`
-utilities (globals.css), which frost warm cream in light mode and
-editorial midnight in dark. Glass never becomes a SURFACE —
-dashboards, editor panels, and cards stay paper. If a glass
-element stops floating over content, it has stopped being chrome
-and must go back to paper.
-
-## 10 · Out of scope
-
-- Neon. Holograms. Glassmorphism gradients. Floating gradient blobs.
-  Anything that reads "AI startup".
-- Sans-serif display headings. Fraunces is not optional.
-- Symmetrical full-bleed photographs without a hairline frame.
-- Confetti. Emoji peppered through copy. Toast bombs.
-- Dark mode that drops the warmth — our dark mode is *editorial
-  midnight*, not OLED black.
-
-## 11 · How to extend the bible
-
-Add a section. Keep it specific. If a rule needs more than one
-sentence to justify, it isn't a rule yet.
+## Getting places right
+People will look for their own. A synagogue has no steeple, a temple is not a
+chapel, a chuppah is for a wedding, June in Sydney is winter, and it doesn't
+snow in Udaipur. When we can't tell, we say so and draw something plain. When we
+find the wrong building, the way to say so is right there.

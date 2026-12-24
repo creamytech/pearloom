@@ -1,0 +1,7 @@
+---
+/** One of their photos. Its shape is known before it arrives, so nothing on the page moves when it does. */
+import { shapeOf } from '../lib/shape';
+interface Props { src: string; alt?: string; first?: boolean; focus?: string; class?: string }
+const { src, alt = '', first = false, focus = '', class: extra } = Astro.props, r = shapeOf(src), [x, y] = focus.split(' ');
+---
+<span class:list={['pic', r && (r < .92 ? 'tall' : r > 1.12 ? 'wide' : 'even'), extra]} style={`--r:${(r || 1.25).toFixed(3)}${focus ? `;--at:${x}% ${y}%` : ''}`}><img src={src} alt={alt} loading={first ? 'eager' : 'lazy'} fetchpriority={first ? 'high' : undefined} /><slot /></span>

@@ -1,0 +1,292 @@
+---
+import type { Site } from '../lib/site';
+import type { Guest } from '../lib/book';
+import { atHome, onPhoto, title, visible, SECTION_LABEL, safeUrl } from '../lib/site';
+import { occasion as occasionOf, isPair } from '../lib/occasions';
+import { FACES, face as faceOf, look as lookOf, colorway, colorVars } from '../lib/looks';
+import { sceneOf } from '../lib/scene-of';
+import { rowsOf, shapeOf } from '../lib/shape';
+import { fmt, parseDay, clock } from '../lib/dates';
+import { seedOf } from '../lib/art';
+import { compose } from '../server/engine';
+import { able } from '../scene/able';
+import { lamps, countLine } from './guests';
+import { layout, pinsFor, sameStills, stillKey, type Part, type Stand } from './layout';
+import Still from './Still.astro';
+import Pic from './Pic.astro';
+import Names from './Names.astro';
+import baseCss from './css/base.css?url';
+import natural from './skin/natural.css?url';
+import porcelain from './skin/porcelain.css?url';
+import watercolor from './skin/watercolor.css?url';
+import ink from './skin/ink.css?url';
+import papercut from './skin/papercut.css?url';
+import candlelit from './skin/candlelit.css?url';
+import clay from './skin/clay.css?url';
+import gilded from './skin/gilded.css?url';
+import italiana from './type/italiana.css?url';
+import bodoni from './type/bodoni.css?url';
+import script from './type/script.css?url';
+import caslon from './type/caslon.css?url';
+import yeseva from './type/yeseva.css?url';
+import upright from './type/upright.css?url';
+import fredoka from './type/fredoka.css?url';
+import poiret from './type/poiret.css?url';
+import kalnia from './type/kalnia.css?url';
+import jost from './type/jost.css?url';
+
+interface Props {
+  site: Site;
+  /** Where replies go. Absent on examples and drafts: the form stays, sending does not. */
+  slug?: string;
+  /** One seed per person coming. */
+  coming?: number[];
+  /** Whoever this personal link belongs to. */
+  guest?: Guest | null;
+  /** Photos guests sent in and the host said yes to. */
+  snaps?: string[];
+  mode?: 'live' | 'edit' | 'example';
+  index?: boolean;
+  /** The strip for trying colors, on the gallery's full-size examples. */
+  bar?: boolean;
+  canonical?: string;
+  ogImage?: string;
+}
+const { site: s, slug, coming = [], guest: g = null, snaps = [], mode = 'live', bar = false, index = false, canonical, ogImage } = Astro.props;
+// ?url keeps each look's fonts and styles out of the others.
+const skins = { natural, porcelain, watercolor, ink, papercut, candlelit, clay, gilded }, faces = { italiana, bodoni, script, caslon, yeseva, upright, fredoka, poiret, kalnia, jost };
+const l = lookOf(s.look), c = colorway(l, s.colorway), o = occasionOf(s.occasion), f = faceOf(s.face, l);
+const edit = mode === 'edit', gentle = o.tone === 'gentle', name = title(s), day = fmt(s.date), shown = visible(s);
+const e = (path: string, hint = '') => (edit ? { 'data-e': path, 'data-hint': hint } : {});
+const none = s.draw === 'none', scene = sceneOf(s), set = compose(scene), plan = layout(s, scene, set), pics = none || !sameStills(s.stills.key, stillKey(scene, plan)) ? {} : s.stills;
+/** Tells the camera where to be while this part is on screen. */
+const at = (x?: Stand) => (!x ? {} : { 'data-shot': x.shot, 'data-hour': x.hour, 'data-shift': x.shift.join(), 'data-edge': x.edge.join(), 'data-tall-shift': x.tallShift.join(), 'data-tall-edge': x.tallEdge.join(), 'data-zoom': x.zoom });
+const night = (x?: Stand) => !l.dark && x?.hour === 'night' && 'night';
+const has = (slot: string) => !!(pics[slot] || pics[`${slot}-tall`]) && 'pictured';
+
+const heads: Record<string, string> = {
+  story: gentle ? 'A life' : isPair(o.id) ? 'How we got here' : 'A little background', schedule: gentle ? 'The service' : 'The day', details: 'Good to know', gallery: 'Photos',
+  travel: 'Getting here, staying over', registry: gentle ? 'In their honor' : 'Gifts', faq: 'Questions', rsvp: gentle ? 'Let us know' : 'Will you be there?',
+};
+const place = [s.venue, s.address].filter(Boolean).join(', '), where = [s.venue, s.city].filter(Boolean).join(', ');
+const desc = s.tagline || [day, s.venue, s.city].filter(Boolean).join(', ') || `${name}, on Pearloom`;
+const firstName = g?.name.split(/\s+/)[0] ?? '', answered = !!g && g.status !== 'pending', plus = s.plusOnes || !!g?.plusOk;
+/** Every row of the album runs edge to edge, on a wide screen and on a phone. */
+const fitted = (all: string[]) => { const shapes = all.map((x) => Math.min(2.4, Math.max(.5, shapeOf(x) || 1.25))), wide = rowsOf(shapes, all.length < 5 ? 2.9 : 3.9), tall = rowsOf(shapes, all.length < 4 ? 1.5 : 2); return all.map((_, i) => `--w:${wide[i].share.toFixed(4)};--k:${wide[i].count - 1};--m:${tall[i].share.toFixed(4)};--l:${tall[i].count - 1};--z:${shapes[i].toFixed(3)}`); };
+const album = fitted(s.gallery), sent = fitted(snaps);
+// Examples and drafts light a few lamps so hosts can see what replies will do.
+const lit = mode === 'live' ? coming.length : 34, seed = seedOf(name) % 9973;
+// How much room the names need: on one line, on a line each, and how many lines that makes when a word can't be broken.
+const longest = (x: string) => Math.max(0, ...x.split(/\s+/).map((w) => [...w].length)), a = s.a || o.label, one = [...a].length + (s.b ? [...s.b].length + 3 : 0), many = Math.max(3, s.b ? Math.max(longest(a), longest(s.b)) : longest(a));
+const linesOf = (x: string) => x.split(/\s+/).reduce(([n, w], k) => (w && w + 1 + [...k].length > many ? [n + 1, [...k].length] : [n, w + (w ? 1 : 0) + [...k].length]), [1, 0])[0], lines = s.b ? linesOf(a) + linesOf(s.b) : linesOf(a);
+const size = `--n1:${one};--n2:${many};--lines:${lines}`;
+const kicker = s.kicker || o.kicker, under = /^(are|is|said|did|have|has|got|still|look|almost)\b/i.test(kicker);
+const led = onPhoto(plan.open), crossed = ['masthead', 'split', 'trio'].includes(plan.open);
+const pins = none ? [] : pinsFor(s, set), partClass = (p: Part) => ['part', p.id, `f-${p.form}`, `at-${p.side}`, p.tint && 'tint', p.id === 'rsvp' && !p.stand && 'band'];
+// The menu names what is on the page. An album of one or two photos has no heading, so it has no entry either.
+const parts = plan.runs.flatMap((r) => r.parts), listed = shown.filter((id) => !(id === 'gallery' && parts.some((p) => p.id === id && p.form === 'pair')));
+const drawn = !!plan.hero || !!plan.end || parts.some((p) => p.stand), live = { scene, tales: plan.tales };
+---
+<!doctype html>
+<html lang="en" data-look={l.id} data-face={f} data-mode={mode} data-led={led ? '' : undefined} data-draws={drawn ? s.draw || 'once' : undefined} data-date={s.date} data-past={gentle ? '' : o.past} class:list={[l.dark && 'dim']} style={`${colorVars(c)};--room:${FACES[f].room}`}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{name}{o.id !== 'story' && `, ${o.label.toLowerCase()}`}</title>
+    <meta name="description" content={desc} />
+    <meta name="theme-color" content={led ? c.bg : c.c} />
+    {!index && <meta name="robots" content="noindex" />}
+    {canonical && <link rel="canonical" href={canonical} />}
+    <meta property="og:title" content={name} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:type" content="website" />
+    {canonical && <meta property="og:url" content={canonical} />}
+    {ogImage && <meta property="og:image" content={ogImage} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href={baseCss} />
+    <link rel="stylesheet" href={faces[f]} data-face />
+    <link rel="stylesheet" href={skins[l.id]} data-skin />
+    {plan.hero && pics.hero && <link rel="preload" as="image" href={pics.hero} media="(min-aspect-ratio:1/1)" fetchpriority="high" />}
+    {plan.hero && pics['hero-tall'] && <link rel="preload" as="image" href={pics['hero-tall']} media="(max-aspect-ratio:1/1)" fetchpriority="high" />}
+    {(drawn || edit) && <script is:inline set:html={`if((${able.toString()})())document.documentElement.dataset.draw=''`} />}
+  </head>
+  <body class:list={[gentle && 'gentle']}>
+    <a class="skip" href="#content">Skip to the details</a>
+    <div class="sky" aria-hidden="true"></div>
+    {(drawn || edit) && <canvas class="world" aria-hidden="true"></canvas>}
+    {listed.length > 1 && (
+      <nav class="jump" aria-label="Sections" data-over={['full', 'photo'].includes(plan.open) ? '' : undefined}>
+        <a class="me" href="#top">{name}</a>
+        <ul>{listed.filter((id) => id !== 'rsvp').map((id) => <li><a href={`#${id}`}>{SECTION_LABEL[id]}</a></li>)}</ul>
+        {listed.includes('rsvp') && <a class="cta" href="#rsvp">RSVP</a>}
+        <button type="button" class="more-open" aria-haspopup="dialog">Menu</button>
+      </nav>
+    )}
+    <header id="top" class:list={['hero', `open-${plan.open}`, `at-${plan.side}`, night(plan.hero), has('hero'), s.b && 'pair', !led && !plan.hero && 'bare']} style={size} {...at(plan.hero)}>
+      {led ? <div class="frames">{plan.photos.map((src, i) => <Pic src={src} alt={i ? '' : name} focus={i ? '' : s.focus} first>{crossed && <Names a={a} b={s.b} twin />}</Pic>)}</div> : <Still pics={pics} slot="hero" first />}
+      <div class="in">
+        <div class="top">
+          {!under && <p class="kicker" {...e('kicker', o.kicker)}>{kicker}</p>}
+          <Names a={a} b={s.b} edit={edit} />
+        </div>
+        <div class="low">
+          {under && <p class="kicker" {...e('kicker', o.kicker)}>{kicker}</p>}
+          {(day || edit) && <p class="date">{day || 'Date to come'}</p>}
+          {(s.tagline || edit) && <p class="tagline" {...e('tagline', 'Add a line of your own')}>{s.tagline}</p>}
+          {(where || edit) && <p class="where">{where || 'Place to come'}</p>}
+        </div>
+      </div>
+    </header>
+    <p class="today" role="status" hidden></p>
+    <main id="content">
+      {plan.runs.map((run) => (
+        <div class={`run on-${run.on}`}>
+          {run.parts.map((p) => (
+            p.id === 'break' ? <figure class:list={partClass(p)}>{p.photos!.map((src) => <Pic src={src} focus={src === s.cover ? s.focus : ''} />)}</figure>
+            : p.id === 'snaps' ? (
+              <section class:list={partClass(p)} id="snaps" data-has={snaps.length ? '' : undefined}><div class="in">
+                <h2>{gentle ? 'Photos from everyone' : 'Through your eyes'}</h2>
+                <p class="lead">{gentle ? 'If you have a photo of them, or of today, add it here.' : 'You saw things we missed. Add your photos and we’ll put them here.'}</p>
+                <form class="give" data-slug={slug} data-token={g?.token}><label class="send"><span>Add photos</span><input type="file" accept="image/*" multiple /></label><p class="status" role="status" aria-live="polite"></p></form>
+                {snaps.length > 0 && <div class="photos f-wall">{snaps.map((src, i) => <button type="button" class="photo" style={sent[i]} data-full={src} aria-label={`Open guest photo ${i + 1} of ${snaps.length}`}><Pic src={src} /></button>)}</div>}
+              </div></section>
+            ) : (
+              <section id={p.id} class:list={[...partClass(p), has(p.id), p.form !== 'walk' && night(p.stand)]} {...(p.form === 'walk' ? { 'data-hour': p.stand?.hour, 'data-list': '' } : at(p.stand))}>
+                {run.on === 'place' && <Still pics={pics} slot={p.id} />}
+                {p.id === 'story' && (
+                  <div class="in">
+                    <h2>{heads.story}</h2>
+                    <div class="tales" data-count={s.story.length}>
+                      {s.story.map((m, i) => (
+                        <article class:list={['tale', m.photo ? 'seen' : pics[`tale-${i}`] ? 'drawn' : 'told']} style={`--n:${i}`}>
+                          {m.photo ? <Pic src={m.photo} /> : s.draw === 'all' && <div class="drawing" data-tale={i} aria-hidden="true">{pics[`tale-${i}`] && <img src={pics[`tale-${i}`]} alt="" loading="lazy" />}</div>}
+                          <div class="words">
+                            {(m.when || edit) && <p class="year" {...e(`story.${i}.when`, 'When')}>{m.when}</p>}
+                            <h3 {...e(`story.${i}.title`, 'Title')}>{m.title}</h3>
+                            <p {...e(`story.${i}.body`, 'What happened?')}>{m.body}</p>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {p.id === 'schedule' && (
+                  <div class="in">
+                    {p.photos?.[0] && <Pic src={p.photos[0]} class="aside" />}
+                    <div class="head"><h2>{heads.schedule}</h2>{day && <p class="lead">{day}{!gentle && <span class="away"></span>}</p>}</div>
+                    <ol class="day">
+                      {s.events.map((x, i) => { const r = p.form === 'walk' ? plan.rows[s.events.slice(0, i).filter((y) => y.name).length] : undefined; return (
+                        <li class:list={[r && `at-${r.side}`, x.name && night(r?.stand)]} data-t={x.time} style={`--n:${i}`} {...(x.name ? at(r?.stand) : {})}>
+                          <div class="card">
+                            <span class="time" {...e(`events.${i}.time`, 'Time')}>{clock(x.time)}</span>
+                            <h3 {...e(`events.${i}.name`, 'What is happening?')}>{x.name}</h3>
+                            {(x.note || edit) && <p {...e(`events.${i}.note`, 'Add a note')}>{x.note}</p>}
+                            {x.place && <p class="spot">{x.place}</p>}
+                          </div>
+                        </li>
+                      ); })}
+                    </ol>
+                  </div>
+                )}
+                {p.id === 'details' && (
+                  <>
+                    {pins.length > 0 && <ul class="pins" aria-hidden="true">{pins.map((x) => <li data-pin={x.mark}><span>{x.time && <b>{clock(x.time)}</b>}{x.name}</span></li>)}</ul>}
+                    <div class="in"><div class="col card">
+                      <h2>{heads.details}</h2>
+                      <dl class="facts">
+                        {(s.venue || s.address) && (
+                          <div><dt>Where</dt><dd><strong {...e('venue', 'Place')}>{s.venue}</strong>{s.address && <span {...e('address', 'Address')}>{s.address}</span>}{(s.address || !atHome(s.venue)) && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`} target="_blank" rel="noopener">Open the map</a>}</dd></div>
+                        )}
+                        {day && <div><dt>When</dt><dd><strong class="on">{day}</strong>{s.time && <span>{clock(s.time)}</span>}</dd></div>}
+                        {s.dress && <div><dt>What to wear</dt><dd><strong {...e('dress', 'Dress code')}>{s.dress}</strong></dd></div>}
+                      </dl>
+                    </div></div>
+                    {scene.ground && <a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Map data from OpenStreetMap</a>}
+                  </>
+                )}
+                {p.id === 'gallery' && (
+                  <div class="in">
+                    <h2>{heads.gallery}</h2>
+                    <div class={`photos f-${p.form}`}>
+                      {s.gallery.map((src, i) => <button type="button" class="photo" style={album[i]} data-full={src} aria-label={`Open photo ${i + 1} of ${s.gallery.length}`}><Pic src={src} /></button>)}
+                    </div>
+                  </div>
+                )}
+                {p.id === 'travel' && (
+                  <div class="in"><div class="col">
+                    <h2>{heads.travel}</h2>
+                    {s.travelNote && <p class="lead" {...e('travelNote')}>{s.travelNote}</p>}</div>
+                    {s.hotels.some((h) => h.name) && <ul class="stays card">{s.hotels.filter((h) => h.name).map((h) => <li><h3>{h.name}</h3>{h.note && <p>{h.note}</p>}{safeUrl(h.url) && <a href={safeUrl(h.url)} target="_blank" rel="noopener">See rooms</a>}</li>)}</ul>}
+                  </div>
+                )}
+                {p.id === 'registry' && (
+                  <div class="in">
+                    <div class="head"><h2>{heads.registry}</h2>{s.registryNote && <p class="lead" {...e('registryNote')}>{s.registryNote}</p>}</div>
+                    <ul class="links">{s.gifts.filter((x) => x.name && safeUrl(x.url)).map((x) => <li><a href={safeUrl(x.url)} target="_blank" rel="noopener"><span>{x.name}</span><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 20 20 8M10.5 8H20v9.5" /></svg></a></li>)}</ul>
+                  </div>
+                )}
+                {p.id === 'faq' && (
+                  <div class="in">
+                    <h2>{heads.faq}</h2>
+                    <div class="qa">{s.faqs.filter((x) => x.q && x.a).map((x) => <details><summary><span>{x.q}</span><i aria-hidden="true"></i></summary><p>{x.a}</p></details>)}</div>
+                  </div>
+                )}
+                {p.id === 'rsvp' && (
+                  <>
+                    {p.photos?.[0] && <Pic src={p.photos[0]} class="aside" />}
+                    {!gentle && <div class="crowd" data-on={mode === 'live' ? lit : undefined} data-seed={seed}><svg viewBox="0 0 1000 260" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><g class="all" set:html={lamps(lit, seed)} /></svg></div>}
+                    <div class="in"><form class="reply col card" data-slug={slug} data-token={g?.token} data-gentle={gentle ? '' : undefined} novalidate>
+                      <div class="ask"><h2>{heads.rsvp}</h2>
+                      {answered && <p class="lead">{g!.status === 'attending' ? `You’re coming, ${firstName}. If that changes, change it here.` : `You said you can’t make it, ${firstName}. If that changes, we’d love to know.`}</p>}
+                      {g && !answered && <p class="lead">{`Hello ${firstName}. This page knows it’s you, so there isn’t much to fill in.`}</p>}
+                      {!answered && s.rsvpBy && parseDay(s.rsvpBy) && <p class="lead">Please reply by {fmt(s.rsvpBy, { month: 'long', day: 'numeric' })}.</p>}</div>
+                      <div class="fields">
+                      <div class="field"><label for="r-name">Your name</label><input id="r-name" name="name" autocomplete="name" data-need="Add your name so the hosts know who replied." maxlength="120" value={g?.name} /></div>
+                      <div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off" /></label></div>
+                      <fieldset class="picks two"><legend>Can you come?</legend>
+                        <label><input type="radio" name="status" value="attending" checked={g?.status === 'attending'} /><span>{gentle ? 'I’ll be there' : 'Wouldn’t miss it'}</span></label>
+                        <label><input type="radio" name="status" value="declined" checked={g?.status === 'declined'} /><span>Can’t make it</span></label>
+                      </fieldset>
+                      <div class="more" data-if-yes>
+                        {plus && <div class="field"><label for="r-plus">Bringing someone? Their name</label><input id="r-plus" name="plusName" maxlength="120" value={g?.plusName} placeholder="Leave empty if it’s just you" /></div>}
+                        {s.meals.length > 0 && <fieldset class="picks"><legend>What would you like to eat?</legend>{s.meals.map((m) => <label><input type="radio" name="meal" value={m} checked={g?.meal === m} /><span>{m}</span></label>)}</fieldset>}
+                        <div class="field"><label for="r-diet">Anything you can’t eat?</label><input id="r-diet" name="diet" maxlength="300" value={g?.diet} /></div>
+                        {s.songs && <div class="field"><label for="r-song">A song that gets you dancing</label><input id="r-song" name="song" maxlength="200" value={g?.song} /></div>}
+                      </div>
+                      <div class="field"><label for="r-email">Email, for updates</label><input id="r-email" name="email" inputmode="email" autocapitalize="none" spellcheck="false" data-kind="email" autocomplete="email" maxlength="200" value={g?.email} /></div>
+                      <div class="field"><label for="r-note">{gentle ? 'A memory to share' : 'A note for the hosts'}</label><textarea id="r-note" name="message" rows="2" maxlength="1000"></textarea></div>
+                      <button class="send" type="submit">{answered ? 'Change my reply' : 'Send reply'}</button>
+                      <p class="status" role="status" aria-live="polite"></p>
+                      {slug && s.date && !gentle && <a class="cal" href={`/${s.occasion}/${slug}/day.ics`} hidden>Add it to my calendar</a>}
+                      {!gentle && <p class="count" aria-live="polite">{mode === 'live' ? countLine(lit) : 'Every yes lights a lamp up there. This is thirty-four.'}</p>}
+                      </div>
+                    </form></div>
+                  </>
+                )}
+              </section>
+            )
+          ))}
+        </div>
+      ))}
+    </main>
+    <footer class:list={['end', night(plan.end), has('end'), plan.last ? 'shown' : !plan.end && 'band']} {...at(plan.end)}>
+      {plan.end ? <Still pics={pics} slot="end" /> : plan.last && <Pic src={plan.last} />}
+      <div class="in">{s.date && <p class="when">{fmt(s.date, { month: 'long', day: 'numeric', year: 'numeric' })}</p>}<p class="sign" style={size}>{name}</p></div>
+      <a href="/" class="made">Made with Pearloom</a>
+    </footer>
+    <dialog class="menu" aria-label="Sections"><ul>{listed.map((id) => <li><a href={`#${id}`}>{SECTION_LABEL[id]}</a></li>)}</ul><button type="button" class="shut">Close</button></dialog>
+    <dialog class="lightbox" aria-label="Photo"><img alt="" /><div><button type="button" class="turn" data-by="-1">Back</button><span></span><button type="button" class="turn" data-by="1">Next</button><button type="button" class="shut">Close</button></div></dialog>
+    {drawn && <script is:inline type="application/json" id="place" set:html={JSON.stringify(live).replace(/</g, '\\u003c')}></script>}
+    {bar && (
+      <div class="try">
+        <a href="/looks" class="back">All designs</a>
+        <span class="sw">{l.colorways.map((x, i) => <button type="button" data-vars={colorVars(x)} data-scene={JSON.stringify({ ...sceneOf({ ...s, colorway: x.id }), ground: undefined })} data-id={x.id} aria-label={x.name} aria-pressed={i === 0 ? 'true' : 'false'} style={`--p:${x.a};--q:${x.bg};--r:${x.b}`} />)}</span>
+        <button type="button" class="day-now" aria-pressed="false">See it on the day</button>
+        <a class="send" href={`/make?look=${l.id}`}>Use {l.name}</a>
+      </div>
+    )}
+    <script src="./site.ts"></script>
+    {edit && <script src="./edit.ts"></script>}
+  </body>
+</html>

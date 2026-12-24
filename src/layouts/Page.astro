@@ -1,0 +1,55 @@
+---
+import '../styles/brand.css';
+import Logo from '../components/Logo.astro';
+interface Props { title: string; description: string; bare?: boolean; index?: boolean; path?: string }
+const { title, description, bare = false, index = true } = Astro.props;
+const url = new URL(Astro.url.pathname.replace(/\/$/, '') || '/', Astro.site);
+const here = (p: string) => (Astro.url.pathname.startsWith(p) ? 'page' : undefined);
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={url} />
+    {!index && <meta name="robots" content="noindex" />}
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" /><link rel="apple-touch-icon" href="/icon.png" />
+    <meta property="og:title" content={title} /><meta property="og:description" content={description} /><meta property="og:type" content="website" /><meta property="og:url" content={url} />
+    <meta property="og:image" content={new URL('/share.png', Astro.site)} /><meta name="twitter:card" content="summary_large_image" />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    {!bare && (
+      <header class="nav"><div class="wrap">
+        <a class="brand" href="/"><Logo /></a>
+        <nav class="links" id="links" aria-label="Main"><a href="/looks" aria-current={here('/looks')}>Websites</a><a href="/plan" data-astro-prefetch="false">Planner</a><a href="/events" aria-current={here('/events')}>Events</a><a href="/pricing" aria-current={here('/pricing')}>Pricing</a><a class="only-small" href="/login">Sign in</a></nav>
+        <div class="do"><a href="/login">Sign in</a><a class="btn small" href="/make" data-astro-prefetch="false">Start free</a><button type="button" class="menu" aria-label="Menu" aria-expanded="false" aria-controls="links"><i></i></button></div>
+      </div></header>
+    )}
+    <main id="main"><slot /></main>
+    {!bare && (
+      <footer class="foot dark"><img class="fruit" src="/brand/pear.svg" alt="" loading="lazy" width="440" height="610" /><div class="wrap cols">
+        <div><a class="brand" href="/"><Logo /></a><p>Websites and planning for weddings, and for every other day you gather people.</p></div>
+        <div><h2>Make</h2><a href="/make">Start a website</a><a href="/looks">See the designs</a><a href="/plan">Open the planner</a></div>
+        <div><h2>Events</h2><a href="/events/wedding">Weddings</a><a href="/events/birthday">Birthdays</a><a href="/events/baby-shower">Baby showers</a><a href="/events/memorial">Memorials</a><a href="/events">All events</a></div>
+        <div><h2>Pearloom</h2><a href="/pricing">Pricing</a><a href="/login">Sign in</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div>
+      </div></footer>
+    )}
+    <script>
+      // Out of the way while you read down the page, back as soon as you look up.
+      const nav = document.querySelector<HTMLElement>('.nav'); let was = scrollY;
+      if (nav) {
+        const menu = nav.querySelector<HTMLButtonElement>('.menu')!, open = (on: boolean) => { nav.toggleAttribute('data-open', on); menu.ariaExpanded = String(on); };
+        menu.addEventListener('click', () => open(!nav.hasAttribute('data-open')));
+        addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav.hasAttribute('data-open')) { open(false); menu.focus(); } });
+        document.addEventListener('pointerdown', (e) => { if (!nav.contains(e.target as Node)) open(false); });
+        const moved = () => nav.toggleAttribute('data-moved', scrollY > 4); moved();
+        addEventListener('scroll', () => { const y = scrollY; moved(); if (Math.abs(y - was) < 8) return; const away = y > was && y > 240 && !nav.contains(document.activeElement); nav.toggleAttribute('data-away', away); if (away) open(false); was = y; }, { passive: true });
+      }
+    </script>
+  </body>
+</html>

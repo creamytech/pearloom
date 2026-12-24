@@ -1,0 +1,19 @@
+---
+// Any two names, any kind of event, in any design. Nothing is saved.
+import SiteView from '../../looks/Site.astro';
+import { look, colorway } from '../../lib/looks';
+import { isPair, occasion } from '../../lib/occasions';
+import { sampleSite, type Site } from '../../lib/site';
+import { EVENTS, eventSite } from '../../lib/showcase';
+export const prerender = false;
+const q = Astro.url.searchParams, get = (k: string, n = 40) => (q.get(k) ?? '').trim().slice(0, n);
+const l = look(Astro.params.look), sample = sampleSite(l.id), o = occasion(get('for') || sample.occasion), pair = isPair(o.id);
+const [say, a, b, venue, city] = o.id === sample.occasion ? [sample.say, sample.a, sample.b, sample.venue, sample.city] : (EVENTS[o.id] ?? EVENTS.wedding);
+const site: Site = {
+  ...(o.id === sample.occasion ? sample : { ...eventSite(o.id), date: sample.date, faqs: sample.faqs }),
+  occasion: o.id, a: get('a') || a, b: pair ? get('b') || b : '', venue, city, address: city, say: get('say', 300) || say, open: '', look: l.id, colorway: colorway(l, get('color')).id, tagline: '',
+};
+if (/^\d{4}-\d{2}-\d{2}$/.test(get('date'))) site.date = get('date');
+Astro.response.headers.set('Cache-Control', 'public, max-age=300, s-maxage=3600');
+---
+<SiteView site={site} mode="example" />

@@ -1,0 +1,9 @@
+/* A white glaze, and a gold line just outside the rim. Portraits sit in ovals, like the ones on a mantelpiece. */
+:root{--btn-r:99px;--field-r:.8rem;--card-r:1.2rem;--rim:var(--b);--tint:color-mix(in srgb,var(--c) 42%,var(--bg))}
+.break .pic,.end.shown .pic{outline:1px solid #ffffffa6;outline-offset:-1.1rem}
+.open-masthead .frames{outline:1px solid var(--rim);outline-offset:.55rem}.open-masthead{--fy:calc(5rem + var(--s)*.62)}
+.schedule.f-beside .aside,.tale .pic.tall,.open-masthead:has(.pic.tall) .pic{border-radius:50%;outline:1px solid var(--rim);outline-offset:.6rem}.schedule.f-beside .aside{margin:.7rem}
+.open-masthead:has(.pic.tall) .frames{outline:0}.tale .pic:not(.tall),.photo .pic{border-radius:.2rem}.tale .pic:not(.tall){outline:1px solid var(--rim);outline-offset:.5rem}
+@media (max-width:56rem),(max-aspect-ratio:1/1){.tale .pic.tall,.f-stagger .tale .pic.tall,.f-river .tale .pic.tall{width:min(74vw,22rem)!important;margin:.7rem auto!important;justify-self:center}.tale .pic:not(.tall){outline:0}.schedule.f-beside .aside,.schedule.f-beside.at-right .aside{margin:0 auto;width:min(74vw,22rem);aspect-ratio:.76}}
+/* A photo that comes up from behind an edge would lose its rim on the way. */
+.tale .pic,.aside{animation:none!important}
