@@ -34,6 +34,14 @@ export async function keepPhoto(folder: string, photo: Awaited<ReturnType<typeof
   return useR2() ? `${env('NEXT_PUBLIC_R2_PUBLIC_URL').replace(/\/$/, '')}/${key}` : `${env('NEXT_PUBLIC_SUPABASE_URL')}/storage/v1/object/public/photos/${key}`;
 }
 const keyOf = (url: string) => /(?:^|\/)(sites\/[0-9a-f-]{36}\/[\w./-]+)$/.exec(url)?.[1] ?? '';
+/** One of our own kept pictures, for drawing on. Never follows a link to anywhere else. */
+export async function readKept(url: string): Promise<{ bytes: Uint8Array; type: string } | null> {
+  const key = keyOf(url); if (!key || key.includes('..')) return null;
+  try {
+    const signal = AbortSignal.timeout(2500), res = useR2() ? await r2().fetch(r2Url(key), { signal }) : await supa(`object/photos/${key}`, { signal }); if (!res.ok) return null;
+    const bytes = new Uint8Array(await res.arrayBuffer()), kind = TYPES.find(([test]) => test(bytes)); return kind && bytes.length < 3e6 ? { bytes, type: kind[1] } : null;
+  } catch { return null; }
+}
 /** Only ever touches files kept under this event. */
 export async function dropPhoto(siteId: string, url: string) {
   const key = keyOf(url);

@@ -10,8 +10,8 @@ const q = Astro.url.searchParams, get = (k: string, n = 40) => (q.get(k) ?? '').
 const l = look(Astro.params.look), sample = sampleSite(l.id), o = occasion(get('for') || sample.occasion), own = blankSite(o.id);
 const [a, b] = [get('a') || sample.a, isPair(o.id) ? get('b') || sample.b || 'Teddy' : ''];
 const site = o.id === sample.occasion && !get('a') ? sample : {
-  ...(o.id === 'wedding' ? sampleSite('meld') : { ...sample, story: [], hotels: [], gifts: [], travelNote: '', registryNote: '', tagline: '', events: own.events, songs: own.songs, plusOnes: own.plusOnes }),
-  occasion: o.id, a, b, venue: sample.venue, city: sample.city, address: sample.address, look: l.id,
+  ...(o.id === 'wedding' ? sampleSite('natural') : { ...sample, story: [], hotels: [], gifts: [], travelNote: '', registryNote: '', tagline: '', events: own.events, songs: own.songs, plusOnes: own.plusOnes }),
+  occasion: o.id, a, b, venue: sample.venue, city: sample.city, address: sample.address, say: get('say', 300) || sample.say, open: '', look: l.id,
 };
 Astro.response.headers.set('Cache-Control', 'public, max-age=300, s-maxage=3600');
 ---

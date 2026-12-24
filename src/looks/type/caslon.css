@@ -1,0 +1,3 @@
+@import "@fontsource/libre-caslon-display/latin.css";@import "@fontsource/libre-caslon-display/latin-ext.css";
+@import "@fontsource/libre-caslon-text/latin-400.css";@import "@fontsource/libre-caslon-text/latin-ext-400.css";@import "@fontsource/libre-caslon-text/latin-700.css";
+:root{--h:"Libre Caslon Display",serif;--t:"Libre Caslon Text",serif;--hs:-.015em;--big:1.02;--p:1.02rem;--tl:1.75}

@@ -69,3 +69,11 @@ export function cleanScene(v: unknown): Scene | null {
     style: one(STYLES, s.style, d.style), seed: Number.isFinite(s.seed) ? Math.abs(Math.trunc(s.seed!)) % 1e6 : 1,
   };
 }
+
+/** Only the parts of a scene someone chose by hand, checked the same way. */
+export function cleanPart(v: unknown): Partial<Scene> {
+  if (!v || typeof v !== 'object') return {};
+  const all = cleanScene(v)!, raw = v as Record<string, unknown>, out: Record<string, unknown> = {};
+  for (const k of ['setting', 'building', 'trees', 'season', 'hour', 'extras', 'wall', 'roof', 'flowers', 'accent', 'fur', 'seed'] as const) if (raw[k] !== undefined) out[k] = all[k];
+  return out as Partial<Scene>;
+}

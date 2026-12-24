@@ -2,7 +2,7 @@
 // The gallery's full-size examples. Colorways switch on the client.
 import SiteView from '../../looks/Site.astro';
 import { LOOKS } from '../../lib/looks';
-import { sampleSite } from '../../lib/site';
+import { exampleSite } from '../../looks/example';
 export const getStaticPaths = () => LOOKS.map((l) => ({ params: { id: l.id } }));
 ---
-<SiteView site={sampleSite(Astro.params.id)} mode="example" bar canonical={new URL(`/looks/${Astro.params.id}`, Astro.site).href} index ogImage={new URL(`/cards/${Astro.params.id}.png`, Astro.site).href} />
+<SiteView site={exampleSite(Astro.params.id)} mode="example" bar canonical={new URL(`/looks/${Astro.params.id}`, Astro.site).href} index ogImage={new URL(`/cards/${Astro.params.id}.png`, Astro.site).href} />

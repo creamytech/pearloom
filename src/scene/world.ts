@@ -16,16 +16,7 @@ interface Stop { el: HTMLElement; shot: ShotName; shift: number[]; edge: number[
 const nums = (s: string | undefined, or: number[]) => { const n = (s ?? '').split(',').map(Number); return s && n.every(Number.isFinite) ? n : or; };
 export const readStop = (el: HTMLElement): Stop => { const d = el.dataset, shift = nums(d.shift, [0, 0]), edge = nums(d.edge, [0, 0, 0, 0]); return { el, shot: (d.shot ?? 'arrive') as ShotName, shift, edge, tallShift: nums(d.tallShift, [0, shift[1]]), tallEdge: nums(d.tallEdge, [0, edge[1], 0, edge[3]]), hour: (d.hour ?? 'golden') as Hour, zoom: Number(d.zoom ?? 1), cover: d.shot === 'none' }; };
 
-/** Can this device draw it well? Software drawing can, but at a crawl. */
-export function able(): boolean {
-  try {
-    if (new URLSearchParams(location.search).has('draw')) return true;
-    if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return false;
-    const gl = document.createElement('canvas').getContext('webgl2'); if (!gl) return false;
-    const i = gl.getExtension('WEBGL_debug_renderer_info'), name = i ? String(gl.getParameter(i.UNMASKED_RENDERER_WEBGL)) : ''; gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return !/swiftshader|llvmpipe|software|basic render/i.test(name);
-  } catch { return false; }
-}
+export { able } from './able';
 /** The camera for one stop, on a screen of this shape. */
 export function frame(set: Set3, scene: Scene, s: Pick<Stop, 'shot' | 'shift' | 'edge' | 'tallShift' | 'tallEdge' | 'zoom'>, wide: boolean): Shot {
   const v = shot(set, s.shot, scene.seed, wide), [x, y] = wide ? s.shift : s.tallShift;
@@ -44,6 +35,8 @@ export class World {
     if (matchMedia('(hover:hover)').matches) addEventListener('pointermove', (e) => { this.leanTo = (e.clientX / innerWidth - .5) * -5; this.nudge(); }, { passive: true });
   }
   async open(scene: Scene, stops: HTMLElement[]) { this.stops = stops.map(readStop); await this.place(scene); }
+  /** The page was redrawn around it: same place, new sections. */
+  again(stops: HTMLElement[]) { this.stops = stops.map(readStop); if (!this.set) return; this.fit(false); this.seen = ''; this.nudge(); }
   /** Put up a different place, letting it grow. */
   async place(scene: Scene, grow = false) {
     await ready(); const set = compose(scene); this.scene = scene; this.set = set; this.fit(false);
@@ -58,6 +51,8 @@ export class World {
     t = Math.min(1, Math.max(0, (t - .14) / .72)); t = t * t * t * (t * (t * 6 - 15) + 10); if (this.calm.matches || this.stops[i]?.cover || this.stops[j]?.cover) t = Math.round(t);
     return { shot: t ? between(this.shots[i], this.shots[j], t) : this.shots[i], a: this.stops[i].hour, b: this.stops[j].hour, t, at: i + t, hidden: this.stops[t < .5 ? i : j].cover };
   }
+  /** How tall the canvas is on the page: on a phone that is taller than the window. */
+  get height() { return this.canvas.clientHeight; }
   private seen = '';
   nudge() { if (!this.raf && this.set) this.raf = requestAnimationFrame(this.step); }
   private step = (time: number) => {

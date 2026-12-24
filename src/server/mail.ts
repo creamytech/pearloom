@@ -1,7 +1,7 @@
 // Email, sent through Resend. Two voices: Pearloom's own (accounts), and a
 // host's (invitations), which wear the colors of that host's site.
 import { appendFile } from 'node:fs/promises';
-import { colorway, inkOn, look } from '../lib/looks';
+import { FACES, colorway, face, inkOn, look } from '../lib/looks';
 import { fmt } from '../lib/dates';
 import { title, type Site } from '../lib/site';
 import { db, eq, inList } from './db';
@@ -30,8 +30,8 @@ export async function send(mails: Mail[]): Promise<number> {
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const para = (s: string) => s.split(/\n{2,}/).map((p) => esc(p.trim()).replace(/\n/g, '<br>')).filter(Boolean).map((p) => `<p style="margin:0 0 16px">${p}</p>`).join('');
 interface Paint { bg: string; ink: string; fill: string; on: string; heading: string; body: string }
-const OURS: Paint = { bg: '#FCEAF4', ink: '#3A0F37', fill: '#D3E24A', on: '#3A0F37', heading: "'Sansita Swashed',Georgia,serif", body: 'Figtree,Helvetica,Arial,sans-serif' };
-const paintOf = (s: Site): Paint => { const l = look(s.look), c = colorway(l, s.colorway); return { bg: c.bg, ink: c.ink, fill: c.a, on: inkOn(c.a, c), heading: `'${l.heading}',Georgia,serif`, body: `'${l.body}',Helvetica,Arial,sans-serif` }; };
+const OURS: Paint = { bg: '#EEF3F7', ink: '#1B2A3A', fill: '#1B2A3A', on: '#FFFFFF', heading: "Kalnia,Georgia,serif", body: "'Hanken Grotesk',Helvetica,Arial,sans-serif" };
+const paintOf = (s: Site): Paint => { const l = look(s.look), c = colorway(l, s.colorway), f = FACES[face(s.face, l)]; return { bg: c.bg, ink: c.ink, fill: c.a, on: inkOn(c.a, c), heading: `'${f.heading}',Georgia,serif`, body: `'${f.body}',Helvetica,Arial,sans-serif` }; };
 
 interface Letter { kicker?: string; head: string; words: string; facts?: string[]; button?: [label: string, href: string]; after?: string; foot?: string; unsubscribe?: string }
 /** One table-free column that survives every mail client. */

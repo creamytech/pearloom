@@ -1,68 +1,89 @@
-// The eight looks and their colorways. A colorway is five inks; each look
-// decides how to spend them. Contrast is pinned by test/looks.test.ts.
+// The eight looks and their colorways. A look is a way of drawing the place,
+// with type and a page to match, so its id is also a drawing style. A colorway
+// is five inks. Contrast is pinned by test/lib.test.ts.
+import type { Style } from './scene';
+
 export interface Colors { bg: string; ink: string; a: string; b: string; c: string }
 export interface Colorway extends Colors { id: string; name: string }
 export interface Look {
-  id: string; name: string; line: string;
-  /** Families used on share cards and emails, where webfonts may not load. */
-  heading: string; body: string;
+  id: Style; name: string; line: string; face: FaceId;
+  /** Light type on a dark page, at every hour. */
+  dark?: boolean;
   colorways: Colorway[];
 }
 const cw = (id: string, name: string, bg: string, ink: string, a: string, b: string, c: string): Colorway => ({ id, name, bg, ink, a, b, c });
 
+/** Type to choose from: the names and headings, and the words under them. `room` is how wide it runs, for sizing names. */
+export const FACES = {
+  italiana: { name: 'Italiana', about: 'Thin and tall', heading: 'Italiana', body: 'Hanken Grotesk', room: .5 },
+  bodoni: { name: 'Bodoni', about: 'Crisp, like a fashion masthead', heading: 'Bodoni Moda', body: 'Hanken Grotesk', room: .55 },
+  script: { name: 'Pinyon', about: 'A practiced hand', heading: 'Pinyon Script', body: 'EB Garamond', room: .46 },
+  caslon: { name: 'Caslon', about: 'A printed invitation', heading: 'Libre Caslon Display', body: 'Libre Caslon Text', room: .5 },
+  yeseva: { name: 'Yeseva', about: 'Full and friendly', heading: 'Yeseva One', body: 'Hanken Grotesk', room: .57 },
+  upright: { name: 'Cormorant', about: 'Upright, with a flourish', heading: 'Cormorant Upright', body: 'EB Garamond', room: .46 },
+  fredoka: { name: 'Fredoka', about: 'Round and easy', heading: 'Fredoka', body: 'Fredoka', room: .53 },
+  poiret: { name: 'Poiret', about: 'Straight from 1925', heading: 'Poiret One', body: 'Jost', room: .56 },
+  kalnia: { name: 'Kalnia', about: 'Wide and light', heading: 'Kalnia', body: 'Hanken Grotesk', room: .64 },
+  jost: { name: 'Jost', about: 'As plain as it gets', heading: 'Jost', body: 'Jost', room: .53 },
+} as const;
+export type FaceId = keyof typeof FACES;
+
 export const LOOKS: Look[] = [
-  { id: 'meld', name: 'Meld', line: 'Two drops, one shape. The names flow together as you scroll.', heading: 'Sansita Swashed', body: 'Figtree', colorways: [
-    cw('petal', 'Petal and pear', '#FCEFF6', '#3A0F37', '#FF9CCB', '#D3E24A', '#FFD0E4'),
-    cw('pool', 'Pool', '#EAF3FF', '#102A56', '#7DB7FF', '#FFC94D', '#C4DEFF'),
-    cw('sorbet', 'Sorbet', '#FFF1E8', '#4A1626', '#FF9478', '#FFD15C', '#FFD3C2'),
-    cw('grape', 'Grape', '#F2ECFF', '#2B1354', '#B08CFF', '#9FE3B4', '#DCCDFF'),
+  { id: 'natural', name: 'Natural', line: 'Soft sun and real colors, the way you’ll remember it.', face: 'italiana', colorways: [
+    cw('olive', 'Olive', '#FBFAF5', '#2A3125', '#5E6B45', '#B58D52', '#DCE7EA'),
+    cw('sky', 'Clear sky', '#FFFFFF', '#1B2A3A', '#2F5877', '#B58D52', '#C9DCEC'),
+    cw('rose', 'Rose', '#FDF8F5', '#3B2429', '#9A4B54', '#C79A6B', '#F0DAD6'),
+    cw('wheat', 'Wheat', '#FBF6EA', '#35291A', '#8A5A22', '#6F7B52', '#EADFC4'),
   ] },
-  { id: 'marquee', name: 'Marquee', line: 'A poster for one night only, names as big as the wall allows.', heading: 'Anton', body: 'Instrument Sans', colorways: [
-    cw('tomato', 'Tomato', '#F5EBDD', '#1D1512', '#DC371E', '#1D1512', '#F2B632'),
-    cw('cobalt', 'Cobalt', '#EDF0F2', '#0C1C4D', '#1F47F0', '#0C1C4D', '#FF8FB4'),
-    cw('billiard', 'Billiard', '#EFF1DF', '#0E2B1D', '#0D7A48', '#0E2B1D', '#FF9F45'),
-    cw('mono', 'Black and white', '#FFFFFF', '#101010', '#101010', '#101010', '#D6D6D6'),
+  { id: 'porcelain', name: 'Porcelain', line: 'Your place in white glaze, with a gold line round it.', face: 'bodoni', colorways: [
+    cw('blue', 'Blue and white', '#FFFFFF', '#172B52', '#2B4C8C', '#B58D52', '#DCE6F2'),
+    cw('celadon', 'Celadon', '#FBFDFB', '#1F3A34', '#3F7265', '#B58D52', '#D5E6DE'),
+    cw('blush', 'Blush', '#FFFCFB', '#47262C', '#A45566', '#B58D52', '#F3DFDD'),
+    cw('bone', 'Bone', '#FAF8F4', '#1E1C1A', '#1E1C1A', '#B58D52', '#E6E1D8'),
   ] },
-  { id: 'picnic', name: 'Long lunch', line: 'Gingham, a scalloped plate, and a day that reads like a menu.', heading: 'Caprasimo', body: 'Figtree', colorways: [
-    cw('cherry', 'Cherry', '#FFFFFF', '#5C1118', '#D9303E', '#FFD94A', '#FBE3E4'),
-    cw('olive', 'Olive grove', '#FFFFFF', '#28330F', '#7E9A2F', '#F07B3F', '#EAF0D5'),
-    cw('blueberry', 'Blueberry', '#FFFFFF', '#152252', '#4C6FE0', '#FFC2D6', '#E1E8FC'),
-    cw('lemon', 'Lemon', '#FFFFFF', '#4B3300', '#F2C21B', '#3E8E5A', '#FFF5D0'),
+  { id: 'watercolor', name: 'Watercolor', line: 'Loose washes on thick paper, still a little wet.', face: 'script', colorways: [
+    cw('wisteria', 'Wisteria', '#FDFCFA', '#33304F', '#6C63A0', '#7E9A7A', '#DEDAEE'),
+    cw('garden', 'Garden', '#FCFCF7', '#27382B', '#4F7A54', '#C9737B', '#DCE8D6'),
+    cw('coast', 'Coast', '#FBFCFC', '#1E3A46', '#2F7286', '#D98E6A', '#D2E5E8'),
+    cw('peach', 'Peach', '#FEFAF5', '#4A2C22', '#B05A3C', '#7D8F5E', '#F6DFCD'),
   ] },
-  { id: 'postmark', name: 'Postmark', line: 'Stamps, airmail stripes and a boarding pass for the people coming far.', heading: 'Bricolage Grotesque', body: 'Bricolage Grotesque', colorways: [
-    cw('airmail', 'Airmail', '#E7EFF5', '#14304A', '#D5402E', '#2C6FB0', '#FFFFFF'),
-    cw('lagoon', 'Lagoon', '#DDF1EC', '#0B3B3C', '#F06A4B', '#10847A', '#FFFFFF'),
-    cw('sunset', 'Sunset', '#FFE3D3', '#4C1A3D', '#D13C6E', '#F09A2A', '#FFFFFF'),
-    cw('pine', 'Pine', '#E3EBDD', '#1C3424', '#B5532A', '#3E7A52', '#FFFFFF'),
+  { id: 'ink', name: 'Engraved', line: 'Fine lines in one ink, like the plate in an old book.', face: 'caslon', colorways: [
+    cw('black', 'Black', '#FBFAF6', '#1A1A1A', '#1A1A1A', '#8A8377', '#E9E6DD'),
+    cw('navy', 'Navy', '#FAFAF7', '#16264A', '#16264A', '#8F99AE', '#E2E5EA'),
+    cw('bottle', 'Bottle green', '#FAFAF4', '#143528', '#143528', '#8CA093', '#E0E7DE'),
+    cw('oxblood', 'Oxblood', '#FBF8F4', '#4F161B', '#4F161B', '#B08F86', '#EDE1DB'),
   ] },
-  { id: 'nocturne', name: 'Nocturne', line: 'The real moon from your night, over the real date.', heading: 'Gloock', body: 'Instrument Sans', colorways: [
-    cw('midnight', 'Midnight', '#0E1638', '#EEF0FF', '#F7DE9A', '#8FA4F5', '#1B2555'),
-    cw('plum', 'Plum sky', '#2A1036', '#FBEAFF', '#FFC1D8', '#B48BE8', '#411B52'),
-    cw('forest', 'Forest', '#0B2620', '#E9F7EF', '#F4D58A', '#74C2A0', '#143A31'),
-    cw('ember', 'Ember', '#2B110D', '#FFEDE4', '#FFB37A', '#E77F6A', '#451D16'),
+  { id: 'papercut', name: 'Paper', line: 'Cut, folded and stacked, with real shadows between the sheets.', face: 'yeseva', colorways: [
+    cw('party', 'Garden party', '#FDF6EE', '#3A2434', '#C24E38', '#3F7D6B', '#F7DCC4'),
+    cw('kite', 'Kite', '#EFF5F8', '#1D3247', '#C75536', '#2F6B8F', '#C8DEE9'),
+    cw('mint', 'Mint', '#F1F6EF', '#1F3A30', '#C24E37', '#2F7A5E', '#CFE3D3'),
+    cw('lilac', 'Lilac', '#F6F2F9', '#372650', '#8A55A8', '#C2633C', '#DFD3EC'),
   ] },
-  { id: 'folio', name: 'Folio', line: 'Quiet type, long margins, your photographs doing the talking.', heading: 'Instrument Sans', body: 'Instrument Sans', colorways: [
-    cw('paper', 'White', '#FFFFFF', '#16181A', '#16181A', '#8A9096', '#EEF0F1'),
-    cw('stone', 'Sage gray', '#E9EDE9', '#1E2A24', '#3D5A4C', '#7C8F84', '#D9E0DA'),
-    cw('dusk', 'Dusk blue', '#E8ECF3', '#1B2638', '#3C5681', '#7B8BA6', '#D8DFEB'),
-    cw('rosewood', 'Rosewood', '#F4EBEC', '#35181E', '#7F3444', '#A67A83', '#E8D9DB'),
+  { id: 'candlelit', name: 'Candlelit', line: 'After dark, with every window and every candle on.', face: 'upright', dark: true, colorways: [
+    cw('midnight', 'Midnight', '#10182B', '#F3EBDD', '#E9C27E', '#8FA0C8', '#1E2A45'),
+    cw('wine', 'Wine', '#25101A', '#F7E9E2', '#E8B98A', '#C77D8A', '#3B1B29'),
+    cw('forest', 'Forest', '#0E2019', '#EFEFE0', '#E3C27C', '#8DB39A', '#1A3429'),
+    cw('smoke', 'Smoke', '#18191B', '#F1EDE6', '#DDBE8C', '#9C9A96', '#2A2C2F'),
   ] },
-  { id: 'bloom', name: 'Bloom', line: 'A flower no one else has, grown from the letters of your names.', heading: 'Young Serif', body: 'Figtree', colorways: [
-    cw('poppy', 'Poppy', '#EDF6EA', '#173B24', '#F0553A', '#267A41', '#FFC247'),
-    cw('iris', 'Iris', '#F1EEFC', '#2A1C5A', '#7A5AE0', '#2F7A5B', '#FFC857'),
-    cw('peony', 'Peony', '#FFF0F3', '#5A1231', '#EC5E90', '#447F3B', '#FFD166'),
-    cw('marigold', 'Marigold', '#FFF7DC', '#4A2A08', '#F28A1C', '#4A7526', '#C9371F'),
+  { id: 'clay', name: 'Clay', line: 'Round, bright, and pinched into shape by hand.', face: 'fredoka', colorways: [
+    cw('sunny', 'Sunny', '#FFF9EC', '#3A2A1C', '#C9531F', '#2E7F86', '#FCE7B6'),
+    cw('bubble', 'Bubblegum', '#FFF5F5', '#43202F', '#C93F62', '#3F7FB0', '#FBD9DE'),
+    cw('bigsky', 'Big sky', '#F0F8FD', '#1B3350', '#2672B8', '#C4601B', '#C5E2F5'),
+    cw('meadow', 'Meadow', '#F4FAEF', '#22381F', '#3B7D3D', '#C95A22', '#D0E8C0'),
   ] },
-  { id: 'balloon', name: 'Balloon', line: 'Every letter of the name, blown up and tied to a string.', heading: 'Bagel Fat One', body: 'Figtree', colorways: [
-    cw('party', 'Party', '#CDE9FF', '#1A2057', '#FF5C8A', '#FFCF33', '#3DBE7B'),
-    cw('candy', 'Candy', '#FFE0EF', '#50113F', '#F0479A', '#FF9E3D', '#8E7BFF'),
-    cw('mint', 'Mint', '#D5F5E3', '#0F3D33', '#FF7A59', '#FFD84D', '#2FA9A0'),
-    cw('butter', 'Butter', '#FFF3B8', '#47230B', '#FF6A3D', '#4FA8F0', '#F48FB8'),
+  { id: 'gilded', name: 'Gilded', line: 'Deep lacquer, gold leaf, and a hush when people walk in.', face: 'poiret', dark: true, colorways: [
+    cw('emerald', 'Emerald', '#0B2A22', '#F6EFDD', '#DDB76A', '#7FB59B', '#134034'),
+    cw('sapphire', 'Sapphire', '#0E1F40', '#F3EEDF', '#DDB76A', '#8AA6D8', '#1A3260'),
+    cw('ruby', 'Ruby', '#3A0D18', '#F9EDE0', '#E2BC74', '#D98A8A', '#551826'),
+    cw('onyx', 'Onyx', '#141210', '#F5EEE0', '#D9B36A', '#A9998A', '#28231E'),
   ] },
 ];
-const BY_ID = new Map(LOOKS.map((l) => [l.id, l]));
-export const look = (id: string | undefined | null): Look => BY_ID.get(id ?? '') ?? LOOKS[0];
+/** Sites made with the first eight looks open in the nearest new one. */
+const WAS: Record<string, Style> = { meld: 'natural', marquee: 'papercut', picnic: 'watercolor', postmark: 'natural', nocturne: 'candlelit', folio: 'ink', bloom: 'watercolor', balloon: 'clay' };
+const BY_ID = new Map<string, Look>(LOOKS.map((l) => [l.id, l]));
+export const look = (id: string | undefined | null): Look => BY_ID.get(id ?? '') ?? BY_ID.get(WAS[id ?? ''] ?? '') ?? LOOKS[0];
 export const colorway = (l: Look, id: string | undefined | null): Colorway => l.colorways.find((c) => c.id === id) ?? l.colorways[0];
+export const face = (id: string | undefined | null, l: Look): FaceId => (id && id in FACES ? (id as FaceId) : l.face);
 
 const channel = (v: number) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 export function luminance(hex: string) {

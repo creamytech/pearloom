@@ -4,7 +4,7 @@
  * in the browser as they type, so nothing leaves it. What it doesn't recognize
  * it leaves alone, and every choice can be changed by hand afterwards.
  */
-import { SCENE, type Building, type Extra, type Hour, type Scene, type Season, type Setting, type Style, type Tree } from './scene';
+import { SCENE, type Building, type Extra, type Hour, type Scene, type Season, type Setting, type Style, type Tree, type Moment } from './scene';
 import { occasion } from './occasions';
 
 type Bit = Partial<Omit<Scene, 'seed' | 'extras'>> & { south?: boolean };
@@ -118,7 +118,7 @@ const EVENT: Record<string, Bit & { extras?: Extra[]; styles?: Style[] }> = {
 const hash = (s: string) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 9973; };
 export interface About { occasion?: string; date?: string; time?: string; look?: Style }
 /** The scene for a sentence. The same words always give the same place. */
-export function readPlace(text: string, about: About = {}): { scene: Scene; heard: string[] } {
+export function readPlace(text: string, about: About = {}): { scene: Scene; heard: string[]; hued: boolean } {
   const o = occasion(about.occasion ?? 'wedding'), ev = EVENT[o.id] ?? { ceremony: 'none' as const, styles: ['natural' as Style] }, heard: string[] = [], seed = 1 + hash(text.toLowerCase().replace(/[^\p{L}\d]+/gu, ' ').trim() || o.id);
   const { extras: evExtras = [], styles = ['natural'], south: _s, ...evBit } = ev as Bit & { extras?: Extra[]; styles?: Style[] };
   const s: Scene = { ...SCENE, extras: [], ...evBit, seed } as Scene; let south = false;
@@ -145,5 +145,22 @@ export function readPlace(text: string, about: About = {}): { scene: Scene; hear
   const own = THINGS.filter(([r]) => hit(r)).map(([, t]) => t); if (own.includes('hotairballoon')) own.splice(own.indexOf('balloons') >>> 0, own.includes('balloons') ? 1 : 0); s.extras = [...new Set([...own, ...evExtras])].slice(0, 5); if (o.tone === 'gentle') s.extras = s.extras.filter((e) => !['balloons', 'dancefloor', 'cake', 'bar', 'stage'].includes(e));
   if (own.includes('dog') || own.includes('cat')) s.fur = FUR.find(([r]) => r.test(text))?.[1] ?? s.fur;
   const mood = MOOD.find(([r]) => hit(r))?.[1]; s.style = about.look ?? (mood && !(o.tone === 'gentle' && (mood === 'clay' || mood === 'gilded')) ? mood : at?.[1].building === 'palace' && o.tone !== 'gentle' ? 'gilded' : s.hour === 'night' ? 'candlelit' : styles[seed % styles.length]);
-  return { scene: s, heard: [...new Set(heard.map((h) => h.toLowerCase()))].filter(Boolean) };
+  return { scene: s, heard: [...new Set(heard.map((h) => h.toLowerCase()))].filter(Boolean), hued: hues.length > 0 };
+}
+
+/** Which small scene can stand in for a photo of this story. */
+const TOLD: [RegExp, Moment][] = [
+  [re('caf[eé]s?|coffee|tea ?(?:room|shop)|bar|pub|drinks?|date'), 'cafe'], [re('kitchen|cook\\w*|rice|pasta|bak(?:e|ed|ing|ery)|pancakes?|breakfast|recipe'), 'kitchen'], [re('drove|driv\\w+|road|hours|car|miles|highway|moved|van'), 'road'],
+  [re('book\\w*|librar\\w+|school|college|university|class|study\\w*|teacher|read'), 'books'], [re('concerts?|band|play(?:ed)?|theat\\w+|stage|song|sang|sing\\w*|karaoke'), 'stage'], [re('baby|born|crib|nursery|pregnan\\w+|little one'), 'crib'],
+  [re('camp\\w*|tents?|hik(?:e|ed|ing)|trail'), 'tentcamp'], [re('beach|surf\\w*|sand|island|ocean|sea'), 'beach'], [re('sail\\w*|boats?|ferry|harbor'), 'sail'], [re('mountains?|summit|ski\\w*|climb\\w*|snow'), 'mountain'],
+  [re('stars?|night sky|telescope|planetarium|midnight'), 'stars'], [re('picnics?|park|blanket|meadow'), 'picnic'], [re('bik(?:e|es|ed|ing)|bicycles?|cycl\\w+'), 'bicycle'], [re('ballo+ns?'), 'balloon'],
+  [re('church|chapel|wedding|married|vows'), 'chapel'], [re('city|subway|train|apartments?|flat|roommates?|office|work'), 'city'], [re('tables?|dinner|supper|chairs?|lunch|restaurant'), 'table'], [re('house|home|garden|porch|keys|moved in'), 'home'], [re('bench|walk\\w*|waited|bus stop'), 'bench'],
+];
+const SPARE: Moment[] = ['cafe', 'road', 'home', 'bench', 'table', 'city', 'picnic', 'stars'];
+export function readMoments(told: { title: string; body: string }[], seed = 1): Moment[] {
+  const used = new Set<Moment>();
+  return told.map((x, i) => {
+    const hits = (s: string) => TOLD.filter(([r]) => r.test(s)).map(([, m]) => m), all = [...hits(x.title), ...hits(x.body)];
+    const m = all.find((k) => !used.has(k)) ?? SPARE.find((_, n) => !used.has(SPARE[(n + seed + i) % SPARE.length])) ?? SPARE[(seed + i) % SPARE.length]; used.add(m); return m;
+  });
 }

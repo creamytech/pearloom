@@ -66,7 +66,7 @@ export function shot(set: Set3, name: ShotName, seed = 1, wide = true): Shot {
     case 'shore': { const s = m.shore!; return make([s.x, s.y + .8, .6], side * 30 + j(8), 10, 12, 32, { fade: [4.5, 8, 18, 56], lens: .06 }); }
     case 'ridge': return make([home.x, home.y + 2, 3], side * 14 + j(8), 5.5, 52, 13, { fade: [36, 46, 56, 86], lens: .12 });
     case 'behind': return make([home.x * .4, -.6, 1], 180 + side * 34 + j(10), 27, 24, 30, { fade: [9, 15, 30, 46], lens: .05 });
-    case 'close': return make([m.mid.x, m.mid.y, m.mid.z], side * 16 + j(10), 15 + j(4), 7.6, 23, { pool: [0, 0, set.shade * .74, set.shade * 1.42], lens: .04 });
+    case 'close': return make([m.mid.x, m.mid.y, m.mid.z], side * 16 + j(10), 15 + j(4), 8.4, 24, { pool: [0, 0, set.shade * .52, set.shade * 1.02], lens: .04 });
   }
 }
 

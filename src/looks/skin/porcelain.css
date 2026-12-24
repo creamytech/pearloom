@@ -1,0 +1,5 @@
+/* A white glaze, and a gold line just inside the rim. */
+:root{--card:linear-gradient(165deg,color-mix(in srgb,var(--bg) 97%,transparent),color-mix(in srgb,var(--bg) 88%,transparent));--card-r:2.2rem;--rim:var(--b);--edge:inset 0 0 0 1px color-mix(in srgb,var(--rim) 55%,transparent),inset 0 0 0 .5rem color-mix(in srgb,var(--bg) 60%,transparent),inset 0 0 0 calc(.5rem + 1px) var(--rim),inset 0 1.2rem 1.6rem -1.2rem #fff,0 34px 60px -36px color-mix(in srgb,var(--ink) 45%,transparent);--photo-r:1.2rem}
+.card{padding:clamp(2rem,3vw,3rem)}.jump,.pins span,.try{--edge:inset 0 0 0 1px color-mix(in srgb,var(--rim) 60%,transparent),0 20px 40px -28px color-mix(in srgb,var(--ink) 45%,transparent)}
+.night{--card:linear-gradient(165deg,#1a2a4af0,#13203be0)}
+.f-wall .photo,.f-strip .photo{box-shadow:0 0 0 .4rem var(--bg),0 0 0 calc(.4rem + 1px) var(--b)}.f-wall .photo{margin-bottom:1.8rem}.f-wall{column-gap:1.8rem}

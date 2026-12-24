@@ -6,7 +6,7 @@ import { Fail, readBody } from '../server/http';
 import { ipOf, limit } from '../server/limit';
 import { sampleSite, type Site } from '../lib/site';
 export const prerender = false;
-let site: Site = sampleSite('meld');
+let site: Site = sampleSite();
 if (Astro.request.method === 'POST') {
   try { await limit(`preview:${ipOf(Astro.request)}`, 1200, 300); site = cleanSite((await readBody(Astro.request, 1_300_000)).site); }
   catch (err) { return new Response(err instanceof Fail ? err.message : 'That draft could not be drawn.', { status: err instanceof Fail ? err.status : 400 }); }

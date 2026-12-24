@@ -1,0 +1,5 @@
+/* The page is the dark, and the light comes from whatever is lit. */
+:root{color-scheme:dark;--card:linear-gradient(160deg,color-mix(in srgb,var(--c) 84%,transparent),color-mix(in srgb,var(--bg) 70%,transparent));--edge:inset 0 0 0 1px color-mix(in srgb,var(--a) 26%,transparent),inset 0 1.5px .5px -.5px color-mix(in srgb,var(--a) 75%,#fff),0 30px 80px -30px #000c,0 0 70px -30px color-mix(in srgb,var(--a) 60%,transparent);--s1:var(--bg);--s2:color-mix(in srgb,var(--c) 70%,var(--bg));--s3:color-mix(in srgb,var(--c) 60%,color-mix(in srgb,var(--a) 14%,var(--bg)))}
+.hero h1,.sign{text-shadow:0 0 .5em color-mix(in srgb,var(--a) 42%,transparent)}
+.on-page>.part{isolation:isolate}.on-page>.part::before{content:"";position:absolute;z-index:-1;left:-18vw;top:-14rem;width:70vw;height:44rem;background:radial-gradient(closest-side,color-mix(in srgb,var(--a) 15%,transparent),transparent)}.on-page>.part:nth-child(even)::before{left:auto;right:-20vw}.on-page{overflow-x:clip}
+.photo img,.pic>img,.cover img{filter:brightness(.92)}.on .glass{fill:#ffe6ae;stroke:#ffd27d}.glow{opacity:.5}

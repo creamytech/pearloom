@@ -1,0 +1,3 @@
+@import "@fontsource/pinyon-script/latin.css";@import "@fontsource/pinyon-script/latin-ext.css";
+@import "@fontsource-variable/cormorant-infant";@import "@fontsource-variable/eb-garamond";
+:root{--nm:"Pinyon Script",cursive;--h:"Cormorant Infant Variable",serif;--t:"EB Garamond Variable",serif;--hw:400;--hs:-.015em;--big:1.12;--p:1.24rem;--nl:1.12;--ns:-.01em}
