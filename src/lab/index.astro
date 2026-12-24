@@ -10,7 +10,7 @@
   import { frame } from '../scene/world';
   import { cleanScene, SCENE } from '../lib/scene';
   import { readPlace } from '../lib/read-place';
-  import { STOPS, SHOWS, BAND, HOME_SAYS } from '../lib/showcase';
+  import { STOPS, SHOWS, BAND, HOME_SAYS, EVENTS, eventSite, eventStage } from '../lib/showcase';
   import { STYLES } from '../lib/scene';
   import { LOOKS } from '../lib/looks';
   import { sampleSite } from '../lib/site';
@@ -30,6 +30,7 @@
   (window as any).jobs = [
     ...STOPS.flatMap((s) => [{ name: `home-${s.id}`, say: HOME_SAYS, ...s, scene: { hour: s.hour }, w: 1440, h: 900, n: deep(s.id), marks: true }, { name: `home-${s.id}-tall`, say: HOME_SAYS, ...s, scene: { hour: s.hour }, w: 780, h: 1300, n: deep(s.id), marks: true }]),
     ...STYLES.map((style) => ({ ...BAND, name: `style-${style}`, tallShift: [0, 0], edge: [0, 0, 0, 0], tallEdge: [0, 0, 0, 0], zoom: 1, scene: { style }, n: 9 })),
+    ...Object.keys(EVENTS).flatMap((id) => { const x = { ...eventStage(id), whole: sceneOf(eventSite(id)) }; return [{ ...x, name: `event-${id}`, w: 1440, h: 900, n: 9 }, { ...x, name: `event-${id}-tall`, w: 780, h: 1300, n: 9 }]; }),
     ...SHOWS.map((s) => ({ ...s, name: `show-${s.id}`, n: 11 })),
   ];
   // And everything the example sites open with.

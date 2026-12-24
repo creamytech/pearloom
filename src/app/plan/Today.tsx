@@ -30,7 +30,7 @@ export function Today() {
 
   // Their own place, in the light it is right now, with as much of it standing as has been booked.
   const full = useMemo(() => sceneOf(s), [s]), { scene, still } = useMemo(() => (phase === 'before' ? placeSoFar(b, full) : { scene: full, still: [] }), [full, b.vendors, phase]), hour = scene.style === 'candlelit' ? 'night' : ['ink', 'watercolor'].includes(scene.style) ? 'golden' : lightNow(), dark = hour === 'night' || hour === 'dusk';
-  const Back = <div class="sky" data-hour={hour}><Scenery scene={{ ...scene, hour }} shot="arrive" shift={[.14, -.13]} edge={[.1, 0, 0, .16]} tallShift={[0, -.17]} tallEdge={[0, 0, 0, .2]} zoom={.92} /></div>;
+  const Back = <div class="sky" data-hour={hour}><Scenery scene={{ ...scene, hour }} shot="arrive" shift={[.14, -.13]} edge={[.1, 0, 0, .16]} tallShift={[0, -.17]} tallEdge={[0, 0, 0, .2]} zoom={.92} still={s.stills.hero ?? ''} /></div>;
 
   if (phase === 'day' && !gentle) return <div class="today day">
     <header class={`hello${dark ? ' dark' : ''}`}>{Back}<h1>It’s today</h1><p>{now.now >= 0 ? `Right now: ${s.events[now.now].name}.` : 'Nothing has started yet. Eat something.'}{now.next >= 0 && ` Next: ${s.events[now.next].name} at ${s.events[now.next].time}.`}</p></header>

@@ -47,7 +47,7 @@ layout(location=0) in vec4 aPos; layout(location=1) in vec4 aNrm; layout(locatio
 uniform float uGrow; uniform bool uAll; uniform vec3 uEye; uniform vec4 uFade, uPool;
 uniform mat4 uVP; uniform vec3 uLo, uSpan;
 #ifndef DEPTH
-out vec3 vP; out vec3 vN; out vec4 vC; flat out int vS; out float vH;
+out vec3 vP; out vec3 vN; out vec4 vC; flat out int vS; out float vH, vK;
 #endif
 out float vM;
 ${NOISE}
@@ -58,14 +58,14 @@ void main(){
   bool earth=int(aNrm.w*127.+.5)==${SLOTS.indexOf('ground')};
   vec3 p=(uLo+aPos.xyz*uSpan)*iS; if(uGrow<1.&&!earth){ float t=clamp(uGrow*2.6-length(iAt.xy)*.075-fract(iAt.w*7.31)*.22,0.,1.)-1.; p*=vec3(vec2(1.+t*t*t),1.+t*t*(2.6*t+1.6)); }
   // What the camera is about to walk into sinks out of the way instead of turning to glass.
-  if(!earth&&!uAll) p*=smoothstep(uFade.x+(uFade.y-uFade.x)*.55,uFade.y*1.06,distance(uEye,iAt.xyz+vec3(0,0,.6)));
+  float sunk=earth||uAll?1.:smoothstep(uFade.x+(uFade.y-uFade.x)*.55,uFade.y*1.06,distance(uEye,iAt.xyz+vec3(0,0,.6))); p*=sunk;
   float c=cos(iAt.w), s=sin(iAt.w);
   p=vec3(p.x*c-p.y*s,p.x*s+p.y*c,p.z)+iAt.xyz;
   gl_Position=uVP*vec4(p,1.); vM=1.;
   // A tree goes all at once, by where it stands; the ground goes inch by inch.
   if(!uAll){ vM=there(earth?p.xy:iAt.xy,distance(uEye,earth?p:vec3(iAt.xy,min(p.z,iAt.z+1.)))); if(!earth&&vM<.004) gl_Position=vec4(2.,2.,2.,1.); }
 #ifndef DEPTH
-  vP=p; vN=vec3(aNrm.x*c-aNrm.y*s,aNrm.x*s+aNrm.y*c,aNrm.z); vC=aCol; vH=aPos.w; vS=int(aNrm.w*127.+.5);
+  vP=p; vN=vec3(aNrm.x*c-aNrm.y*s,aNrm.x*s+aNrm.y*c,aNrm.z); vC=aCol; vH=aPos.w; vK=earth?smoothstep(uFade.y*.95,uFade.y*1.4,distance(uEye,p)):smoothstep(.72,1.,sunk); vS=int(aNrm.w*127.+.5);
 #endif
 }`;
 const FS_DEPTH = `#version 300 es
@@ -74,7 +74,7 @@ precision highp float; in float vM; void main(){ if(vM<.004) discard; }`;
 
 const FS = (K: number) => `#version 300 es
 precision highp float; precision highp sampler2DArrayShadow;
-in vec3 vP; in vec3 vN; in vec4 vC; flat in int vS; in float vH; in float vM;
+in vec3 vP; in vec3 vN; in vec4 vC; flat in int vS; in float vH; in float vM; in float vK;
 layout(location=0) out vec4 oC; layout(location=1) out vec4 oA;
 uniform sampler2DArrayShadow uSh; uniform mat4 uLM[${K}]; uniform vec3 uLD[${K}]; uniform vec3 uLC[${K}];
 uniform vec4 uPal[${SLOTS.length}]; uniform vec3 uEye; uniform vec4 uPt[10]; uniform int uPn; uniform vec3 uPc; uniform float uSnow, uLamps; uniform vec3 uShade; uniform vec4 uJit; uniform int uStyle; uniform vec3 uSky, uBounce, uSunD, uSunC; uniform bool uSoft;
@@ -107,7 +107,7 @@ void main(){
   vec3 dif=vec3(0.); float sunv=0.; float wrap=leafy?.38:uStyle==6?.22:0.;
   for(int i=0;i<${K};i++){
     float d=dot(n,uLD[i]); if(leafy&&d<0.) d=-d*.35; d=max(0.,(d+wrap)/(1.+wrap));
-    float vis=d>0.?shade(i,vP,leafy?uLD[i]*2.:n):0.; if(i<8) sunv+=vis*.125;
+    float vis=d>0.?mix(1.,shade(i,vP,leafy?uLD[i]*2.:n),vK):0.; /* its shadow still has its full size, and it would be standing in it */ if(i<8) sunv+=vis*.125;
     if(uStyle==4) d=i<8?step(.1,d)*.78:mix(d,.62,.7);
     dif+=uLC[i]*d*vis;
   }
@@ -124,7 +124,7 @@ void main(){
   if(s==S_PANE) c+=vec3(1.,.62,.26)*uLamps*.42*step(.28,h1(floor(vP.xz*2.1)+floor(vP.y*3.)));
   float a=1.;
   if(s==S_GLASS){ a=.13+fr*.75; c=sky*(.35+fr*1.2)+uSunC*sp*.35+vec3(1.,.7,.35)*uLamps*.16; }
-  a*=vM; oC=vec4(c*a,a); oA=vec4(n*.5+.5,distance(uEye,vP))*vec4(a); if(s!=S_GLASS) oA=vec4(n*.5+.5,distance(uEye,vP));
+  a*=vM; oC=vec4(c*a,a); oA=vec4(n*.5+.5,distance(uEye,vP));
 }`;
 
 const QUAD = `#version 300 es
@@ -152,8 +152,12 @@ vec4 at(vec2 p){ return texture(uA,p/sz); }
 vec4 ax(vec2 p){ return texture(uB,p/sz); }
 vec3 col(vec2 p){ vec4 c=at(p); return c.a>.002?tone(c.rgb/c.a*uExpo):vec3(1.); }
 float edge(vec2 p,float w){ vec4 a=ax(p+vec2(-w,-w)),b=ax(p+vec2(w,w)),c=ax(p+vec2(-w,w)),d=ax(p+vec2(w,-w)); float z=max(max(a.w,b.w),max(c.w,d.w)); float dz=(abs(a.w-b.w)+abs(c.w-d.w))/max(z,.1)*46.; float dn=length(a.xyz-b.xyz)+length(c.xyz-d.xyz); return smoothstep(.35,1.1,dz)*.9+smoothstep(.45,1.2,dn)*.75; }
+/** Only where one piece stands clear in front of another. */
+float cut(vec2 p,float w){ vec4 a=ax(p+vec2(-w,-w)),b=ax(p+vec2(w,w)),c=ax(p+vec2(-w,w)),d=ax(p+vec2(w,-w)); float z=max(min(min(a.w,b.w),min(c.w,d.w)),.1); return smoothstep(1.6,3.4,(abs(a.w-b.w)+abs(c.w-d.w))/z*46.); }
 /** How much of the picture is left here: the scene's own melting, times the sides that were asked to go. */
 float sides(vec2 p){ vec2 u=p/sz; vec4 e=max(uEdge,vec4(1e-5)); vec2 q=smoothstep(e.xw*.45,e.xw*1.1,u)*smoothstep(e.zy*.45,e.zy*1.1,1.-u); return q.x*q.y; }
+/** The line paper tears along. */
+float torn(vec2 p){ float a=at(p).a*sides(p); return a+(drift(p/uPx*.8)-.5)*.42*smoothstep(0.,.25,a)*smoothstep(1.,.75,a); }
 void main(){
   sz=vec2(textureSize(uA,0)); vec2 p=gl_FragCoord.xy; vec2 g=p/uPx; float s=sides(p);
   if(uStyle==3){
@@ -177,10 +181,15 @@ void main(){
   }
   vec4 c=at(p); vec3 b=texture(uG,p/sz).rgb*uBloom; vec3 lin=c.a>.002?c.rgb/c.a:vec3(0.); vec3 t=tone((lin+b*step(.002,c.a))*uExpo); float a=c.a*s;
   if(uStyle==4){
-    float e=clamp(edge(p,uPx*.6),0.,1.); float y=dot(t,vec3(.3,.59,.11)); t=mix(vec3(y),t,.86); t=mix(t,vec3(1.),.10+e*.62); t*=.93+.12*fbm(g*vec2(.9,.28))+.05*(vn(g*1.9)-.5);
-    // Torn sheets under the picture, each a little larger than the last.
-    float n=a+(drift(g*1.2)-.5)*.62*smoothstep(0.,.1,a)*smoothstep(1.,.9,a)+(vn(g*.3)-.5)*.012; float one=smoothstep(.50,.512,n), two=smoothstep(.32,.332,n), three=smoothstep(.16,.172,n);
-    vec3 under=mix(vec3(.985,.98,.97),vec3(.95,.945,.935),two); under*=1.-.20*(1.-one)*two*smoothstep(.40,.50,n)-.16*(1.-two)*smoothstep(.24,.32,n); t=mix(under,mix(t,vec3(1.),smoothstep(.535,.505,n)*.9),one); a=max(one,max(two,three)); float sh=smoothstep(.06,.165,n)*(1.-three)*.13; o=vec4(t*a,a+sh*(1.-a)); return;
+    float e=cut(p,uPx*.6); float y=dot(t,vec3(.3,.59,.11)); t=mix(vec3(y),t,.86); t=mix(t,vec3(1.),.10+e*.62); t*=.93+.12*fbm(g*vec2(.9,.28))+.05*(vn(g*1.9)-.5);
+    // Torn from a pad: the picture on top, two sheets under it, each showing a finger's width more. The steps are measured across the page, so a slow melt still tears in one clean line.
+    if(a<.985){
+      float r=uPx*3.; vec2 dn=vec2(torn(p+vec2(r,0.))-torn(p-vec2(r,0.)),torn(p+vec2(0.,r))-torn(p-vec2(0.,r)))/(2.*r); float d=(torn(p)-.5)/max(length(dn),.0012/uPx)/uPx+(vn(g*.22)-.5)*2.2+(vn(g*.7)-.5)*.8;
+      float one=smoothstep(-.6,.6,d), two=smoothstep(-.6,.6,d+9.+3.*vn(g*.02)), three=smoothstep(-.6,.6,d+19.+5.*vn(g*.016+5.)); float lift=smoothstep(.27,.285,torn(p));
+      vec3 under=mix(vec3(.965,.96,.95),vec3(.99,.987,.98),two); under*=1.-.22*(1.-one)*two*exp(min(0.,d)/2.6)-.20*(1.-two)*three*exp(min(0.,d+9.)/2.6);
+      t=mix(under,mix(t,vec3(.99,.987,.98),1.-smoothstep(1.2,3.4,d)),one); float whole=max(one,max(two,three))*lift; o=vec4(t*whole,whole); return;
+    }
+    o=vec4(t*a,a); return;
   }
   if(uStyle==7){
     // Leaf breaks into flakes, then dust.
@@ -324,7 +333,7 @@ export class Stage {
     const body = this.drawn, S = this.shot, melt = (p: Prog) => { gl.uniform1i(p.u('uAll'), 0); gl.uniform1f(p.u('uGrow'), this.grow); gl.uniform3fv(p.u('uEye'), eye); gl.uniform4fv(p.u('uFade'), S.fade); gl.uniform4fv(p.u('uPool'), S.pool); };
     gl.useProgram(this.pDepth); melt(this.pDepth); gl.colorMask(false, false, false, false); gl.depthFunc(gl.LESS); gl.uniformMatrix4fv(this.pDepth.u('uVP'), false, vp); body.forEach((o) => this.draw(this.pDepth, o, 'solid')); gl.colorMask(true, true, true, true);
     const p = this.pMain; gl.useProgram(p); gl.depthFunc(gl.LEQUAL); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.shTex); gl.uniform1i(p.u('uSh'), 0); gl.uniformMatrix4fv(p.u('uVP'), false, vp); melt(p); gl.uniform1i(p.u('uSoft'), soft ? 1 : 0); gl.uniform4f(p.u('uJit'), (2.2 * Math.sqrt((this.frame * .618) % 1)) / this.SM, 0, (this.frame * .37) % 1, (this.frame * .71) % 1);
-    body.forEach((o) => this.draw(p, o, 'solid')); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); body.forEach((o) => this.draw(p, o, 'glass')); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+    body.forEach((o) => this.draw(p, o, 'solid')); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]); body.forEach((o) => this.draw(p, o, 'glass')); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.one);
     for (const i of [0, 1]) { gl.readBuffer(gl.COLOR_ATTACHMENT0 + i); gl.drawBuffers(i ? [gl.NONE, gl.COLOR_ATTACHMENT1] : [gl.COLOR_ATTACHMENT0, gl.NONE]); gl.blitFramebuffer(0, 0, this.w, this.h, 0, 0, this.w, this.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
     gl.bindVertexArray(this.empty); const src = (u: string, i: number, t: WebGLTexture, q: Prog) => { gl.activeTexture(gl.TEXTURE1 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(q.u(u), 1 + i); };

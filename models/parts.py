@@ -327,7 +327,13 @@ def cottage():
     m = Solid('wall').box(-1.9, 1.9, -1.1, 1.2, -.3, 1.55).done()
     b = Solid('wall')
     for z in np.arange(.08, 1.55, .1):
-        b.box(-1.915, 1.915, -1.115, 1.215, z, z + .012)
+        b.box(-1.915, 1.915, -.85, 1.215, z, z + .012)
+        # Along the front the boards stop at the door and the windows.
+        gaps = ([(-1.52, -1.08)] if .53 < z < 1.23 else []) + ([(-.27, .27)] if z < 1.18 else []) + ([(1.08, 1.52)] if .53 < z < 1.23 else [])
+        x = -1.915
+        for a, c in gaps + [(1.915, None)]:
+            b.box(x, a, -1.115, -.85, z, z + .012)
+            x = c
     b.done()
     windows(m, [-1.3, 1.3], .55, .42, .66, y=-1.1, top='flat')
     d = Solid('dark').arch(0, .1, .46, 1.05, -1.4, -1.0, top='flat')

@@ -5,7 +5,7 @@ import { fmt } from '../lib/dates';
 import { PLANS, type PlanId } from '../lib/plans';
 import type { Job } from '../server/write';
 import { check } from '../lib/forms';
-import { arrows } from './controls';
+import { arrows } from '../lib/keys';
 import { S, set, signedIn, tell, trouble, useStore } from './store';
 
 export { Cards, Check, Choose, Count, Day, Files, Slide, Suggest, Switch, Time } from './controls';

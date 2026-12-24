@@ -9,7 +9,7 @@ import { BUILDINGS, BUILDING_NAME, EXTRAS, EXTRA_NAME, MERRY, SETTINGS, SETTING_
 import type { Opening, Site } from '../../lib/site';
 import { able } from '../../scene/able';
 import { S, site as put, tell, useStore } from '../store';
-import { arrows } from '../controls';
+import { arrows } from '../../lib/keys';
 import { Choose, Icon, Pick, Switch } from '../ui';
 
 const gentle = (s: Site) => occasion(s.occasion).tone === 'gentle';
@@ -58,7 +58,7 @@ export function Design() {
     <div class="f"><div class="row between"><span class="l">How it’s drawn</span><button type="button" class="linkish" onClick={surprise}>Surprise me</button></div>
       <div class="styles" role="radiogroup" aria-label="How it’s drawn" onKeyDown={arrows}>{styles.map((x) => <button type="button" role="radio" key={x.id} aria-checked={x.id === l.id} tabIndex={x.id === l.id ? 0 : -1} onClick={() => wear(x.id, x.id === l.id ? s.colorway : x.colorways[0].id)}><img src={`/scenes/style-${x.id}-s.webp`} alt="" width="160" height="160" loading="lazy" />{x.name}</button>)}</div><small>{l.line}</small></div>
     <div class="f"><span class="l">Colors</span><div class="colors" role="radiogroup" aria-label="Colors" onKeyDown={arrows}>{l.colorways.map((c) => { const on = c.id === colorway(l, s.colorway).id; return <button type="button" role="radio" key={c.id} aria-checked={on} tabIndex={on ? 0 : -1} onClick={() => wear(l.id, c.id)}><span style={`--p:${c.a};--q:${c.b};--r:${c.bg}`} />{c.name}</button>; })}</div></div>
-    <div class="f"><span class="l">Lettering</span><div class="faces" role="radiogroup" aria-label="Lettering" onKeyDown={arrows}>{(Object.keys(FACES) as FaceId[]).map((id) => { const x = FACES[id]; return <button type="button" role="radio" key={id} aria-checked={id === f} tabIndex={id === f ? 0 : -1} onClick={() => put({ face: id === l.face ? '' : id })}><b style={{ fontFamily: `"${x.heading}","${x.heading} Variable",serif`, fontSize: `${Math.max(.95, Math.min(1.7, 9.4 / (name.length * x.room))).toFixed(2)}rem` }}>{name}</b><small>{x.about}</small></button>; })}</div></div>
+    <div class="f"><span class="l">Lettering</span><div class="faces" role="radiogroup" aria-label="Lettering" onKeyDown={arrows}>{(Object.keys(FACES) as FaceId[]).map((id) => { const x = FACES[id]; return <button type="button" role="radio" key={id} aria-checked={id === f} tabIndex={id === f ? 0 : -1} onClick={() => put({ face: id === l.face ? '' : id })}><b style={{ fontFamily: `"${x.heading}","${x.heading} Variable",serif`, fontSize: `${Math.max(.95, Math.min(1.7, 8.7 / (name.length * x.room))).toFixed(2)}rem` }}>{name}</b><small>{x.about}</small></button>; })}</div></div>
     <div class="f"><span class="l">How it opens</span><div class="opens" role="radiogroup" aria-label="How it opens" onKeyDown={arrows}>{([['', 'Whatever suits it', <path class="t" d="M30 11v14M23 18h14M25 13l10 10M35 13 25 23" />], ...OPENS.filter(([o]) => o !== 'photo' || s.cover)] as ['' | Opening, string, ComponentChildren][]).map(([o, name, art]) => <button type="button" role="radio" key={o} aria-checked={o === s.open} tabIndex={o === s.open ? 0 : -1} onClick={() => put({ open: o })}><svg viewBox="0 0 60 38" aria-hidden="true">{art}</svg>{name}</button>)}</div></div>
     <Switch label="Draw the place on the page" on={!s.plain} set={(on) => put({ plain: !on })} hint="Without it the page is type, color and your photos." />
   </div>;

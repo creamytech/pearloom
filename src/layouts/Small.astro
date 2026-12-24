@@ -1,24 +1,31 @@
 ---
-// One thing to do, in the middle of the page: sign in, join, coming soon.
+// One thing to do, on a piece of glass in front of a place: sign in, join, coming soon.
 import Page from './Page.astro';
 import Mark from '../components/Mark.astro';
-const { title, description = 'Websites and planning for weddings and every other day you gather people.', head } = Astro.props;
+interface Props { title: string; description?: string; head: string; /** Which of the home page's pictures stands behind. */ at?: 'hill' | 'aisle' | 'table' | 'above' | 'night'; side?: 'left' | 'middle' | 'right' }
+const { title, description = 'Websites and planning for weddings and every other day you gather people.', head, at = 'hill', side = 'left' } = Astro.props;
 ---
 <Page title={title} description={description} bare index={false}>
-  <div class="small-page">
-    <div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
-    <a class="brand" href="/"><Mark />Pearloom</a>
-    <div class="box"><h1>{head}</h1><slot /></div>
+  <link slot="head" rel="preload" as="image" href={`/scenes/home-${at}.webp`} media="(min-aspect-ratio:1/1)" fetchpriority="high" />
+  <link slot="head" rel="preload" as="image" href={`/scenes/home-${at}-tall.webp`} media="(max-aspect-ratio:1/1)" fetchpriority="high" />
+  <div class:list={['small-page', `at-${at}`, `on-${side}`, at === 'night' && 'dark']}>
+    <picture aria-hidden="true"><source media="(max-aspect-ratio:1/1)" srcset={`/scenes/home-${at}-tall.webp`} /><img src={`/scenes/home-${at}.webp`} alt="" width="1440" height="900" /></picture>
+    <a class="brand glass" href="/"><Mark />Pearloom</a>
+    <div class="box glass"><h1>{head}</h1><slot /></div>
   </div>
 </Page>
 <style is:global>
-  .small-page{min-height:100svh;display:grid;place-items:center;align-content:center;gap:1.4rem;padding:2rem 1.25rem;position:relative;overflow:hidden;isolation:isolate}
-  .small-page>.brand{background:none;margin:0;font-size:2rem}
-  .small-page .bg{position:absolute;inset:0;z-index:-1;filter:url(#goo)}.small-page .bg i{position:absolute;border-radius:50%}
-  .small-page .bg i:nth-child(1){width:min(74vw,40rem);aspect-ratio:1;background:var(--petal-2);left:-12%;top:-24%;animation:float1 19s ease-in-out infinite alternate}.small-page .bg i:nth-child(2){width:min(80vw,44rem);aspect-ratio:1;background:var(--pear-2);right:-14%;bottom:-32%;animation:float1 23s ease-in-out infinite alternate-reverse}.small-page .bg i:nth-child(3){width:min(34vw,16rem);aspect-ratio:1;background:var(--petal-2);right:16%;bottom:24%;animation:float2 17s ease-in-out infinite alternate}
-  @keyframes float1{to{transform:translate(9%,7%) scale(1.08)}}@keyframes float2{from{transform:translate(20%,30%)}to{transform:translate(-190%,-120%)}}
-  .small-page .box{width:min(100%,27rem);background:#fff;border-radius:2.6rem;padding:2.4rem clamp(1.4rem,5vw,2.4rem)}.small-page h1{font-size:2.6rem;margin-bottom:1.4rem;text-align:center}
-  .small-page form{display:grid;gap:1rem}.small-page .btn{width:100%}.small-page .also{text-align:center;margin-top:1.3rem}.small-page .also button{background:none;border:0;padding:.6rem;text-decoration:underline;text-underline-offset:.22em;cursor:pointer}
-  .small-page .or{display:flex;align-items:center;gap:1rem;margin:1.2rem 0;font-weight:560}.small-page .or::before,.small-page .or::after{content:"";flex:1;height:2px;background:var(--line)}
-  .small-page .msg{min-height:1.5rem;font-weight:560;text-align:center}.small-page .msg:empty{display:none}.small-page .msg[data-kind=error]{color:var(--rust)}.small-page .lead{text-align:center;margin-bottom:1.4rem}
+  .small-page{position:relative;isolation:isolate;overflow:hidden;min-height:100svh;display:grid;grid-template:auto 1fr/minmax(0,1fr);align-items:center;padding:1.1rem clamp(1.1rem,6vw,6.5rem) clamp(1.5rem,6vh,4rem);background:linear-gradient(#c9dcec,#e6eef5 46%,#f6f4f1)}
+  .small-page.at-table{background:linear-gradient(#a3b3dc,#dcccd9 46%,#f5dcc8)}.small-page.at-night{background:linear-gradient(#0c1730,#24345b 50%,#3b4468);color:#fff}
+  .small-page>picture{position:absolute;inset:0;z-index:-1}.small-page>picture img{width:100%;height:100%;object-fit:cover;animation:near 26s var(--ease) both;transform-origin:60% 60%}@keyframes near{from{transform:scale(1.07)}}
+  .small-page>.brand{justify-self:start;padding:.55rem 1.05rem .55rem .7rem;border-radius:99px}.small-page.on-right>.brand{justify-self:end}
+  .small-page .box{width:min(100%,27.5rem);padding:clamp(1.7rem,4vw,2.5rem);border-radius:2rem;--tint:255,255,255}.small-page.on-right .box{justify-self:end}.small-page.on-middle .box{justify-self:center;text-align:center}
+  .small-page:not(.dark) .box{background:linear-gradient(160deg,#ffffffdb,#ffffffa8 45%,#ffffffc7)}
+  .small-page h1{font-size:clamp(2.3rem,4vw,3.1rem);line-height:1.04;margin-bottom:1.5rem}
+  .small-page form{display:grid;gap:1.05rem}.small-page .btn{width:100%;margin-top:.3rem}.small-page .lead{margin:-.5rem 0 1.5rem;font-size:1.1rem;color:var(--ink-2)}.small-page.dark .lead{color:#dbe4f0}
+  .small-page .also{margin-top:1.4rem;color:var(--ink-2)}.small-page .also+.also{margin-top:.5rem}.small-page .fine{font-size:.95rem}
+  .small-page .or{display:flex;align-items:center;gap:1rem;margin:1.1rem 0;color:var(--ink-2)}.small-page .or::before,.small-page .or::after{content:"";flex:1;height:1px;background:var(--line-2)}
+  .small-page .msg:empty{display:none}.small-page .msg[data-kind=error]{color:var(--rust)}.small-page .f small:not(.err){color:var(--ink-2)}
+  .small-page [hidden]{display:none!important}
+  @media (max-width:46rem){.small-page>picture{inset:-30svh 0 30svh}.small-page.at-table>picture{inset:0}.small-page.on-right>.brand{justify-self:start}.small-page{align-items:end;padding-bottom:max(1.1rem,env(safe-area-inset-bottom))}.small-page .box,.small-page.on-right .box{width:100%;justify-self:stretch}}
 </style>

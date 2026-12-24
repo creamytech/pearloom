@@ -7,10 +7,10 @@ import type { Set3 } from '../scene/place';
 import { able } from '../scene/able';
 
 type Two = [number, number]; type Four = [number, number, number, number];
-interface Props { scene: Scene; shot?: ShotName; shift?: Two; edge?: Four; tallShift?: Two; tallEdge?: Four; zoom?: number; /** Shown until the live one is ready, and instead of it where it can't be drawn. */ still?: string; class?: string }
+interface Props { scene: Scene; shot?: ShotName; shift?: Two; edge?: Four; tallShift?: Two; tallEdge?: Four; zoom?: number; /** Shown until the live one is ready, and instead of it where it can't be drawn. Empty for none; left out, a picture in the same style. */ still?: string; /** The same picture for a screen taller than it is wide. */ tall?: string; class?: string }
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function Scenery({ scene, shot = 'arrive', shift = [0, -.2], edge = [0, 0, 0, .12], tallShift = shift, tallEdge = edge, zoom = 1, still, class: cls = '' }: Props) {
+export function Scenery({ scene, shot = 'arrive', shift = [0, -.2], edge = [0, 0, 0, .12], tallShift = shift, tallEdge = edge, zoom = 1, still, tall, class: cls = '' }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null), [live, setLive] = useState(false), [off, setOff] = useState(() => !able());
   const me = useRef({ stage: null as Stage | null, set: null as Set3 | null, line: Promise.resolve() as Promise<unknown>, gone: false }).current, key = JSON.stringify(scene);
   const how = { shot, shift, edge, tallShift, tallEdge, zoom };
@@ -31,5 +31,5 @@ export function Scenery({ scene, shot = 'arrive', shift = [0, -.2], edge = [0, 0
     return () => { o.disconnect(); seen.disconnect(); };
   }, [key]);
   useEffect(() => () => { me.gone = true; me.stage?.destroy(); me.stage = null; }, []);
-  return <div class={`set ${cls}`} aria-hidden="true" data-live={live || undefined}>{(still || off) && <img src={still || `/scenes/style-${scene.style}.webp`} alt="" />}{!off && <canvas ref={canvas} />}</div>;
+  return <div class={`set ${cls}`} aria-hidden="true" data-live={live || undefined}>{(still || (off && still === undefined)) && <picture key={still}>{tall && <source media="(max-aspect-ratio:1/1)" srcset={tall} />}<img src={still || `/scenes/style-${scene.style}.webp`} alt="" /></picture>}{!off && <canvas ref={canvas} />}</div>;
 }

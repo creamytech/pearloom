@@ -1,18 +1,19 @@
 ---
-// Any two names, in any look: the live stage on the home page and the
-// first thing the maker shows. Nothing is saved.
+// Any two names, any kind of event, in any design. Nothing is saved.
 import SiteView from '../../looks/Site.astro';
 import { look, colorway } from '../../lib/looks';
 import { isPair, occasion } from '../../lib/occasions';
-import { blankSite, sampleSite } from '../../lib/site';
+import { blankSite, sampleSite, type Site } from '../../lib/site';
+import { EVENTS } from '../../lib/showcase';
 export const prerender = false;
 const q = Astro.url.searchParams, get = (k: string, n = 40) => (q.get(k) ?? '').trim().slice(0, n);
-const l = look(Astro.params.look), sample = sampleSite(l.id), o = occasion(get('for') || sample.occasion), own = blankSite(o.id);
-const [a, b] = [get('a') || sample.a, isPair(o.id) ? get('b') || sample.b || 'Teddy' : ''];
-const site = o.id === sample.occasion && !get('a') ? sample : {
-  ...(o.id === 'wedding' ? sampleSite('natural') : { ...sample, story: [], hotels: [], gifts: [], travelNote: '', registryNote: '', tagline: '', events: own.events, songs: own.songs, plusOnes: own.plusOnes }),
-  occasion: o.id, a, b, venue: sample.venue, city: sample.city, address: sample.address, say: get('say', 300) || sample.say, open: '', look: l.id,
+const l = look(Astro.params.look), sample = sampleSite(l.id), o = occasion(get('for') || sample.occasion), own = blankSite(o.id), pair = isPair(o.id);
+const [say, a, b, venue, city] = o.id === sample.occasion ? [sample.say, sample.a, sample.b, sample.venue, sample.city] : (EVENTS[o.id] ?? EVENTS.wedding);
+const site: Site = {
+  ...(pair ? sampleSite(l.id, { events: own.events }) : { ...own, date: sample.date, faqs: sample.faqs }),
+  occasion: o.id, a: get('a') || a, b: pair ? get('b') || b : '', venue, city, address: city, say: get('say', 300) || say, open: '', look: l.id, colorway: colorway(l, get('color')).id, tagline: '',
 };
+if (/^\d{4}-\d{2}-\d{2}$/.test(get('date'))) site.date = get('date');
 Astro.response.headers.set('Cache-Control', 'public, max-age=300, s-maxage=3600');
 ---
-<SiteView site={{ ...site, look: l.id, colorway: colorway(l, get('color')).id, date: /^\d{4}-\d{2}-\d{2}$/.test(get('date')) ? get('date') : site.date }} mode="example" />
+<SiteView site={site} mode="example" />

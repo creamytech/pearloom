@@ -1,54 +1,61 @@
 ---
 import Page from '../../layouts/Page.astro';
-import { OCCASIONS, isPair, occasion } from '../../lib/occasions';
-import { LOOKS, look } from '../../lib/looks';
+import Ask from '../../app/home/Ask';
+import { OCCASIONS, occasion } from '../../lib/occasions';
+import { LOOKS, colorVars, colorway, look } from '../../lib/looks';
+import { MERRY } from '../../lib/scene';
 import { clock } from '../../lib/dates';
+import { EVENTS, eventSite, eventStage } from '../../lib/showcase';
 export const getStaticPaths = () => OCCASIONS.filter((o) => o.id !== 'story').map((o) => ({ params: { id: o.id } }));
-const o = occasion(Astro.params.id), l = look(o.look), pair = isPair(o.id), gentle = o.tone === 'gentle', group = ['reunion', 'housewarming'].includes(o.id);
+const o = occasion(Astro.params.id), l = look(o.look), c = colorway(l, eventSite(o.id).colorway), { side } = eventStage(o.id), gentle = o.tone === 'gentle';
 const when = (w: number) => (w === 1 ? 'The week before' : w >= 52 ? 'A year before' : w >= 9 ? `${Math.round(w / 4.345)} months before` : `${w} weeks before`);
-const an = /^[aeiou]/i.test(o.noun) ? 'An' : 'A', others = [l, ...LOOKS.filter((x) => x.id !== l.id && (!gentle || ['nocturne', 'bloom', 'postmark'].includes(x.id)))].slice(0, gentle ? 3 : 4);
-const near = OCCASIONS.filter((x) => x.group === o.group && x.id !== o.id && x.id !== 'story').slice(0, 5);
-const heading = `${o.label} website and planner, free to start | Pearloom`;
+const an = /^[aeiou]/i.test(o.noun) ? 'An' : 'A', others = [l, ...LOOKS.filter((x) => x.id !== l.id && !(gentle && MERRY.includes(x.id)))].slice(0, 4);
+// Its own kind first, then a few from elsewhere, so nobody reaches a dead end.
+const near = [...OCCASIONS.filter((x) => x.group === o.group && x.id !== o.id), ...OCCASIONS.filter((x) => x.group !== o.group && x.tone !== 'gentle' && !gentle)].filter((x) => x.id !== 'story').slice(0, 3);
+const todo = Object.entries(Object.groupBy(o.tasks.slice(0, 6), ([w]) => when(w)));
 ---
-<Page title={heading} description={`${o.headline}. ${an} ${o.noun} site with the schedule, replies, photos and planning in one place.${gentle ? ' Always free.' : ' Free to start.'}`}>
-  <header class:list={['wrap', 'intro', gentle && 'gentle']}>
-    <p class="kind">{o.label}</p>
-    <h1>{o.headline}</h1>
-    <form action="/make" method="get">
-      <input type="hidden" name="for" value={o.id} />
-      <label><span class="sr">{pair ? 'First name' : group ? 'What should we call it?' : 'Their name'}</span><input name="a" maxlength="40" autocomplete="off" placeholder={pair ? 'First name' : group ? 'The Okafor family' : gentle ? 'Their full name' : 'Their name'} /></label>
-      {pair && <><span class="and">and</span><label><span class="sr">Second name</span><input name="b" maxlength="40" autocomplete="off" placeholder="Second name" /></label></>}
-      <button class="btn big">{gentle ? 'Begin' : 'Make the site'}</button>
-    </form>
-    {gentle && <p class="note">Free, whatever the size. There is nothing to pay at any point.</p>}
-  </header>
-  <div class="stage"><iframe title={`An example ${o.noun} site`} src={`/try/${o.look}?for=${o.id}`} loading="lazy"></iframe></div>
+<Page title={`${o.label} website and planner, free to start | Pearloom`} description={`${o.headline}. ${an} ${o.noun} site with the schedule, replies, photos and planning in one place.${gentle ? ' Always free.' : ' Free to start.'}`}>
+  <link slot="head" rel="preload" as="image" href={`/scenes/event-${o.id}.webp`} media="(min-aspect-ratio:1/1)" fetchpriority="high" />
+  <link slot="head" rel="preload" as="image" href={`/scenes/event-${o.id}-tall.webp`} media="(max-aspect-ratio:1/1)" fetchpriority="high" />
+  <section class:list={['ev', `words-${side}`, l.dark && 'dark']} style={colorVars(c)}><Ask client:load id={o.id} /></section>
+
   <section class="wrap start">
-    <h2>{gentle ? 'The first steps are already written down' : 'You won’t start from an empty page'}</h2>
-    <div>
-      <h3>How the day runs</h3>
-      <ol class="run">{o.schedule.map(([t, n]) => <li><time>{clock(t)}</time><span>{n}</span></li>)}</ol>
-    </div>
-    <div>
-      <h3>What to do, and by when</h3>
-      <ol class="todo">{o.tasks.slice(0, 8).map(([w, t]) => <li><span>{t}</span><small>{when(w)}</small></li>)}</ol>
+    <div class="day"><h2>{gentle ? 'How the service runs' : 'How the day runs'}</h2><ol>{o.schedule.map(([t, n]) => <li><time>{clock(t)}</time><span>{n}</span></li>)}</ol></div>
+    <div class="todo"><h2>{gentle ? 'What needs doing' : 'What to do, and by when'}</h2><p class="lead">{gentle ? 'Written down already, so nobody has to hold it in their head.' : 'Already on your list when you start. Tick things off, move them, or add your own.'}</p>
+      {todo.map(([w, xs]) => <div class="by"><h3>{w}</h3><ul>{xs!.map(([, t]) => <li><i aria-hidden="true"></i>{t}</li>)}</ul></div>)}
     </div>
   </section>
-  <section class="wrap others">
-    <h2>{gentle ? 'Three quiet looks' : 'Looks that suit it'}</h2>
-    <ul>{others.map((x) => <li><a href={`/make?for=${o.id}&look=${x.id}`} data-astro-prefetch="false"><img src={`/looks/${x.id}.webp`} alt="" width="1200" height="900" loading="lazy" /><span>{x.name}</span></a></li>)}</ul>
+
+  <section class="wrap drawn">
+    <h2>{gentle ? 'Four quiet ways to draw it' : 'Drawn your way'}</h2>
+    <ul>{others.map((x) => <li><a href={`/make?for=${o.id}&style=${x.id}`} data-astro-prefetch="false" class:list={[x.dark && 'dark']} style={`--bg:${x.colorways[0].bg};--c:${x.colorways[0].c}`}><img src={`/scenes/style-${x.id}.webp`} alt="" width="1280" height="620" loading="lazy" /><b>{x.name}</b><span>{x.line}</span></a></li>)}</ul>
   </section>
-  {near.length > 0 && <nav class="wrap near" aria-label="Similar events"><h2>Close by</h2><p>{near.map((x) => <a href={`/events/${x.id}`}>{x.label}</a>)}</p></nav>}
+
+  <nav class="wrap near" aria-label="Other events"><h2>{gentle ? 'Close to this' : 'While you’re at it'}</h2><ul>{near.map((x) => <li><a href={`/events/${x.id}`}><img src={`/scenes/event-${x.id}-tall.webp`} alt="" width="780" height="1300" loading="lazy" /><b>{x.label}</b><span>{EVENTS[x.id][3]}, {EVENTS[x.id][4]}</span></a></li>)}</ul><p><a href="/events">Every kind of event</a></p></nav>
 </Page>
+<script>
+  const hero = document.querySelector<HTMLElement>('.ev')!, nav = document.querySelector('.nav')!, watch = () => nav.classList.toggle('dark', hero.classList.contains('dark') && hero.getBoundingClientRect().bottom > innerHeight * .24);
+  addEventListener('scroll', watch, { passive: true }); watch();
+</script>
+<style is:global>
+  .nav{margin-bottom:-5rem}
+  .ev{position:relative;isolation:isolate;overflow:clip;min-height:max(100svh,40rem);color:var(--ink);background:linear-gradient(var(--c),color-mix(in srgb,var(--c) 40%,var(--bg)) 46%,var(--bg) 78%,#fff)}
+  .ev .set{position:absolute;inset:0;z-index:-1;-webkit-mask:linear-gradient(#000 calc(100% - 16rem),#0000);mask:linear-gradient(#000 calc(100% - 16rem),#0000)}
+  .ev.dark{background:linear-gradient(var(--bg),color-mix(in srgb,var(--c) 70%,var(--bg)) 46%,var(--bg) calc(100% - 13rem),#fff)}
+  .ev .wrap{min-height:max(100svh,40rem);display:flex;flex-direction:column;justify-content:center;padding:7rem 0 9rem}
+  .ev .words{width:min(100%,37rem)}.ev.words-right .words{margin-left:auto}.ev.words-top .wrap{justify-content:flex-start;padding-top:clamp(6.5rem,15vh,9rem)}.ev.words-top .words{width:min(100%,52rem);margin-inline:auto;text-align:center}.ev.words-top .say{margin-inline:auto}.ev.words-top .heard,.ev.words-top .next{justify-content:center}
+  .ev .kind{margin-bottom:1rem;font-size:1.1rem}.ev h1{font-size:clamp(2.7rem,5.3vw,5.3rem);line-height:1.03}
+  .ev .say{display:flex;align-items:center;gap:.4rem;width:min(100%,35rem);margin-top:2rem;padding:.45rem;border-radius:99px}.ev .say input{flex:1;min-width:0;height:3.1rem;padding:0 .4rem 0 1.3rem;outline:0;font-size:1.05rem;text-overflow:ellipsis}.ev .say input::placeholder{color:inherit;opacity:.82}.ev .say:focus-within{outline:2px solid currentColor;outline-offset:3px}
+  .ev .say .btn{background:var(--a);color:var(--on-a,#fff)}.ev.dark .btn.line{--on:#fff;background:#ffffff1a;box-shadow:inset 0 0 0 1px #ffffff5c}
+  .ev .heard{display:flex;flex-wrap:wrap;gap:.3rem .45rem;margin-top:.9rem;min-height:2.3rem;align-items:center}.ev .heard span{padding:.38rem .9rem;border-radius:99px;background:#ffffff73;box-shadow:inset 0 0 0 1px #ffffff8c;font-size:.98rem;animation:evpop .5s var(--drop) backwards}.ev.dark .heard span{background:#ffffff1f;box-shadow:inset 0 0 0 1px #ffffff3d}@keyframes evpop{from{opacity:0;scale:.7}}
+  .ev .heard:empty{min-height:0;margin:0}.ev .next{display:flex;margin-top:.8rem}.ev:not(.dark) .next .btn{background:#ffffffc4;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}.ev .note{margin-top:1.3rem}
+  @media (max-width:52rem),(max-aspect-ratio:1/1){.ev .wrap{justify-content:flex-start;padding-top:6.4rem}.ev h1{font-size:clamp(2.5rem,10.6vw,4.4rem)}.ev .words,.ev.words-right .words{width:100%;margin:0}.ev.words-top .words{text-align:left}.ev.words-top .say{margin-inline:0}.ev.words-top .heard,.ev.words-top .next{justify-content:flex-start}.ev .say{margin-top:1.4rem}}
+</style>
 <style>
-  .intro{padding:clamp(1.5rem,4vw,3.5rem) 0 clamp(2rem,4vw,3.5rem);text-align:center;display:grid;justify-items:center}.kind{font-weight:620;background:var(--petal-2);border-radius:99px;padding:.45rem 1.2rem;margin-bottom:1.4rem}h1{max-width:15ch}.gentle .kind{background:var(--pear-2)}
-  form{margin-top:2.4rem;display:flex;align-items:center;background:var(--petal-3);border-radius:99px;padding:.6rem}.gentle form{background:var(--pear-2)}
-  form input:not([type=hidden]){border:0;background:none;font:540 clamp(1.4rem,2.6vw,2rem)/1.2 var(--display);width:clamp(9rem,21vw,17rem);padding:.6rem 1.4rem;border-radius:99px}form input:focus{outline:0;background:#fff}form input::placeholder{color:#8A6284;opacity:1}.and{font:540 1.4rem var(--display)}form .btn{margin-left:.6rem;white-space:nowrap}
-  .note{margin-top:1.2rem}
-  .stage{width:min(100% - 1.5rem,82rem);margin-inline:auto;height:min(76vh,44rem);border-radius:clamp(1.6rem,4vw,3.2rem);overflow:hidden;background:var(--petal-3)}iframe{border:0;width:100%;height:100%}
-  .start{display:grid;grid-template-columns:1fr 1.25fr;gap:2.5rem clamp(2rem,6vw,6rem);padding:clamp(4rem,9vw,8rem) 0}.start h2{grid-column:1/-1;max-width:14ch}.start h3{margin-bottom:1rem}
-  .run li,.todo li{display:flex;gap:1.4rem;padding:.95rem 0;border-top:2px solid var(--line);font-size:1.15rem}time{font-weight:650;min-width:6.5rem}.todo li{justify-content:space-between}.todo small{font-size:1rem;text-align:right;flex:none}
-  .others{padding-bottom:clamp(4rem,8vw,7rem)}.others ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1.2rem;margin-top:2.2rem}.others a{display:block;text-decoration:none;font:540 1.6rem var(--display)}.others img{width:100%;height:auto;border-radius:1.8rem;margin-bottom:.8rem;box-shadow:0 0 0 1.5px var(--line);transition:border-radius .6s var(--goo)}.others a:hover img{border-radius:3.6rem 1.8rem 3.6rem 1.8rem}
-  .near{padding-bottom:5rem}.near h2{font-size:1.6rem;margin-bottom:1rem}.near a{display:inline-block;padding:.7rem 1.2rem;border-radius:99px;background:var(--petal-3);margin:0 .5rem .5rem 0;text-decoration:none;font-weight:600}.near a:hover{background:var(--petal-2)}
-  @media (max-width:50rem){form{flex-direction:column;width:100%;border-radius:2.4rem;padding:1rem}form input:not([type=hidden]),form label,form .btn{width:100%;margin:0;text-align:center}.start{grid-template-columns:1fr}.others ul{grid-template-columns:1fr 1fr}}
+  .start{display:grid;grid-template-columns:1.25fr 1fr;gap:4rem clamp(3rem,8vw,8rem);padding:clamp(3rem,7vw,6rem) 0 clamp(5rem,10vw,9rem)}h2{font-size:clamp(2.1rem,3.7vw,3.5rem)}
+  .day ol{margin-top:2.2rem}.day li{display:grid;grid-template-columns:7.5rem 1fr;gap:1rem;align-items:baseline;padding:1.15rem 0;border-top:1px solid var(--line)}.day time{font-variant-numeric:tabular-nums;color:var(--ink-2)}.day span{font:350 clamp(1.4rem,2vw,1.85rem)/1.2 var(--display)}
+  .todo{padding-top:.4rem}.todo .lead{margin:.9rem 0 1.8rem;color:var(--ink-2)}.by+.by{margin-top:1.5rem}.by h3{font:540 1rem/1.4 var(--text);letter-spacing:0;color:var(--gilt-2);margin-bottom:.3rem}.by li{display:flex;gap:.8rem;padding:.42rem 0}.by i{flex:none;width:1.25rem;height:1.25rem;margin-top:.15rem;border-radius:.42rem;box-shadow:inset 0 0 0 1.3px var(--line-2)}
+  .drawn ul{display:grid;grid-template-columns:repeat(4,1fr);gap:1.4rem;margin-top:2.4rem}.drawn li:nth-child(even){margin-top:3.2rem}.drawn a,.near li a{display:block;text-decoration:none}.drawn img{width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;border-radius:1.4rem;background:linear-gradient(var(--c),var(--bg) 70%);transition:scale .8s var(--ease)}.drawn .dark img{background:linear-gradient(var(--bg),var(--c))}.drawn a:hover img{scale:1.02}.drawn b,.near b{display:block;font:350 1.45rem/1.2 var(--display);margin:1rem 0 .25rem}.drawn span,.near span{color:var(--ink-2)}a:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
+  .near{padding:clamp(6rem,11vw,10rem) 0 8rem}.near ul{display:grid;grid-template-columns:repeat(3,1fr);gap:0 1rem;margin:1rem 0 2.5rem}.near img{width:100%;height:auto;aspect-ratio:1/1.12;object-fit:cover;object-position:50% 78%;-webkit-mask:url(/fade/all-1.webp) center/100% 100%;mask:url(/fade/all-1.webp) center/100% 100%;transition:scale 1.2s var(--ease)}.near li:nth-child(2) img{-webkit-mask-image:url(/fade/all-3.webp);mask-image:url(/fade/all-3.webp)}.near a:hover img{scale:1.03}.near li b{margin-top:.2rem}
+  @media (max-width:56rem){.start{grid-template-columns:1fr}.day li{grid-template-columns:5.6rem 1fr}.drawn ul{grid-template-columns:1fr 1fr}.near ul{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-1.25rem;padding-inline:1.25rem;scrollbar-width:none}.near li{flex:0 0 72%;scroll-snap-align:center}}
 </style>

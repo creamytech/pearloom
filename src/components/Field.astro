@@ -1,0 +1,19 @@
+---
+// One of our own fields, for pages without the app behind them. What's wrong with it is said by lib/forms.ts.
+interface Props { label: string; name: string; type?: 'text' | 'email' | 'password'; need?: string; min?: number; hint?: string; autocomplete?: string; max?: number }
+const { label, name, type = 'text', need, min, hint, autocomplete, max = 200 } = Astro.props;
+const secret = type === 'password', id = `f-${name}`;
+const kind = type === 'email' ? { inputmode: 'email' as const, autocapitalize: 'off', spellcheck: 'false' as const, 'data-kind': 'email' } : {};
+const has = { id, name, maxlength: max, autocomplete, 'data-need': need, 'data-min': min, 'aria-required': need ? ('true' as const) : undefined, 'aria-describedby': hint ? `${id}-h` : undefined, ...kind };
+---
+<div class="f">
+  <label for={id}>{label}</label>
+  {secret ? <div class="input with"><input type="password" {...has} /><button type="button" class="show" data-show aria-pressed="false">Show</button></div> : <input type="text" class="input" {...has} />}
+  {hint && <small id={`${id}-h`}>{hint}</small>}
+</div>
+<script>
+  document.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest?.<HTMLButtonElement>('[data-show]'); if (!b) return;
+    const i = b.previousElementSibling as HTMLInputElement, on = i.type === 'password'; i.type = on ? 'text' : 'password'; b.textContent = on ? 'Hide' : 'Show'; b.setAttribute('aria-pressed', String(on));
+  });
+</script>

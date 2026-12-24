@@ -24,7 +24,7 @@ export default function Account() {
   if (!me) return <div class="lost" aria-busy="true"><Pearl /><Overlays /></div>;
   const plan = PLANS[me.plan], up = (['pro', 'premium'] as const).filter((id) => PLANS[id].price > plan.price);
   return <div class="account">
-    <header class="bar"><a class="brand" href="/" aria-label="Pearloom"><Pearl /></a><a class="btn small line" href="/plan">Back to planning</a></header>
+    <header class="bar"><a class="brand" href="/"><Pearl />Pearloom</a><a class="btn small line" href="/plan">Back to planning</a></header>
     <main>
       <header class="page"><h1>{thanks ? `${plan.name} is yours` : 'Your account'}</h1><p>{thanks ? 'One payment, and that was it. A receipt is on its way to your inbox.' : me.user.email}</p>{thanks && <p><a class="btn" href={thanks}>Carry on</a></p>}</header>
       {!me.confirmed && <p class="nudge"><span>Confirm your address so guests get your letters.</span><button type="button" class="btn small" onClick={() => call('/api/auth/confirm', 'POST', {}).then(() => tell(`Sent to ${me.user.email}.`), trouble)}>Send me the link</button></p>}

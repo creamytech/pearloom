@@ -40,6 +40,7 @@ export function shotsFor(set: Set3): ShotName[] {
   return SHOTS.filter((n) => (n === 'close' ? false : n === 'aisle' || n === 'vow' ? m.vow : n === 'feast' || n === 'lights' ? m.feast : n === 'door' ? m.home : n === 'own' ? m.own : n === 'shore' ? m.shore : n === 'above' ? true : !room));
 }
 
+const LEAFY = /^(cypress|olive|oak|pine|birch|blossom|palm|cactus|bush)/;
 export function shot(set: Set3, name: ShotName, seed = 1, wide = true): Shot {
   const rnd = dice(seed * 31 + SHOTS.indexOf(name) * 7), j = (k: number) => (rnd() - .5) * 2 * k, side = rnd() > .5 ? 1 : -1, m = set.marks, deg = (k: Mark) => k.r / RAD, home = m.home ?? m.mid;
   const make = (at: V3, az: number, el: number, d: number, fov: number, o: Partial<Shot> = {}): Shot => {
@@ -47,7 +48,9 @@ export function shot(set: Set3, name: ShotName, seed = 1, wide = true): Shot {
     let best = az, least = Infinity;
     for (const turn of [0, 7, -7, 14, -14, 22, -22, 32, -32, 44, -44, 60, -60, 78, -78]) {
       const e = orbit(at, az + turn, el, d); let hit = Math.abs(turn) * .02;
-      for (const i of set.items) if (/^(cypress|olive|oak|pine|birch|blossom|palm|cactus)/.test(i.part)) { const dx = at[0] - e[0], dy = at[1] - e[1], L = Math.hypot(dx, dy), t = ((i.x - e[0]) * dx + (i.y - e[1]) * dy) / (L * L), off = Math.abs((i.x - e[0]) * dy - (i.y - e[1]) * dx) / L; if (t > -.02 && t < .93 && off < i.s * .95 + .25) hit += 2 - t; }
+      for (const i of set.items) if (LEAFY.test(i.part) && i.part !== 'bush') { const dx = at[0] - e[0], dy = at[1] - e[1], L = Math.hypot(dx, dy), t = ((i.x - e[0]) * dx + (i.y - e[1]) * dy) / (L * L), off = Math.abs((i.x - e[0]) * dy - (i.y - e[1]) * dx) / L; if (t > -.02 && t < .93 && off < i.s * .95 + .25) hit += 2 - t; }
+      // Whatever stands right in front of the lens hides more than a tree halfway there.
+      for (const i of set.items) if (LEAFY.test(i.part)) { const dx = i.x - e[0], dy = i.y - e[1], D = Math.hypot(dx, dy), L = Math.hypot(at[0] - e[0], at[1] - e[1]), ahead = (dx * (at[0] - e[0]) + dy * (at[1] - e[1])) / L; if (ahead > 0 && D < d * .72 && ahead / D > Math.cos(fov * .7 * RAD)) hit += (1 - D / (d * .72)) * i.s * 3; }
       if (hit < least) { least = hit; best = az + turn; }
     }
     const eye = orbit(at, best, el, d); eye[2] = Math.max(eye[2], set.hill(eye[0], eye[1]) + .5);

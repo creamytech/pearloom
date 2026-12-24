@@ -1,6 +1,6 @@
 ---
 import { PLANS, type Plan } from '../lib/plans';
-const many = (n: number) => (n === Infinity ? 'As many as you like' : String(n));
+const many = (n: number) => (n === Infinity ? 'No limit' : String(n));
 const rows = (p: Plan): [string, string][] => [
   ['Events', many(p.sites)], ['Guests per event', many(p.guests)], ['Guest photos per event', many(p.photos)], ['People planning with you', many(p.helpers)], ['Writing help', p.drafts === Infinity ? 'Whenever you want' : `${p.drafts} drafts a month`],
 ];

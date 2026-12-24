@@ -56,7 +56,7 @@ const PLACES: [RegExp, Bit][] = [
   [re('buenos aires|argentina|chile|patagonia|brazil|rio'), p('garden', 'villa', ['palm'], '#f6e9d4', '#bd7a59', { south: true })],
 ];
 /** Kinds of place. These win over the town they are in: a barn in Tuscany is a barn. */
-const KINDS: [RegExp, Bit][] = [
+const KINDS: [RegExp, Bit & { open?: boolean }][] = [
   [re('villa|hacienda|finca|palazzo|masseria|casa'), { building: 'villa' }],
   [re('vineyard|winery|vines|wine country'), { setting: 'vineyard' }],
   [re('barn|farm\\w*|ranch|orchard|stables?|silo'), { building: 'barn', setting: 'farm' }],
@@ -64,9 +64,9 @@ const KINDS: [RegExp, Bit][] = [
   [re('church|chapel|cathedral|parish|abbey|basilica|synagogue|shul'), { building: 'chapel' }],
   [re('palace|mahal|haveli|temple|mandir|gurdwara|mosque'), { building: 'palace' }],
   [re('mansion|manor|estate|plantation|castle|country house|museum|library|city hall|courthouse|country club|golf club|historic home'), { building: 'manor' }],
-  [re('tents?|marquee|field|meadow'), { building: 'tent' }],
+  [re('tents?|marquee'), { building: 'tent' }], [re('field|meadow'), { building: 'tent', open: true }],
   [re('cabins?|lodge|a-?frame|chalet|camp(?:ground|site|ing)?|summer camp|treehouse'), { building: 'lodge' }],
-  [re('back ?yard|our (?:house|home|place|garden|yard)|(?:mom|dad|mum|grandma|parents|their)\\w*.? (?:house|home|place|yard|garden)|cottage|at home|front yard|house'), { building: 'cottage', setting: 'garden' }],
+  [re('back ?(?:yard|garden)|our (?:house|home|place|garden|yard)|(?:mom|dad|mum|grandma|parents|their)\\w*.? (?:house|home|place|yard|garden)|cottage|at home|front yard|house'), { building: 'cottage', setting: 'garden' }],
   [re('rooftop|loft|warehouse|downtown|brownstone|townhouse|city|restaurant|bistro|caf[eé]|brewery|bar|hotel'), { building: 'city', setting: 'city' }],
   [re('ballroom|banquet hall|hall|community center|vfw|indoors?|theat(?:er|re)|studio|gallery|church basement|living room|apartment'), { setting: 'room', building: 'none' }],
   [re('beach\\w*|ocean\\w*|seaside|sea|coast\\w*|shore|island|sand'), { setting: 'beach' }],
@@ -126,7 +126,10 @@ export function readPlace(text: string, about: About = {}): { scene: Scene; hear
   const at = PLACES.find(([r]) => hit(r)); if (at) { const { south: q, ...bit } = at[1]; south = !!q; Object.assign(s, bit, o.tone === 'gentle' ? { building: evBit.building, ceremony: 'none' } : {}); }
   const kinds = KINDS.filter(([r]) => hit(r)); let built = false, placed = false;
   const land = kinds.find(([, k]) => k.setting && !k.building)?.[1].setting;
-  for (const [, k] of kinds) if (k.building && !built) { s.building = k.building; built = true; if (k.building === 'none') s.setting = 'room'; else if (k.setting && !at && !land) { s.setting = k.setting; placed = true; } }
+  for (const [, k] of kinds) if (k.building && !built) {
+    // A field at a memorial is a field. Anywhere else it is where the tent goes.
+    if (k.open && o.tone === 'gentle') { s.building = 'none'; built = true; continue; }
+    s.building = k.building; built = true; if (k.building === 'none') s.setting = 'room'; else if (k.setting && !at && !land) { s.setting = k.setting; placed = true; } }
   if (land) { s.setting = land; placed = true; }
   if (placed && !at) { const T: Partial<Record<Setting, Tree[]>> = { beach: ['palm'], lake: ['pine', 'birch'], mountain: ['pine'], forest: ['pine', 'birch'], desert: ['cactus'], city: ['birch'], farm: ['oak'], vineyard: ['olive', 'cypress'] }; s.trees = T[s.setting] ?? s.trees; if (!built) s.building = ({ beach: 'cottage', lake: 'lodge', mountain: 'lodge', forest: 'lodge', desert: 'villa', city: 'city', farm: 'barn', vineyard: 'villa' } as Partial<Record<Setting, Building>>)[s.setting] ?? s.building; }
   if (!at) { const own: Partial<Record<Building, [string, string]>> = { barn: ['#a9604d', '#666d72'], cottage: ['#f3ece0', '#75808a'], chapel: ['#fbf9f4', '#5d6872'], manor: [WHITE, SLATE], lodge: ['#a07b58', '#56605f'], city: [BRICK, '#5d6771'], palace: ['#f3e2cb', '#c98a5b'], tent: ['#fcf9f2', '#fcf9f2'], glasshouse: ['#fbfaf6', '#fbfaf6'] }; const c = own[s.building]; if (c) [s.wall, s.roof] = c; }

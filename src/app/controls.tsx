@@ -7,6 +7,7 @@
 import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { fmt, shiftDays } from '../lib/dates';
+import { arrows } from '../lib/keys';
 import { dateIn } from '../lib/sentence';
 
 const Chevron = () => <svg class="chev" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 5 4 4 4-4" /></svg>;
@@ -133,12 +134,6 @@ export function Suggest({ label, value, set, options, placeholder, hint }: { lab
     {up && <Hang from={box} close={() => setOpen(false)} label={label} role="listbox" id={`${id}p`}><ul>{shown.map((o, i) => <li role="option" id={`${id}-${i}`} aria-selected={false} data-at={i === at ? '' : undefined} onPointerDown={(e) => e.preventDefault()} onClick={() => take(o)}>{o}</li>)}</ul></Hang>}
   </div>;
 }
-/** Arrow keys move between the choices in a group, the way radio buttons do. */
-export const arrows = (e: KeyboardEvent) => {
-  const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!by) return;
-  const all = [...(e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[role=radio]')], i = all.indexOf(document.activeElement as HTMLElement); if (i < 0) return;
-  e.preventDefault(); const next = all[(i + by + all.length) % all.length]; next.focus(); next.click();
-};
 /** A few choices that each need a sentence. */
 export function Cards<T extends string>({ label, value, set, options }: { label: string; value: T; set: (v: T) => void; options: [T, string, string][] }) {
   const id = useId();
