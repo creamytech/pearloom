@@ -44,13 +44,12 @@ float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.1;
 const VS = `#version 300 es
 precision highp float;
 layout(location=0) in vec4 aPos; layout(location=1) in vec4 aNrm; layout(location=2) in vec4 iAt; layout(location=3) in float iS; layout(location=4) in vec4 aCol;
-uniform float uGrow;
+uniform float uGrow; uniform bool uAll; uniform vec3 uEye; uniform vec4 uFade, uPool;
 uniform mat4 uVP; uniform vec3 uLo, uSpan;
-uniform bool uAll;
 #ifndef DEPTH
 out vec3 vP; out vec3 vN; out vec4 vC; flat out int vS; out float vH;
 #endif
-out float vM; uniform vec3 uEye; uniform vec4 uFade, uPool;
+out float vM;
 ${NOISE}
 float there(vec2 q,float d){ float n=fbm(q*.21+3.)-.47; float r=length(q-uPool.xy)+n*(uPool.w-uPool.z)*1.5; d+=n*(uFade.y-uFade.x)*1.4*step(d,uFade.z);
   return (1.-smoothstep(uPool.z,uPool.w,r))*smoothstep(uFade.x,uFade.y,d)*(1.-smoothstep(uFade.z,uFade.w,d)); }
@@ -58,6 +57,8 @@ invariant gl_Position;
 void main(){
   bool earth=int(aNrm.w*127.+.5)==${SLOTS.indexOf('ground')};
   vec3 p=(uLo+aPos.xyz*uSpan)*iS; if(uGrow<1.&&!earth){ float t=clamp(uGrow*2.6-length(iAt.xy)*.075-fract(iAt.w*7.31)*.22,0.,1.)-1.; p*=vec3(vec2(1.+t*t*t),1.+t*t*(2.6*t+1.6)); }
+  // What the camera is about to walk into sinks out of the way instead of turning to glass.
+  if(!earth&&!uAll) p*=smoothstep(uFade.x+(uFade.y-uFade.x)*.55,uFade.y*1.06,distance(uEye,iAt.xyz+vec3(0,0,.6)));
   float c=cos(iAt.w), s=sin(iAt.w);
   p=vec3(p.x*c-p.y*s,p.x*s+p.y*c,p.z)+iAt.xyz;
   gl_Position=uVP*vec4(p,1.); vM=1.;
@@ -152,7 +153,7 @@ vec4 ax(vec2 p){ return texture(uB,p/sz); }
 vec3 col(vec2 p){ vec4 c=at(p); return c.a>.002?tone(c.rgb/c.a*uExpo):vec3(1.); }
 float edge(vec2 p,float w){ vec4 a=ax(p+vec2(-w,-w)),b=ax(p+vec2(w,w)),c=ax(p+vec2(-w,w)),d=ax(p+vec2(w,-w)); float z=max(max(a.w,b.w),max(c.w,d.w)); float dz=(abs(a.w-b.w)+abs(c.w-d.w))/max(z,.1)*46.; float dn=length(a.xyz-b.xyz)+length(c.xyz-d.xyz); return smoothstep(.35,1.1,dz)*.9+smoothstep(.45,1.2,dn)*.75; }
 /** How much of the picture is left here: the scene's own melting, times the sides that were asked to go. */
-float sides(vec2 p){ vec2 u=p/sz; vec4 e=max(uEdge,vec4(1e-5)); vec2 q=smoothstep(vec2(0.),e.xw,u)*smoothstep(vec2(0.),e.zy,1.-u); return q.x*q.y; }
+float sides(vec2 p){ vec2 u=p/sz; vec4 e=max(uEdge,vec4(1e-5)); vec2 q=smoothstep(e.xw*.45,e.xw*1.1,u)*smoothstep(e.zy*.45,e.zy*1.1,1.-u); return q.x*q.y; }
 void main(){
   sz=vec2(textureSize(uA,0)); vec2 p=gl_FragCoord.xy; vec2 g=p/uPx; float s=sides(p);
   if(uStyle==3){
@@ -208,7 +209,7 @@ export class Stage {
   private pMain!: Prog; private pDepth!: Prog; private pCopy!: Prog; private pBlur!: Prog; private pPost!: Prog;
   private shTex!: WebGLTexture; private shFb!: WebGLFramebuffer; private drawn: Drawn[] = []; private lm: Float32Array[] = []; private empty: WebGLVertexArrayObject;
   private w = 0; private h = 0; private ms!: WebGLFramebuffer; private one!: WebGLFramebuffer; private acc!: WebGLFramebuffer; private tOne: WebGLTexture[] = []; private tAcc: WebGLTexture[] = []; private bl: { fb: WebGLFramebuffer; t: WebGLTexture }[] = []; private trash: (() => void)[] = [];
-  private scene?: Scene; private set?: Set3; private frame = 0; private raf = 0; private frames: number; private density: number; private seen = true; private lost = false; private lit!: Light; private sky?: [Hour, Hour, number]; private grow = 1; private born = 0;
+  private scene?: Scene; private set?: Set3; private frame = 0; private raf = 0; private frames: number; density: number; private seen = true; private lost = false; private lit!: Light; private sky?: [Hour, Hour, number]; private grow = 1; private born = 0;
   view: View = { yaw: 0, pitch: 0, zoom: 1 }; shot!: Shot; onSettled?: () => void; onFrame?: () => void;
 
   constructor(public canvas: HTMLCanvasElement, o: Options = {}) {
@@ -350,10 +351,10 @@ export class Stage {
   private beat = 0;
   pause(p: boolean) { this.seen = !p; if (p) { cancelAnimationFrame(this.raf); this.raf = 0; } else if (this.frame <= this.frames && !this.raf) this.raf = requestAnimationFrame(this.tick); }
   /** Draw until settled, right now, and hand back the picture. */
-  async still(w: number, h: number, n = this.frames, type = 'image/webp'): Promise<Blob> {
+  async still(w: number, h: number, n = this.frames, type = 'image/webp', q = .86): Promise<Blob> {
     cancelAnimationFrame(this.raf); this.raf = 0; this.resize(w, h); this.frame = 0; cancelAnimationFrame(this.raf); this.raf = 0;
     for (let i = 0; i <= n; i++) { this.render(); this.frame++; if (i % 4 === 3) await new Promise((r) => setTimeout(r)); }
-    return new Promise((ok, no) => this.canvas.toBlob((b) => (b ? ok(b) : no(new Error('No picture'))), type, .92));
+    return new Promise((ok, no) => this.canvas.toBlob((b) => (b ? ok(b) : no(new Error('No picture'))), type, q));
   }
   destroy() { cancelAnimationFrame(this.raf); this.lost = true; this.trash.forEach((f) => f()); this.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
 }

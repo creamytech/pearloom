@@ -11,7 +11,7 @@ type Bit = Partial<Omit<Scene, 'seed' | 'extras'>> & { south?: boolean };
 const W = '(?:^|[^\\p{L}])(?:', E = ')(?![\\p{L}])', re = (s: string) => new RegExp(W + s + E, 'iu');
 const p = (setting: Setting, building: Building, trees: Tree[], wall?: string, roof?: string, more: Bit = {}): Bit => ({ setting, building, trees, ...(wall ? { wall } : {}), ...(roof ? { roof } : {}), ...more });
 
-const STONE = '#e8dcc6', WHITE = '#fbf8f2', TERRA = '#bd7352', SLATE = '#66707b', SHINGLE = '#a9a297', BRICK = '#b5735a';
+const WHITE = '#fbf8f2', TERRA = '#bd7352', SLATE = '#66707b', SHINGLE = '#a9a297', BRICK = '#b5735a';
 /** Named places. The first that matches wins, so towns come before the countries they are in. */
 const PLACES: [RegExp, Bit][] = [
   [re('tusc\\w+|florence|siena|chianti|umbria\\w*|val d.orcia|ital(?:y|ian)|rome|puglia|sicily'), p('vineyard', 'villa', ['cypress', 'olive'], '#eadbc0', TERRA)],
@@ -125,7 +125,9 @@ export function readPlace(text: string, about: About = {}): { scene: Scene; hear
   const hit = (r: RegExp) => { const m = r.exec(text); if (m) heard.push(m[0].replace(/^[^\p{L}\d]+/u, '').trim()); return !!m; };
   const at = PLACES.find(([r]) => hit(r)); if (at) { const { south: q, ...bit } = at[1]; south = !!q; Object.assign(s, bit, o.tone === 'gentle' ? { building: evBit.building, ceremony: 'none' } : {}); }
   const kinds = KINDS.filter(([r]) => hit(r)); let built = false, placed = false;
-  for (const [, k] of kinds) { if (k.building && !built) { s.building = k.building; built = true; if (k.setting && !at && !placed) { s.setting = k.setting; placed = true; } if (k.building === 'none') s.setting = 'room'; } else if (k.setting && !k.building && !placed) { s.setting = k.setting; placed = true; } }
+  const land = kinds.find(([, k]) => k.setting && !k.building)?.[1].setting;
+  for (const [, k] of kinds) if (k.building && !built) { s.building = k.building; built = true; if (k.building === 'none') s.setting = 'room'; else if (k.setting && !at && !land) { s.setting = k.setting; placed = true; } }
+  if (land) { s.setting = land; placed = true; }
   if (placed && !at) { const T: Partial<Record<Setting, Tree[]>> = { beach: ['palm'], lake: ['pine', 'birch'], mountain: ['pine'], forest: ['pine', 'birch'], desert: ['cactus'], city: ['birch'], farm: ['oak'], vineyard: ['olive', 'cypress'] }; s.trees = T[s.setting] ?? s.trees; if (!built) s.building = ({ beach: 'cottage', lake: 'lodge', mountain: 'lodge', forest: 'lodge', desert: 'villa', city: 'city', farm: 'barn', vineyard: 'villa' } as Partial<Record<Setting, Building>>)[s.setting] ?? s.building; }
   if (!at) { const own: Partial<Record<Building, [string, string]>> = { barn: ['#a9604d', '#666d72'], cottage: ['#f3ece0', '#75808a'], chapel: ['#fbf9f4', '#5d6872'], manor: [WHITE, SLATE], lodge: ['#a07b58', '#56605f'], city: [BRICK, '#5d6771'], palace: ['#f3e2cb', '#c98a5b'], tent: ['#fcf9f2', '#fcf9f2'], glasshouse: ['#fbfaf6', '#fbfaf6'] }; const c = own[s.building]; if (c) [s.wall, s.roof] = c; }
   if (s.building === 'city' && s.setting !== 'city') s.setting = 'city'; if (s.building === 'tent' || s.building === 'glasshouse') { s.wall = '#fcf9f2'; s.roof = '#fcf9f2'; }

@@ -19,10 +19,10 @@ const say = { free: 'A whole wedding of a hundred, for nothing.', pro: 'For most
 </div>
 <p class="gentle">Memorials and funerals are always free, whatever their size.</p>
 <style>
-  .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;align-items:stretch}
-  article{border-radius:2.6rem;padding:2.2rem;display:flex;flex-direction:column;background:var(--petal-3);transition:border-radius .6s var(--goo)}article:hover{border-radius:4rem 2.2rem 4rem 2.2rem}.pro{background:var(--pear)}.premium{background:var(--petal)}
-  .cost{font:560 4rem/1 var(--display);letter-spacing:-.04em;margin:.6rem 0 .8rem}.cost small{font:600 1.1rem var(--text);letter-spacing:0;margin-left:.5rem}
-  .say{min-height:3.2rem}dl{margin:1.4rem 0 2rem}dl div{display:flex;justify-content:space-between;gap:1rem;padding:.6rem 0;border-top:1.5px solid color-mix(in srgb,var(--plum) 16%,transparent)}dd{font-weight:650;text-align:right}
-  .btn{margin-top:auto}.pro .btn.line,.premium .btn{--drop:var(--plum-2)}.gentle{margin-top:1.6rem}
-  @media (max-width:56rem){.plans{grid-template-columns:1fr}.say{min-height:0}}
+  .plans{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line-2)}
+  article{display:flex;flex-direction:column;padding:2rem 2.4rem 0 0}article+article{padding-left:2.4rem;border-left:1px solid var(--line)}
+  h3{font-size:1.5rem}.cost{font:300 clamp(3.6rem,6vw,5.4rem)/1 var(--display);letter-spacing:-.03em;margin:1.1rem 0 1rem;font-variant-numeric:lining-nums}.cost small{font:400 1.1rem var(--text);letter-spacing:0;margin-left:.6rem;color:var(--ink-2)}
+  .say{min-height:3.2rem;color:var(--ink-2)}dl{margin:1.4rem 0 2rem}dl div{display:flex;justify-content:space-between;gap:1rem;padding:.62rem 0;border-top:1px solid var(--line)}dt{color:var(--ink-2)}dd{font-weight:540;text-align:right}
+  .btn{margin-top:auto;align-self:flex-start}.gentle{margin-top:2.6rem;color:var(--ink-2)}
+  @media (max-width:56rem){.plans{grid-template-columns:1fr}article,article+article{padding:2rem 0;border-left:0}article+article{border-top:1px solid var(--line-2)}.say{min-height:0}}
 </style>

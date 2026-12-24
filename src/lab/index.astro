@@ -1,0 +1,28 @@
+---
+// Only built with LAB=1: the page scripts/scenes.mjs takes its pictures on.
+---
+<canvas id="c"></canvas>
+<script>
+  import { compose, moment } from '../scene/compose';
+  import { Stage } from '../scene/gl';
+  import { shot, between, type Shot } from '../scene/shots';
+  import { frame } from '../scene/world';
+  import { cleanScene, SCENE } from '../lib/scene';
+  import { readPlace } from '../lib/read-place';
+  import { STOPS, SHOWS, BAND, HOME_SAYS } from '../lib/showcase';
+  import { STYLES } from '../lib/scene';
+  (window as any).shoot = async (j: any) => {
+    const st = ((window as any).st ??= new Stage(document.querySelector('canvas')!, { quality: j.quality })), s = cleanScene({ ...(j.say ? readPlace(j.say, j.about).scene : SCENE), ...j.scene })!, set = j.moment ? moment(j.moment, s) : compose(s), wide = j.w >= j.h;
+    let look: Shot = j.shift || j.edge ? frame(set, s, { shot: j.shot, zoom: 1, shift: [0, 0], edge: [0, 0, 0, 0], tallShift: j.shift ?? [0, 0], tallEdge: j.edge ?? [0, 0, 0, 0], ...j }, wide) : shot(set, j.shot ?? (j.moment ? 'close' : 'arrive'), j.seed ?? s.seed, wide); if (j.fly) look = between(look, shot(set, j.fly, s.seed), j.t ?? .5);
+    await st.show(set, s, look); Object.assign(st.view, { yaw: 0, pitch: 0, zoom: 1 }, j.view); console.log(j.name, JSON.stringify({ setting: s.setting, building: s.building, trees: s.trees, style: s.style, seed: s.seed, extras: s.extras, season: s.season, hour: s.hour, n: set.items.length }));
+    if (j.marks) (window as any).pins = Object.fromEntries(Object.entries(set.marks).filter(([, m]) => m).map(([k, m]) => { st.resize(j.w, j.h); return [k, st.spot(m!.x, m!.y, m!.z + .2).map((v: number) => Math.round(v * 1000) / 1000)]; }));
+    const b: Blob = await st.still(j.w, j.h, j.n, j.type ?? 'image/png', j.q); return await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+  };
+  // Every picture the site itself needs. Those with a soft background take more passes to smooth it.
+  const deep = (id: string) => (id === 'table' || id === 'aisle' ? 26 : 12);
+  (window as any).jobs = [
+    ...STOPS.flatMap((s) => [{ name: `home-${s.id}`, say: HOME_SAYS, ...s, scene: { hour: s.hour }, w: 1440, h: 900, n: deep(s.id), marks: true }, { name: `home-${s.id}-tall`, say: HOME_SAYS, ...s, scene: { hour: s.hour }, w: 780, h: 1300, n: deep(s.id), marks: true }]),
+    ...STYLES.map((style) => ({ ...BAND, name: `style-${style}`, tallShift: [0, 0], edge: [0, 0, 0, 0], tallEdge: [0, 0, 0, 0], zoom: 1, scene: { style }, n: 9 })),
+    ...SHOWS.map((s) => ({ ...s, name: `show-${s.id}`, n: 11 })),
+  ];
+</script>

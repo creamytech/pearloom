@@ -40,7 +40,7 @@ export function shot(set: Set3, name: ShotName, seed = 1, wide = true): Shot {
   const make = (at: V3, az: number, el: number, d: number, fov: number, o: Partial<Shot> = {}): Shot => {
     // Of a few places to stand, take the one with the clearest view.
     let best = az, least = Infinity;
-    for (const turn of [0, 7, -7, 14, -14, 22, -22, 32, -32, 44, -44]) {
+    for (const turn of [0, 7, -7, 14, -14, 22, -22, 32, -32, 44, -44, 60, -60, 78, -78]) {
       const e = orbit(at, az + turn, el, d); let hit = Math.abs(turn) * .02;
       for (const i of set.items) if (/^(cypress|olive|oak|pine|birch|blossom|palm|cactus)/.test(i.part)) { const dx = at[0] - e[0], dy = at[1] - e[1], L = Math.hypot(dx, dy), t = ((i.x - e[0]) * dx + (i.y - e[1]) * dy) / (L * L), off = Math.abs((i.x - e[0]) * dy - (i.y - e[1]) * dx) / L; if (t > -.02 && t < .93 && off < i.s * .95 + .25) hit += 2 - t; }
       if (hit < least) { least = hit; best = az + turn; }
@@ -52,11 +52,11 @@ export function shot(set: Set3, name: ShotName, seed = 1, wide = true): Shot {
     case 'arrive': return make([home.x, home.y - 1.2, home.h * .36], side * 9 + j(5), 6 + j(1.5), wide ? 20 : 23, 31, { fade: [8, 14.5, 27, 58], lens: .05 });
     case 'valley': return make([home.x * .6, home.y - .8, 1.4], side * 24 + j(9), 17 + j(3), 33, 25, { fade: [20, 28, 40, 72], lens: .1 });
     case 'above': return make([0, -.6, 0], side * 28 + j(16), 64 + j(6), 38, 27, { pool: [0, -.4, 6.2, 11.8] });
-    case 'aisle': { const v = m.vow!; return make([v.x, v.y, v.z + 1.05], deg(v) + side * 3, 7, 7.6, 34, { fade: [2.6, 4.4, 14, 44], lens: .07 }); }
+    case 'aisle': { const v = m.vow!; return make([v.x, v.y, v.z + 1.05], deg(v) + side * 3, 7, 7.6, 34, { fade: [2.6, 4.4, 14, 44], lens: .04 }); }
     case 'vow': { const v = m.vow!; return make([v.x, v.y - .3, v.z + .95], deg(v) + side * 38 + j(6), 9 + j(3), 8.6, 29, { fade: [3.6, 6, 13, 40], lens: .09 }); }
-    case 'feast': { const t = m.feast!; return make([t.x, t.y, t.z + .72], deg(t) + side * 62 + j(6), 13 + j(3), 6.4, 32, { fade: [2.2, 3.8, 12, 40], lens: .08 }); }
+    case 'feast': { const t = m.feast!; return make([t.x, t.y, t.z + .72], deg(t) + side * 62 + j(6), 13 + j(3), 6.4, 32, { fade: [2.2, 3.8, 12, 40], lens: .05 }); }
     case 'door': return make([home.x + side * .3, home.y - 1.4, home.h * .4], side * 27 + j(6), 5, home.h * 1.9 + 1, 37, { fade: [3.4, 6, 17, 44], lens: .05 });
-    case 'lights': { const t = m.feast!; return make([t.x * .75, t.y + .5, t.z + 1], Math.sign(t.x || 1) * 16 + j(7), 5, 7.4, 38, { fade: [2.4, 4.2, 16, 46], lens: .06 }); }
+    case 'lights': { const t = m.feast!; return make([t.x * .75, t.y + .5, t.z + 1], Math.sign(t.x || 1) * 16 + j(7), 5, 7.4, 38, { fade: [2.4, 4.2, 16, 46], lens: .035 }); }
     case 'own': { const o = m.own!; return make([o.x, o.y, o.z + o.h * .55], side * 24 + j(12), 11, 3 + o.h * 3.6, 27, { fade: [1.4, 2.4, 9, 30], lens: .06 }); }
     case 'shore': { const s = m.shore!; return make([s.x, s.y + .8, .6], side * 30 + j(8), 10, 12, 32, { fade: [4.5, 8, 18, 56], lens: .06 }); }
     case 'ridge': return make([home.x, home.y + 2, 3], side * 14 + j(8), 5.5, 52, 13, { fade: [36, 46, 56, 86], lens: .12 });

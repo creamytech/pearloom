@@ -18,7 +18,7 @@ const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 
 const MONTH = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?';
 const pad = (n: number) => String(n).padStart(2, '0');
 
-function dateIn(s: string, now: Date): [iso: string, match: string] | null {
+export function dateIn(s: string, now: Date): [iso: string, match: string] | null {
   const build = (y: number | undefined, m: number, d: number, match: string): [string, string] | null => {
     const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
     let year = y ?? now.getFullYear();
